@@ -15,8 +15,25 @@ def rank_enemies(enemies):
     return sorted(rows, key=lambda row: -row["score"])
 
 
+def upgrade_prices(catalog, owned):
+    """Credit only directly listed ingredients with known prices."""
+    from .live_tracking import asset_index
+
+    recipes = {v[0]: v for v in asset_index()["items"].values() if v[2] == "upgrade"}
+    for item in catalog:
+        key = item["class_name"]
+        if key in owned:
+            continue
+        recipe = recipes.get(key)
+        if recipe and item.get("cost") and recipe[4] == item["cost"]:
+            credit = sum(recipes[k][4] or 0 for k in set(recipe[5]) & owned if k in recipes)
+            if 0 < credit < item["cost"]:
+                item = dict(item, cost=item["cost"] - credit)
+        yield item
+
+
 def score_live(enemies, catalog, owned, focus):
-    available = [item for item in catalog if item["class_name"] not in owned]
+    available = list(upgrade_prices(catalog, owned))
     analysis = recommend_counter_items(enemy_players=enemies, catalog_items=available,
                                        build_focus=focus, limit=max(1, len(available)))
     ranked = analysis["recommendations"]

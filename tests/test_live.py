@@ -61,7 +61,8 @@ class BroadcastTests(unittest.TestCase):
 
     def test_item_encoding_and_unknown_ids(self):
         result = inventory(["f940b05500000000", 42, None], {1437614329: {"name": "Melee Lifesteal"}})
-        self.assertEqual([item["name"] for item in result], ["Melee Lifesteal", "Upgrade #42"])
+        self.assertEqual([item["name"] for item in result], ["Melee Lifesteal", "Unlisted upgrade"])
+        self.assertEqual(result[1]["class_name"], "42")
 
     def test_spectator_and_partial_rows(self):
         self.assertFalse(player_patch({"m_iTeamNum": 1, "m_PlayerDataGlobal__m_nHeroID": 16}, {}, {}))
@@ -70,7 +71,7 @@ class BroadcastTests(unittest.TestCase):
     def test_roster_delta_timeline_and_stop(self):
         async def broadcast(match_id):
             for i in range(12):
-                yield {"m_unEconAccountID": i + 1, "entity_index": i + 1, "m_iTeamNum": 2 + i % 2,
+                yield {"m_iszPlayerName": "Sample", "m_unEconAccountID": i + 1, "entity_index": i + 1, "m_iTeamNum": 2 + i % 2,
                        "m_PlayerDataGlobal__m_nHeroID": 16, "m_PlayerDataGlobal__m_iPlayerKills": 1,
                        "m_PlayerDataGlobal__m_vecUpgrades": ["f940b05500000000"]}
             await asyncio.sleep(0.35)

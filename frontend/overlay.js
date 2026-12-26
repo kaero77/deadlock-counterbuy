@@ -11,6 +11,13 @@ opacity.addEventListener("input", () => {
 document.getElementById("expand").addEventListener("click", () => invoke("focus_main"));
 document.getElementById("close").addEventListener("click", () => invoke("toggle_overlay"));
 
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey && event.shiftKey && event.code === "KeyO" && !event.repeat) {
+    event.preventDefault();
+    invoke("toggle_overlay");
+  }
+});
+
 let snapshot = {};
 let delay = 1000;
 async function connect() {

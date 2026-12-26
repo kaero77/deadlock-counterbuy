@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import json
 import re
+from functools import lru_cache
+from pathlib import Path
 from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
 
-from .config import CORE_API_BASE, DEADLOCK_API_KEY, HTTP_TIMEOUT_SECONDS, USER_AGENT
-
+from .config import CORE_API_BASE, DEADLOCK_API_KEY, USER_AGENT
 
 
 
@@ -25,7 +26,6 @@ def _headers() -> dict[str, str]:
     return headers
 
 
-
 # Controller snapshots include both player and inventory data. Project only the
 # fields we display or score, excluding high-frequency movement and pawn data.
 FIELDS = "m_nHeroID m_iGoldNetWorth m_iGold m_iPlayerKills m_iDeaths m_iPlayerAssists m_iHeroDamage m_iHeroHealing m_iLevel m_iHealth m_iHealthMax m_bUltimateTrained m_flUltimateCooldownStart m_flUltimateCooldownEnd m_flUltimateStoppedCooldownRemaining m_vecUpgrades".split()
@@ -34,16 +34,29 @@ COLUMNS.extend("m_PlayerDataGlobal__" + field for field in FIELDS)
 QUERY = "SELECT " + ", ".join(f'"{field}"' for field in COLUMNS) + " FROM CCitadelPlayerController"
 
 
-def fill_live_ids(heroes, hero_classes, items, item_classes):
-    """Prefer synced records. Resolve offline IDs from the public asset index."""
-    from pathlib import Path
+@lru_cache(maxsize=1)
+def asset_index():
+    return json.loads(Path(__file__).with_name("live_ids.json").read_text(encoding="utf8"))
 
-    index = json.loads(Path(__file__).with_name("live_ids.json").read_text(encoding="utf8"))
-    for kind, lookup, catalog in (("heroes", heroes, hero_classes), ("items", items, item_classes)):
-        names = {item["name"].casefold(): item for item in catalog.values()}
-        for key, (code, name) in index[kind].items():
-            record = catalog.get(code) or names.get(name.casefold())
-            lookup.setdefault(int(key), record or {"name": name, "class_name": code})
+
+def fill_live_ids(heroes, hero_classes, items, item_classes):
+    """Resolve historical and live IDs even before the first asset sync."""
+    index = asset_index()
+    names = {h["name"].casefold(): h for h in hero_classes.values()}
+    for key, (code, name) in index["heroes"].items():
+        hero = heroes.get(int(key)) or hero_classes.get(code) or names.get(name.casefold())
+        record = dict(hero or {"class_name": code, "name": name}, external_id=int(key))
+        heroes[int(key)] = record
+        if hero:
+            hero_classes[hero["class_name"]] = record
+    names = {i["name"].casefold(): i for i in item_classes.values()}
+    for key, (code, name, kind, slot, cost, components) in index["items"].items():
+        known = items.get(int(key)) or item_classes.get(code) or names.get(name.casefold())
+        record = dict(known or {"name": name, "class_name": code, "slot_type": slot or "unknown", "cost": cost},
+                      external_id=int(key), item_type=kind)
+        if record["name"].startswith(("upgrade_", "ability_")):
+            record["name"] = name
+        items[int(key)] = record
 
 
 def inventory(values, items):
@@ -54,8 +67,10 @@ def inventory(values, items):
         if not isinstance(raw, int) or not raw:
             continue
         item = items.get(raw, {})
-        result.append({"class_name": item.get("class_name", str(raw)),
-                       "name": item.get("name", f"Upgrade #{raw}"),
+        if item.get("item_type") == "ability":
+            continue
+        result.append({"cost": item.get("cost"), "class_name": item.get("class_name", str(raw)),
+                       "name": item.get("name", "Unlisted upgrade"),
                        "threat_tags": item.get("threat_tags", {})})
     return result
 
@@ -76,7 +91,7 @@ def player_patch(row, heroes, items):
     hero_id = data.get("m_nHeroID")
     if hero_id:
         hero = heroes.get(hero_id, {})
-        patch.update(hero_id=hero_id, hero_name=hero.get("name", f"Hero #{hero_id}"),
+        patch.update(hero_id=hero_id, hero_name=hero.get("name", "Unlisted hero"),
                      hero_class_name=hero.get("class_name"), hero_threat_tags=hero.get("threat_tags", {}))
     if isinstance(data.get("m_vecUpgrades"), list):
         patch["active_items"] = inventory(data["m_vecUpgrades"], items)

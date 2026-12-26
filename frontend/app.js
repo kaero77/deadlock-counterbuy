@@ -34,6 +34,15 @@ function esc(value) {
     .replaceAll("'", "&#39;");
 }
 
+function portrait(id, name) {
+  const label = esc(String(name || "?").slice(0, 1));
+  const valid = Number.isInteger(id) && id > 0 && ![56, 57, 82].includes(id);
+  return `<span class="portrait" aria-hidden="true">${label}${valid ? `<img src="portraits/${id}.webp" alt="" loading="lazy">` : ""}</span>`;
+}
+document.addEventListener("error", event => {
+  if (event.target.matches?.(".portrait img")) event.target.remove();
+}, true);
+
 function formatSouls(val) {
   if (typeof val !== "number" || Number.isNaN(val)) return "—";
   return `${val.toLocaleString()} Souls`;
@@ -106,7 +115,7 @@ function renderLiveDashboard(snapshot) {
       const localTag = player.team === snapshot.enemy_team ? `<span class="live-local-tag">ENEMY</span>` : player.is_local ? `<span class="live-local-tag">YOU</span>` : "";
       return `<article class="live-player-card ${teamClass}">
         <div class="live-player-head">
-          <div><div class="live-hero-name">${esc(player.hero_name || "Unknown hero")}</div><div class="live-player-name">${esc(player.player_name || "Unknown player")} ${localTag}</div></div>
+          ${portrait(player.hero_id, player.hero_name)}<div class="roster-identity"><div class="live-hero-name">${esc(player.hero_name || "Unknown hero")}</div><div class="live-player-name">${esc(player.player_name || "Name unavailable")} ${localTag}</div></div>
           <span class="live-team-label">${esc(player.team_name || "Team")}</span>
         </div>
         <div class="live-player-stats">
@@ -657,7 +666,8 @@ async function analyzeMatch(matchId) {
         return `
           <div class="roster-card">
             <div class="roster-top">
-              <div>
+              ${portrait(p.hero_id, p.hero_name)}
+              <div class="roster-identity">
                 <div class="roster-hero">${esc(p.hero_name)}</div>
                 <div class="roster-player">${esc(p.player_name)}</div>
               </div>
@@ -667,6 +677,8 @@ async function analyzeMatch(matchId) {
               </div>
             </div>
             ${itemsHtml ? `<div class="roster-items">${itemsHtml}</div>` : `<div class="sold-note">No active threat items recorded</div>`}
+            ${p.abilities?.length ? `<div class="sold-note"><strong>Abilities</strong> &middot; ${p.abilities.map(esc).join(" &middot; ")}</div>` : ""}
+            ${p.unknown_count ? `<div class="sold-note">${p.unknown_count} unlisted entries. Sync assets to refresh.</div>` : ""}
             ${p.sold_items_count > 0 ? `<div class="sold-note">${p.sold_items_count} sold/upgraded item(s) excluded from analysis</div>` : ""}
           </div>`;
       })
@@ -695,7 +707,7 @@ function renderDraftPickers() {
         .join(" · ");
       return `
         <button type="button" class="hero-tile ${selected ? "selected" : ""}" data-hero="${esc(h.class_name)}">
-          <div class="hero-tile-name">${esc(h.name)}</div>
+          ${portrait(h.external_id, h.name)}<div class="hero-tile-name">${esc(h.name)}</div>
           <div class="hero-tile-tags">${esc(topTags || "General")}</div>
         </button>`;
     })
@@ -931,11 +943,26 @@ async function loadSystemView() {
 function bindEvents() {
   if (DESKTOP_MODE) {
     $("openOverlayBtn").classList.remove("hidden");
+    $("overlaySettings").classList.remove("hidden");
+    const passthrough = $("clickThrough");
+    passthrough.checked = localStorage.getItem("overlay-pass") === "1";
+    passthrough.addEventListener("change", async () => {
+      try {
+        await window.__TAURI__.core.invoke("overlay_passthrough", { enabled: passthrough.checked });
+        localStorage.setItem("overlay-pass", passthrough.checked ? "1" : "0");
+      } catch (err) { passthrough.checked = !passthrough.checked; showToast(String(err)); }
+    });
+    document.addEventListener("keydown", event => {
+      if (event.ctrlKey && event.shiftKey && event.code === "KeyO" && !event.repeat) {
+        event.preventDefault();
+        $("openOverlayBtn").click();
+      }
+    });
     $("updateDescription").textContent = "Checks GitHub for the latest desktop release. Your local SQLite data stays on this PC.";
     $("applyUpdateBtn").classList.add("hidden");
     $("restartAppBtn").classList.add("hidden");
     $("openOverlayBtn").addEventListener("click", async () => {
-      try { await window.__TAURI__.core.invoke("toggle_overlay"); }
+      try { await window.__TAURI__.core.invoke("toggle_overlay", { passthrough: passthrough.checked }); }
       catch (err) { showToast(`Overlay could not open: ${err}`); }
     });
     $("updateMeta").textContent = "Checking installed version...";
@@ -991,6 +1018,27 @@ function bindEvents() {
       return;
     }
     analyzeMatch(Number(raw));
+  });
+
+  $("historyBtn").addEventListener("click", async () => {
+    const box = $("historyList");
+    if (!box.classList.contains("hidden")) { box.classList.add("hidden"); return; }
+    box.classList.remove("hidden");
+    box.textContent = "Loading recent matches...";
+    try {
+      const {matches} = await apiFetch("/api/recent-matches");
+      box.innerHTML = matches.map((m, i) => `<button class="history-row" data-index="${i}">
+        ${portrait(m.hero_id, m.hero_name)}<strong>${esc(m.hero_name)}</strong>
+        <span>${formatStat(m.kills)} / ${formatStat(m.deaths)} / ${formatStat(m.assists)}</span>
+        <span>${m.start_time ? new Date(m.start_time * 1000).toLocaleString() : ""}</span>
+        <span>Analyze #${esc(m.match_id)} &rarr;</span></button>`).join("") || "No public matches found.";
+      box.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
+        const match = matches[button.dataset.index];
+        $("matchEnemyTeam").value = String(match.enemy_team);
+        box.classList.add("hidden");
+        analyzeMatch(match.match_id);
+      }));
+    } catch (err) { box.textContent = err.message; }
   });
 
   $("loadDemoBtn").addEventListener("click", () => {

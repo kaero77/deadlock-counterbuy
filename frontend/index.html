@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deadlock Counterbuy — Tactical Companion</title>
+  <title>Deadlock Counterbuy | Made by Kayvee</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -21,7 +21,7 @@
         </div>
         <div>
           <div class="brand-title">DEADLOCK <span class="accent">COUNTERBUY</span></div>
-          <div class="brand-sub">Verified Counter-Item Intelligence</div>
+          <div class="brand-sub">Made by Kayvee</div>
         </div>
       </div>
 
@@ -34,7 +34,7 @@
       </nav>
 
       <div class="status-cluster">
-        <button id="openOverlayBtn" type="button" class="btn btn-ghost hidden">Open Overlay</button>
+        <button id="openOverlayBtn" type="button" class="btn btn-ghost hidden">Toggle Overlay</button>
         <button id="updateAvailableBtn" type="button" class="status-pill pill-update hidden" title="New update available on GitHub">
           <span class="dot"></span>
           <span id="updateBadgeText">Update Ready</span>
@@ -73,6 +73,7 @@
               <button type="submit" class="btn btn-primary" id="analyzeMatchBtn">Analyze</button>
             </div>
             <div class="match-actions-row">
+              <button type="button" class="btn btn-ghost btn-sm" id="historyBtn">My recent matches</button>
               <button type="button" class="btn btn-ghost btn-sm" id="loadDemoBtn">Load Demo Match</button>
               <span class="divider-dot">&bull;</span>
               <div class="inline-control">
@@ -104,6 +105,7 @@
           </form>
         </div>
 
+        <div id="historyList" class="card hidden" aria-live="polite"></div>
         <div id="matchError" class="alert alert-error hidden"></div>
         <div id="matchMetaBanner" class="meta-banner hidden"></div>
 
@@ -351,13 +353,18 @@
           </div>
         </div>
 
+        <div id="overlaySettings" class="card hidden" style="margin-bottom:16px">
+          <div class="card-header"><h2>Overlay</h2><span class="card-tag">Made by Kayvee</span></div>
+          <label><input type="checkbox" id="clickThrough"> Pass mouse clicks through the overlay</label>
+          <p class="muted">Turn this off here to move or resize the overlay. Press Ctrl+Shift+O in Counterbuy to toggle it.</p>
+        </div>
         <div class="stats-row" id="systemStats"></div>
 
-        <!-- App Updates (GitHub) -->
+        <!-- App Updates &middot; Made by Kayvee -->
         <div class="card update-card" style="margin-bottom: 16px;">
           <div class="card-header">
             <div>
-              <h2>App Updates (GitHub)</h2>
+              <h2>App Updates &middot; Made by Kayvee</h2>
               <p id="updateDescription" class="muted" style="margin:2px 0 0 0;font-size:12px;">Checks GitHub for fast-forward updates to this checkout.</p>
             </div>
             <span class="card-tag" id="updateStatusTag">Checking version…</span>
@@ -425,7 +432,7 @@
     </main>
 
     <footer class="footer">
-      <span>Deadlock Counterbuy &bull; Open-Source Companion</span>
+      <span>Deadlock Counterbuy &bull; Made by Kayvee</span>
       <span>Data sources: verified baseline &amp; <code>deadlock-api.com</code> &bull; AI explains verified rules, never invents mechanics.</span>
     </footer>
   </div>

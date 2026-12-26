@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sys
 import json
+from time import monotonic
 import asyncio
 from time import perf_counter
 from contextlib import asynccontextmanager
@@ -32,7 +33,7 @@ from .counter_engine import parse_match_metadata, recommend_counter_items
 from .database import get_db, get_meta, init_db, row_to_hero, row_to_item, set_meta, utc_now_iso
 from .deadlock_client import DeadlockAPIClient, DeadlockAPIError
 from .live_advice import purchase_options, score_live
-from .live_tracking import LiveTrackingError, fill_live_ids, player_patch, stream_live_table
+from .live_tracking import LiveTrackingError, asset_index, fill_live_ids, player_patch, stream_live_table
 from .performance import measure, record_duration, record_websocket_send, snapshot as performance_snapshot
 from .seed_data import DEMO_MATCH_ID
 from .sync_service import load_lookup_maps, seed_baseline_data, sync_assets_from_api
@@ -73,6 +74,25 @@ def create_app(
     api_client: DeadlockAPIClient | None = None,
 ) -> FastAPI:
     client = api_client or DeadlockAPIClient()
+    personas = {}
+
+    async def resolve_names(players):
+        ids = {p["account_id"] for p in players if isinstance(p.get("account_id"), int)
+               and p["account_id"] > 0 and not p.get("player_name")}
+        missing = [i for i in ids if personas.get(i, (0, ""))[0] < monotonic()]
+        if missing:
+            try:
+                names = await asyncio.wait_for(client.fetch_personas(missing), timeout=5)
+            except asyncio.TimeoutError:
+                names = {}
+            for i in missing:
+                personas[i] = (monotonic() + (3600 if i in names else 60), names.get(i, ""))
+            while len(personas) > 512:
+                personas.pop(next(iter(personas)))
+        for p in players:
+            if not p.get("player_name"):
+                p["player_name"] = personas.get(p.get("account_id"), (0, ""))[1] or "Name unavailable"
+
     live_clients: set[WebSocket] = set()
     live_current: dict[str, Any] = {
         "connected": False,
@@ -177,7 +197,7 @@ def create_app(
                         events.append(f"{label} increased to {patch[key]}")
                 if "active_items" in player and "active_items" in patch:
                     old, new = player["active_items"], patch["active_items"]
-                    events.extend("Added " + x["name"] for x in new if x not in old)
+                    events.extend(("Major purchase: " if (x.get("cost") or 0) >= 6400 else "Added ") + x["name"] for x in new if x not in old)
                     events.extend("Removed " + x["name"] for x in old if x not in new)
                 for event in events:
                     timeline.insert(0, {"time": utc_now_iso(), "hero": hero, "event": event})
@@ -219,11 +239,27 @@ def create_app(
                 await publish_live()
                 record_duration("event_to_websocket", (perf_counter() - started) * 1000)
 
+            async def fetch_missing_names():
+                # One bounded batch when the roster is complete. Do not delay scoring.
+                missing = [p.copy() for p in roster.values() if not p.get("player_name")]
+                if missing:
+                    await resolve_names(missing)
+                    for entry in missing:
+                        player = roster[entry["account_id"]]
+                        if not player.get("player_name"):
+                            player["player_name"] = entry["player_name"]
+                    request_refresh()
+
+            names_task = None
+
             async def deliver():
+                nonlocal names_task
                 while True:
                     await changed.wait()
                     await asyncio.sleep(0.15)
                     await flush()
+                    if len(roster) == 12 and names_task is None:
+                        names_task = asyncio.create_task(fetch_missing_names())
 
             def request_refresh():
                 nonlocal first_change
@@ -243,6 +279,9 @@ def create_app(
                     measure("event_processing", lambda: ingest(row))
             finally:
                 refresh_advice = None
+                if names_task:
+                    names_task.cancel()
+                    await asyncio.gather(names_task, return_exceptions=True)
                 sender.cancel()
                 await asyncio.gather(sender, return_exceptions=True)
                 if changed.is_set() and not asyncio.current_task().cancelling():
@@ -474,7 +513,12 @@ def create_app(
                 ).fetchall()
             else:
                 rows = conn.execute("SELECT * FROM heroes ORDER BY name ASC").fetchall()
-        return {"heroes": [row_to_hero(r) for r in rows]}
+        heroes = [row_to_hero(r) for r in rows]
+        ids = {code: int(k) for k, (code, name) in asset_index()["heroes"].items()}
+        for hero in heroes:
+            if not hero.get("external_id"):
+                hero["external_id"] = ids.get(hero["class_name"])
+        return {"heroes": heroes}
 
     @app.get("/api/items")
     def api_list_items(
@@ -529,6 +573,22 @@ def create_app(
             ]
         }
 
+    @app.get("/api/recent-matches")
+    async def recent_matches():
+        account = live_settings.get("account_id")
+        if not account:
+            raise HTTPException(400, "Save your numeric account ID in Live Companion first.")
+        try:
+            history = await client.fetch_history(int(account))
+        except DeadlockAPIError as exc:
+            raise HTTPException(exc.status_code, "Match history is unavailable. Try again later.") from exc
+        heroes = asset_index()["heroes"]
+        return {"matches": [dict(match_id=m["match_id"], hero_id=m.get("hero_id"),
+            hero_name=heroes.get(str(m.get("hero_id")), ["", "Unlisted hero"])[1],
+            kills=m.get("player_kills"), deaths=m.get("player_deaths"), assists=m.get("player_assists"),
+            enemy_team=1 - m["player_team"], start_time=m.get("start_time"))
+            for m in history[:20] if m.get("match_id") and m.get("player_team") in (0, 1)]}
+
     @app.get("/api/matches/{match_id}")
     async def api_analyze_match(
         match_id: int,
@@ -569,6 +629,7 @@ def create_app(
 
             with get_db(db_path) as conn:
                 h_ext, h_cls, i_ext, i_cls = load_lookup_maps(conn)
+                fill_live_ids(h_ext, h_cls, i_ext, i_cls)
                 parsed = parse_match_metadata(raw_metadata, h_ext, h_cls, i_ext, i_cls)
                 conn.execute(
                     """
@@ -598,9 +659,12 @@ def create_app(
         # Always re-parse against the latest local hero/item catalog so live sync enriches cached matches
         with get_db(db_path) as conn:
             h_ext, h_cls, i_ext, i_cls = load_lookup_maps(conn)
+            fill_live_ids(h_ext, h_cls, i_ext, i_cls)
             parsed = parse_match_metadata(raw_metadata, h_ext, h_cls, i_ext, i_cls)
             catalog_items = [row_to_item(r) for r in conn.execute("SELECT * FROM items").fetchall()]
 
+        if match_id != DEMO_MATCH_ID:
+            await resolve_names([p for team in parsed["teams"].values() for p in team["players"]])
         enemy_players = parsed["teams"][str(enemy_team)]["players"]
         analysis = measure("recommendation", lambda: recommend_counter_items(
             enemy_players=enemy_players,
@@ -870,6 +934,7 @@ def create_app(
     # --- Static Frontend ---
 
     if FRONTEND_DIR.exists():
+        app.mount("/portraits", StaticFiles(directory=str(FRONTEND_DIR / "portraits")), name="portraits")
         app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 
         @app.get("/", include_in_schema=False)

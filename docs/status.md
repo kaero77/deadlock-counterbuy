@@ -1,12 +1,18 @@
-# Deadlock Counterbuy | Windows v0.4.0
+# Deadlock Counterbuy | Windows v0.4.1 | Made by Kayvee
 
-[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.0) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.1) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
-If you have v0.3.2 or v0.3.3, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
 
 ## Changes in this build
 
-Save your Steam account number and preferred build in Live Companion. Once matched to the roster, your active upgrades are excluded from the suggested counters. Next purchase shows the highest-ranked option within your wallet and the shortfall for the first choice. Costs use the catalog price, without component discounts. Your wallet can update without recalculating the full score.
+The roster uses a local catalog before the first sync and on cached matches. Vindicta’s repeated ability upgrades now appear once per ability, separate from purchased gear. The app uses broadcast names when available and requests missing public names in batches from Deadlock API using account IDs. Missing names display as “Name unavailable”. The in-memory cache lasts one hour for successful lookups and one minute for missing profiles. Hero artwork belongs to Valve and is sourced via [Deadlock API](https://api.deadlock-api.com/v1/assets/heroes). The project license does not cover game artwork. The bundle includes 62 portraits with initials as fallback.
+
+Load up to 20 recent matches for the saved account on demand. The optional overlay remembers placement and supports click-through and Ctrl+Shift+O while the companion has focus.
+
+## Live advice
+
+Save your Steam account number and preferred build in Live Companion. Once matched to the roster, your active upgrades are excluded from the suggested counters. Next purchase shows the highest-ranked option within your wallet and the shortfall for the first choice. Live advice credits known direct components when the recipe price matches the catalog. Nested recipes remain unverified. Your wallet can update without recalculating the full score.
 
 Enemy priority sums the existing engine's threat signals for each enemy and names their strongest category. It does not predict duel outcomes. The draft and library catalog now loads on first use. Closing the overlay destroys its WebView. Performance mode and minimized windows request a lower WebView2 memory target.
 
@@ -16,19 +22,20 @@ Enemy priority sums the existing engine's threat signals for each enemy and name
 | --- | --- |
 | Broadcast to WebSocket | In the v0.3.3 check, the app connected by ID to a public broadcast, returned two teams of six with 12 distinct heroes, and excluded two spectators. All players had KDA, net worth, hero damage and healing fields. |
 | Items and counters | In the v0.3.3 check, the tracked roster changed from 98 to 99 upgrades. The engine returned eight ranked recommendations. Sample IDs matched the public shop catalog. This does not establish that every patch or every upgrade has a curated counter. |
+| Public match 161193450 | Fresh and cached analysis returned 12 player names, 12 distinct heroes, 12 accessible portraits and zero unknown items. Recent history returned 20 matches. Mock tests also covered profile service failure, repeated abilities and direct component pricing. |
 | Update package | The x64 setup built successfully. Its installer signature and signed version verified with the v0.3.2 public key. |
-| Regression checks | 21 tests passed, covering existing engine rules, web API, drafts, caching, Git updates, live inventory decoding, spectator filtering, partial updates, roster changes, timeline clearing results on stop, ranking, inventory exclusion and wallet updates. Three JavaScript files passed syntax checks. |
+| Regression checks | 23 tests passed, covering existing engine rules, web API, drafts, caching, Git updates, live inventory decoding, spectator filtering, partial updates, roster changes, timeline clearing results on stop, ranking, inventory exclusion and wallet updates. Three JavaScript files passed syntax checks. |
 
 ## Implemented with limited validation
 
 - Live Companion opens first on desktop. Select the opposing team manually or save a numeric Steam account ID. Automatic discovery only sees public indexed matches. A second broadcast returned relay waiting messages. Match ID cannot force a private or unavailable broadcast to stream.
 - Health, level, available souls, net worth and ultimate training use controller fields. The timeline records changes observed after connection. Removal can mean a sale or an upgrade. Timestamps describe local observations, not exact game time.
 - WebSocket connections receive an initial snapshot and then changed players and sections. Delivery batches changes over 150 ms. Scoring follows hero, inventory and existing kill and healing thresholds. The overlay ignores roster-only updates. Performance, Balanced and Detailed modes show 5, 15 and 60 recent changes.
-- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.0 and relaunch remains unverified. Two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
+- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.1 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
 
 ## Performance and next work
 
-Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
+No v0.4.1 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
 
 | Build and state | Normalized CPU | Private MiB | Summed working sets MiB |
 | --- | ---: | ---: | ---: |
@@ -41,7 +48,7 @@ Private bytes fell but combined working sets rose. CPU was below 1% in both shor
 
 1. Measure the new build with the same running Deadlock session, including baseline, open, minimized, overlay, live collection and full scoring. Compare private working sets, GPU, frame times, CPU and event latency. Investigate WebView2 memory and idle overlay lifetime first.
 2. Validate automatic account discovery, reconnect behavior, item sales, upgrades and ultimate timing across more matches. Readiness is deliberately unknown without a confirmed clock.
-3. Add hero-specific recommendations and component discounts, match history and post-match analysis.
-4. Verify overlay controls during gameplay. Add saved window placement, shortcuts, click-through and local image caching.
+3. Add hero-specific recommendations and test multi-step recipes across patches. Expand post-match analysis.
+4. Verify overlay controls during gameplay. Check placement across different monitors and DPI settings, click-through and shortcut behavior.
 
 The desktop source remains on the feature branch pending a pull request to protected main.

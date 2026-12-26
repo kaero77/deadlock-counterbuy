@@ -135,23 +135,79 @@ async fn desktop_update(
     Ok(Some((update.version, update.body.unwrap_or_default())))
 }
 
+fn remember_overlay(window: &tauri::WebviewWindow) {
+    if let (Ok(dir), Ok(pos), Ok(size)) = (
+        window.path().app_local_data_dir(),
+        window.outer_position(),
+        window.inner_size(),
+    ) {
+        if size.width > 0 && size.height > 0 {
+            let bounds = serde_json::json!([pos.x, pos.y, size.width, size.height]);
+            let _ = std::fs::write(dir.join("overlay.json"), bounds.to_string());
+        }
+    }
+}
+
+fn restore_overlay(window: &tauri::WebviewWindow) {
+    let Ok(dir) = window.path().app_local_data_dir() else {
+        return;
+    };
+    let Ok(raw) = std::fs::read(dir.join("overlay.json")) else {
+        return;
+    };
+    let Ok((x, y, w, h)) = serde_json::from_slice::<(i32, i32, u32, u32)>(&raw) else {
+        return;
+    };
+    let Ok(monitors) = window.available_monitors() else {
+        return;
+    };
+    for monitor in monitors {
+        let pos = monitor.position();
+        let size = monitor.size();
+        if x >= pos.x
+            && y >= pos.y
+            && w > 0
+            && h > 0
+            && i64::from(x) + i64::from(w) <= i64::from(pos.x) + i64::from(size.width)
+            && i64::from(y) + i64::from(h) <= i64::from(pos.y) + i64::from(size.height)
+        {
+            let _ = window.set_size(tauri::PhysicalSize::new(w, h));
+            let _ = window.set_position(tauri::PhysicalPosition::new(x, y));
+            break;
+        }
+    }
+}
+
 #[tauri::command]
-fn toggle_overlay(app: tauri::AppHandle) -> Result<(), String> {
+fn overlay_passthrough(app: tauri::AppHandle, enabled: bool) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("overlay") {
+        window
+            .set_ignore_cursor_events(enabled)
+            .map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+fn toggle_overlay(app: tauri::AppHandle, passthrough: Option<bool>) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("overlay") {
         // Release the unused renderer and its socket when the overlay closes.
+        remember_overlay(&window);
         return window.destroy().map_err(|error| error.to_string());
     }
-    WebviewWindowBuilder::new(&app, "overlay", WebviewUrl::App("overlay.html".into()))
-        .title("Deadlock Counterbuy Overlay")
-        .inner_size(400.0, 270.0)
-        .min_inner_size(320.0, 210.0)
-        .resizable(true)
-        .decorations(false)
-        .transparent(true)
-        .always_on_top(true)
-        .build()
-        .map(|_| ())
-        .map_err(|error| error.to_string())
+    let overlay =
+        WebviewWindowBuilder::new(&app, "overlay", WebviewUrl::App("overlay.html".into()))
+            .title("Deadlock Counterbuy Overlay")
+            .inner_size(400.0, 270.0)
+            .min_inner_size(320.0, 210.0)
+            .resizable(true)
+            .decorations(false)
+            .transparent(true)
+            .always_on_top(true)
+            .build()
+            .map_err(|error| error.to_string())?;
+    restore_overlay(&overlay);
+    overlay_passthrough(app, passthrough.unwrap_or(false))
 }
 
 // Older WebView2 runtimes may not implement the memory target interface.
@@ -189,6 +245,9 @@ fn main() {
             if window.label() == "main"
                 && matches!(event, tauri::WindowEvent::CloseRequested { .. })
             {
+                if let Some(overlay) = window.app_handle().get_webview_window("overlay") {
+                    remember_overlay(&overlay);
+                }
                 window.app_handle().exit(0);
             }
         })
@@ -198,6 +257,7 @@ fn main() {
             backend_running,
             focus_main,
             desktop_update,
+            overlay_passthrough,
             toggle_overlay
         ])
         .setup(|app| {

@@ -166,6 +166,25 @@ class DeadlockAPIClient:
             raise DeadlockAPIError("Unexpected items payload format.", status_code=502)
         return data
 
+    async def fetch_history(self, account_id: int):
+        data = await self._get_json(f"{self.core_base}/players/{account_id}/match-history")
+        return data if isinstance(data, list) else []
+
+    async def fetch_personas(self, accounts: list[int]) -> dict[int, str]:
+        """One optional public lookup per roster. Keep only the display names."""
+        if not accounts:
+            return {}
+        try:
+            async with httpx.AsyncClient(timeout=4, headers=self._headers(), transport=self.transport) as client:
+                response = await client.get(f"{self.core_base}/players/steam",
+                                            params={"account_ids": ",".join(map(str, accounts[:12]))})
+                response.raise_for_status()
+                return {p["account_id"]: p["personaname"].strip()[:100] for p in response.json()
+                        if isinstance(p, dict) and p.get("account_id") in accounts
+                        and isinstance(p.get("personaname"), str) and p["personaname"].strip()}
+        except (httpx.HTTPError, ValueError, TypeError):
+            return {}
+
     async def fetch_match_metadata(self, match_id: int) -> dict[str, Any]:
         if match_id <= 0:
             raise DeadlockAPIError("Match ID must be a positive integer.", status_code=400)

@@ -89,6 +89,9 @@ def parse_match_metadata(
 
         active_items: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
+        abilities = {}
+        unknown_count = 0
+        unknown = set()
         for entry in active_raw:
             raw_item_id = entry.get("item_id")
             raw_upgrade_id = entry.get("upgrade_id")
@@ -106,6 +109,9 @@ def parse_match_metadata(
 
             if item:
                 # Exclude hero abilities from the shop-item build list
+                if item.get("item_type") == "ability":
+                    abilities[item["class_name"]] = item["name"]
+                    continue
                 if item.get("item_type") != "upgrade":
                     continue
                 dedupe_key = item["class_name"]
@@ -124,20 +130,10 @@ def parse_match_metadata(
                         "threat_tags": item.get("threat_tags") or {},
                     }
                 )
-            elif item_ext_id is not None and not items_by_external_id:
-                # Only show raw numeric fallback when local catalog has never synced live IDs
-                active_items.append(
-                    {
-                        "class_name": f"unknown_{item_ext_id}",
-                        "external_id": item_ext_id,
-                        "name": f"Item #{item_ext_id}",
-                        "slot_type": "unknown",
-                        "tier": None,
-                        "cost": None,
-                        "icon_url": "",
-                        "threat_tags": {},
-                    }
-                )
+            elif item_ext_id is not None:
+                if item_ext_id not in unknown:
+                    unknown.add(item_ext_id)
+                    unknown_count += 1
 
         # Fallback: extract latest damage/healing from `stats` timeline when present
         last_stat = p["stats"][-1] if isinstance(p.get("stats"), list) and p["stats"] else {}
@@ -153,11 +149,11 @@ def parse_match_metadata(
             {
                 "account_id": p.get("account_id"),
                 "player_slot": p.get("player_slot", idx),
-                "player_name": p.get("player_name") or p.get("name") or f"Player {idx + 1}",
+                "player_name": p.get("player_name") or p.get("name") or "",
                 "team": team,
-                "hero_id": hero_ext_id,
+                "hero_id": hero_ext_id or (hero or {}).get("external_id"),
                 "hero_class_name": hero["class_name"] if hero else (hero_class or f"unknown_hero_{hero_ext_id}"),
-                "hero_name": hero["name"] if hero else f"Hero #{hero_ext_id}",
+                "hero_name": hero["name"] if hero else "Unlisted hero",
                 "hero_icon_url": hero.get("icon_url", "") if hero else "",
                 "hero_role_summary": hero.get("role_summary", "") if hero else "",
                 "hero_threat_tags": hero.get("threat_tags", {}) if hero else {},
@@ -167,6 +163,8 @@ def parse_match_metadata(
                 "net_worth": int(net_worth or 0),
                 "hero_damage": int(hero_damage or 0),
                 "hero_healing": int(hero_healing or 0),
+                "abilities": list(abilities.values()),
+                "unknown_count": unknown_count,
                 "active_items": active_items,
                 "sold_items_count": len(inactive_raw),
             }
