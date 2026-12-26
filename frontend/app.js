@@ -90,7 +90,7 @@ function renderLiveDashboard(snapshot) {
   const badge = $("liveConnectionBadge");
   const status = snapshot.connection_status || (snapshot.connected ? "connected" : "source_unavailable");
   const statusLabels = {
-    in_match: snapshot.auto_detect ? "Auto-detected · connected" : "Broadcast connected",
+    in_match: snapshot.discovered ? "Auto-detected · connected" : "Broadcast connected",
     auto_detection_game_closed: "Discovery paused",
     source_unavailable: "Live source not configured",
     backend_disconnected: "Backend disconnected",
@@ -98,15 +98,23 @@ function renderLiveDashboard(snapshot) {
     auto_detection_waiting: "Waiting for your match",
     auto_detection_error: "Match discovery unavailable",
     source_error: "Live stream error",
+    rate_limited: "Live API rate limit",
     relay_unavailable: snapshot.source === "watch_snapshot" ? "Roster only" : "Broadcast unavailable",
     match_ended: "Live broadcast ended",
     manual_match_required: "Enter a live match ID",
   };
   connectionText.textContent = statusLabels[status] || status.replaceAll("_", " ");
   badge.classList.toggle("pill-ok", status === "in_match");
-  badge.classList.toggle("pill-warn", ["source_unavailable", "backend_disconnected", "auto_detection_error", "source_error", "relay_unavailable"].includes(status));
+  badge.classList.toggle("pill-warn", ["source_unavailable", "backend_disconnected", "auto_detection_error", "source_error", "relay_unavailable", "rate_limited"].includes(status));
   badge.classList.toggle("pill-neutral", !badge.classList.contains("pill-ok") && !badge.classList.contains("pill-warn"));
 
+  const searching = snapshot.auto_detect && !["connecting", "in_match", "auto_detection_game_closed", "backend_disconnected"].includes(status);
+  $("watchStatus").textContent = !snapshot.auto_detect ? "Watch search off" :
+    status === "auto_detection_game_closed" ? "Watch paused until Deadlock opens" :
+    status === "backend_disconnected" ? "Watch unavailable" :
+    status === "auto_detection_error" ? "Watch search failed" :
+    !searching ? "Watch resumes after tracking" :
+    snapshot.watch_checked ? "Watch search on · checked " + new Date(snapshot.watch_checked).toLocaleTimeString() : "Checking Watch...";
   const matchTitle = $("liveMatchTitle");
   const metaDetail = $("liveMetaDetail");
   if (snapshot.match_id) {
@@ -120,7 +128,7 @@ function renderLiveDashboard(snapshot) {
     metaDetail.textContent = snapshot.source_note || "Enter a current match ID, or enable automatic discovery with your SteamID3.";
   }
 
-  const failed = status === "source_error" || status === "relay_unavailable";
+  const failed = status === "rate_limited" || status === "source_error" || status === "relay_unavailable";
   const rosterOnly = snapshot.source === "watch_snapshot";
   $("liveFallback").style.display = failed || (status === "connecting" && snapshot.waiting_for_relay) ? "inline-flex" : "none";
   if (failed && snapshot.source_note) metaDetail.textContent = snapshot.source_note;
@@ -207,7 +215,7 @@ function renderLiveDashboard(snapshot) {
     renderedTimeline = events;
     state.timelineLimit = limit;
   }
-  $("liveFeedNote").textContent = snapshot.stale ? "Tracking paused or ended. Roster shows the last observation." :
+  $("liveFeedNote").textContent = snapshot.stale ? (players.length ? "Tracking paused or ended. Roster shows the last observation." : "No live data received. Live Draft is available.") :
     players.length && snapshot.enemy_team == null ? "Select the enemy team and track again, or save your account ID to enable recommendations." :
     "Spectator data can lag. Ultimate training does not indicate readiness. Sync assets for updated item mappings.";
   $("liveFeedNote").classList.remove("hidden");
@@ -1106,10 +1114,9 @@ function bindEvents() {
     const matchId = Number($("liveMatchIdInput").value);
     if (!Number.isSafeInteger(matchId) || matchId <= 0) { showToast("Enter a valid live match ID."); return; }
     try {
-      await apiFetch("/api/live/connect", { method: "POST", body: JSON.stringify({ match_id: matchId, account_id: account.value ? Number(account.value) : undefined, enemy_team: $("liveEnemy").value === "" ? null : Number($("liveEnemy").value) }) });
-      $("autoDetectEnabled").checked = false;
+      await apiFetch("/api/live/connect", { method: "POST", body: JSON.stringify({ match_id: matchId, auto_detect: $("autoDetectEnabled").checked, account_id: account.value ? Number(account.value) : undefined, enemy_team: $("liveEnemy").value === "" ? null : Number($("liveEnemy").value) }) });
       delete field.dataset.editing;
-      showToast(`Manual tracking started for ${matchId}. Auto-detect is off.`, "ok");
+      showToast(`Manual tracking started for ${matchId}.`, "ok");
     } catch (error) { showToast(error.message); }
   });
   $("stopLiveTrackingBtn").addEventListener("click", async () => {

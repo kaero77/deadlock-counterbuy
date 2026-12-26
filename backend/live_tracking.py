@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+from email.utils import parsedate_to_datetime
+from math import ceil
+from time import time
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -23,7 +26,24 @@ class RelayUnavailable(LiveTrackingError):
     """The spectator request succeeded but the game never published a stream."""
 
 
-def stream_error(body, status=None):
+class LiveRateLimit(LiveTrackingError):
+    """Respect Retry-After, with a local minimum pause when no reset is supplied."""
+
+    def __init__(self, retry_after=None):
+        try:
+            seconds = int(retry_after)
+        except (TypeError, ValueError):
+            try:
+                seconds = ceil(parsedate_to_datetime(str(retry_after)).timestamp() - time())
+            except (ValueError, TypeError, OverflowError, OSError):
+                seconds = 0
+        self.seconds = seconds if seconds > 0 else 60
+        message = (f"Wait at least {seconds}s." if seconds > 0 else
+                   "No reset time supplied. Counterbuy pauses requests for 60s. The limit may last longer.")
+        super().__init__("Live API rate limit (429). " + message)
+
+
+def stream_error(body, status=None, retry_after=None):
     try:
         payload = json.loads(body)
     except ValueError:
@@ -37,7 +57,7 @@ def stream_error(body, status=None):
             "Valve's relay did not start the broadcast. A spectator can appear without sending any data. "
             "Repeated requests may return the same feed.")
     if str(status) == "429":
-        return LiveTrackingError("Live requests are limited right now. Wait before trying again.")
+        return LiveRateLimit(retry_after)
     if status:
         return LiveTrackingError(f"Broadcast unavailable (HTTP {status}). Try again later or use Live Draft.")
     return LiveTrackingError(body[:300] if payload is None else "Broadcast unavailable. Try Live Draft.")
@@ -136,7 +156,7 @@ async def stream_live_table(match_id: int) -> AsyncIterator[dict[str, Any]]:
             ) as response:
                 if response.status_code != 200:
                     body = (await response.aread()).decode("utf-8", errors="replace")[:500]
-                    raise stream_error(body, response.status_code)
+                    raise stream_error(body, response.status_code, response.headers.get("Retry-After"))
                 event_name = "message"
                 data_lines: list[str] = []
                 async for line in response.aiter_lines():

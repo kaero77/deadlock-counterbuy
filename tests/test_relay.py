@@ -8,11 +8,58 @@ from backend.deadlock_client import DeadlockAPIClient
 
 from fastapi.testclient import TestClient
 
-from backend.live_tracking import RelayUnavailable, stream_error
+from backend.live_tracking import LiveRateLimit, RelayUnavailable, stream_error
 from backend.main import create_app
 
 
 class RelayTests(unittest.TestCase):
+    def test_limit_header_and_event(self):
+        self.assertEqual(stream_error("busy", 429, "120").seconds, 120)
+        self.assertEqual(stream_error('{"status":429}').seconds, 60)
+        self.assertEqual(LiveRateLimit("invalid").seconds, 60)
+
+    def test_limited_manual_tracking_preserves_discovery(self):
+        from contextlib import contextmanager
+        from threading import Event
+        searched = Event()
+        calls = []
+
+        @contextmanager
+        def running(send):
+            send(True)
+            yield
+
+        async def stream(match_id):
+            calls.append(match_id)
+            raise LiveRateLimit("90")
+            yield
+
+        async def active(account_id=None):
+            if account_id:
+                searched.set()
+            return [{"match_id": 123, "players": [{"account_id": 42, "team": 0, "hero_id": 3}]}]
+
+        api = AsyncMock()
+        api.fetch_active_matches.side_effect = active
+        api.fetch_personas.return_value = {42: "Example"}
+        with tempfile.TemporaryDirectory() as tmp, patch("backend.main.watch_deadlock", running), \
+                patch("backend.main.stream_live_table", stream):
+            with TestClient(create_app(Path(tmp) / "db", api)) as c:
+                payload = {"match_id": 123, "account_id": 42, "auto_detect": True}
+                self.assertTrue(c.post("/api/live/connect", json=payload).json()["auto_detect"])
+                self.assertTrue(searched.wait(2))
+                result = c.get("/api/live").json()
+                self.assertTrue(result["auto_detect"])
+                self.assertTrue(result["watch_checked"])
+                self.assertFalse(result["connected"])
+                self.assertEqual(result["connection_status"], "rate_limited")
+                self.assertEqual(result["source"], "watch_snapshot")
+                self.assertEqual(result["players_count"], 1)
+                self.assertEqual(c.post("/api/live/connect", json=payload).status_code, 429)
+                self.assertEqual(calls, [123])
+                c.delete("/api/live")
+                self.assertFalse(c.get("/api/live/settings").json()["auto_detect"])
+
     def test_party_id_preserves_64_bit_precision_and_does_not_start_stream(self):
         def lookup(request):
             if request.url.path.endswith("/custom/9007199254740993/match-id"):

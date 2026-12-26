@@ -34,7 +34,7 @@ from .counter_engine import parse_match_metadata, recommend_counter_items
 from .database import get_db, get_meta, init_db, row_to_hero, row_to_item, set_meta, utc_now_iso
 from .deadlock_client import DeadlockAPIClient, DeadlockAPIError
 from .live_advice import purchase_options, score_live
-from .live_tracking import LiveTrackingError, RelayUnavailable, asset_index, fill_live_ids, player_patch, stream_live_table
+from .live_tracking import LiveRateLimit, LiveTrackingError, RelayUnavailable, asset_index, fill_live_ids, player_patch, stream_live_table
 from .performance import measure, record_duration, record_websocket_send, snapshot as performance_snapshot
 from .seed_data import DEMO_MATCH_ID
 from .sync_service import load_lookup_maps, seed_baseline_data, sync_assets_from_api
@@ -59,6 +59,7 @@ class SaveDraftRequest(BaseModel):
 
 
 class LiveConnectRequest(BaseModel):
+    auto_detect: bool | None = None
     match_id: int = Field(..., gt=0)
     account_id: int | None = Field(default=None, ge=1, le=4_294_967_295)
     enemy_team: Literal[0, 1] | None = None
@@ -111,12 +112,14 @@ def create_app(
     live_task: asyncio.Task[None] | None = None
     auto_detection_task: asyncio.Task[None] | None = None
     refresh_advice = None
+    limited_until = 0.0
+    watch_checked = None
     game_running = None
     game_events = asyncio.Queue()
     launch_changed = asyncio.Event()
 
     def snapshot():
-        return {**live_current, "game_running": game_running, "auto_detect": live_settings["auto_detect"],
+        return {**live_current, "watch_checked": watch_checked, "game_running": game_running, "auto_detect": live_settings["auto_detect"],
                 "account_saved": bool(live_settings.get("account_id"))}
 
     async def game_monitor():
@@ -163,14 +166,15 @@ def create_app(
                     except RuntimeError:
                         pass
 
-    async def run_live_match(match_id: int, local_account_id: int | None, enemy_team: int | None = None) -> None:
-        nonlocal refresh_advice
+    async def run_live_match(match_id: int, local_account_id: int | None, enemy_team: int | None = None, *, discovered=False) -> None:
+        nonlocal refresh_advice, limited_until
         live_current.clear()
         live_current.update({
             "connected": False,
             "connection_status": "connecting",
             "phase": "Connecting to live match",
             "match_id": match_id,
+            "discovered": discovered,
             "source": "deadlock_api_live_demo_sse",
             "source_note": "Opening a live broadcast stream. Public spectator data can lag the game.",
             "players": [],
@@ -312,9 +316,12 @@ def create_app(
             await publish_live(force=True)
         except asyncio.CancelledError:
             raise
-        except RelayUnavailable as exc:
+        except (RelayUnavailable, LiveRateLimit) as exc:
             note = str(exc)
-            live_current.update(connected=False, connection_status="relay_unavailable", stale=True,
+            limited = isinstance(exc, LiveRateLimit)
+            if limited:
+                limited_until = monotonic() + exc.seconds
+            live_current.update(connected=False, connection_status="rate_limited" if limited else "relay_unavailable", stale=True,
                                 source_note=note + " Checking the public roster.")
             await publish_live(force=True)
             if live_current.get("players"):
@@ -361,9 +368,10 @@ def create_app(
             })
             await publish_live(force=True)
 
-    async def auto_detect_loop() -> None:
-        nonlocal live_task
-        last_match_id: int | None = None
+    async def auto_detect_loop(manual=None, last_match_id=None) -> None:
+        nonlocal live_task, watch_checked
+        if manual is not None:
+            await asyncio.shield(manual)
         while live_settings.get("auto_detect") and live_settings.get("account_id"):
             launch_changed.clear()
             if game_running is False:
@@ -377,17 +385,30 @@ def create_app(
             account_id = int(live_settings["account_id"])
             try:
                 active = await client.fetch_active_matches(account_id=account_id)
+                watch_checked = utc_now_iso()
                 if game_running is False:
                     continue
                 match = next((candidate for candidate in active if any(
                     int(player.get("account_id", -1) or -1) == account_id for player in candidate.get("players", [])
                 )), None)
                 if match and match.get("match_id") and int(match["match_id"]) != last_match_id:
+                    if monotonic() < limited_until:
+                        live_current.clear()
+                        live_current.update(connection_status="rate_limited", connected=False, stale=True,
+                                            source_note="Watch found a match. Waiting for the live API cooldown.",
+                                            match_id=int(match["match_id"]), players=[], enemy_players=[],
+                                            players_count=0, analysis={}, source="watch", discovered=True)
+                        await publish_live()
+                        try:
+                            await asyncio.wait_for(launch_changed.wait(), timeout=min(20, limited_until - monotonic()))
+                        except asyncio.TimeoutError:
+                            pass
+                        continue
                     last_match_id = int(match["match_id"])
-                    live_task = asyncio.create_task(run_live_match(last_match_id, account_id))
+                    live_task = asyncio.create_task(run_live_match(last_match_id, account_id, discovered=True))
                     await asyncio.shield(live_task)
-                elif match and match.get("match_id") and live_current.get("connection_status") in ("source_error", "relay_unavailable"):
-                    pass  # Keep the error visible until a new match or manual retry.
+                elif live_current.get("connection_status") in ("source_error", "relay_unavailable", "rate_limited"):
+                    await publish_live()  # Retain the last error while looking for a different match.
                 elif match and match.get("match_id"):
                     live_current.update({
                         "connection_status": "match_ended",
@@ -832,13 +853,22 @@ def create_app(
     @app.post("/api/live/connect")
     async def api_connect_live_match(payload: LiveConnectRequest) -> dict[str, Any]:
         nonlocal live_task, auto_detection_task
+        if live_task and not live_task.done() and live_current.get("match_id") == payload.match_id and live_current.get("connection_status") == "connecting":
+            raise HTTPException(409, detail={"error": "Already connecting to this match. Wait for the relay."})
+        remaining = limited_until - monotonic()
+        if remaining > 0:
+            raise HTTPException(429, detail={"error": f"Live API cooldown. Wait {int(remaining) + 1}s before retrying."})
+        enabled = live_settings["auto_detect"] if payload.auto_detect is None else payload.auto_detect
+        account = payload.account_id if "account_id" in payload.model_fields_set else live_settings.get("account_id")
+        if enabled and not account:
+            raise HTTPException(400, detail={"error": "Enter an account ID or turn off automatic discovery."})
         if live_task and not live_task.done():
             live_task.cancel()
             await asyncio.gather(live_task, return_exceptions=True)
         if auto_detection_task and not auto_detection_task.done():
             auto_detection_task.cancel()
             await asyncio.gather(auto_detection_task, return_exceptions=True)
-        live_settings["auto_detect"] = False
+        live_settings["auto_detect"] = enabled
         if "account_id" in payload.model_fields_set:
             live_settings["account_id"] = payload.account_id
         with get_db(db_path) as conn:
@@ -846,7 +876,9 @@ def create_app(
         auto_detection_task = None
         local_account_id = live_settings.get("account_id")
         live_task = asyncio.create_task(run_live_match(payload.match_id, local_account_id, payload.enemy_team))
-        return {"started": True, "match_id": payload.match_id}
+        if enabled:
+            auto_detection_task = asyncio.create_task(auto_detect_loop(live_task, payload.match_id))
+        return {"started": True, "match_id": payload.match_id, "auto_detect": enabled}
 
     @app.delete("/api/live")
     async def api_stop_live_tracking() -> dict[str, Any]:
