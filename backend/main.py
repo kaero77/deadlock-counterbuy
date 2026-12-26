@@ -34,7 +34,7 @@ from .counter_engine import parse_match_metadata, recommend_counter_items
 from .database import get_db, get_meta, init_db, row_to_hero, row_to_item, set_meta, utc_now_iso
 from .deadlock_client import DeadlockAPIClient, DeadlockAPIError
 from .live_advice import purchase_options, score_live
-from .live_tracking import LiveTrackingError, asset_index, fill_live_ids, player_patch, stream_live_table
+from .live_tracking import LiveTrackingError, RelayUnavailable, asset_index, fill_live_ids, player_patch, stream_live_table
 from .performance import measure, record_duration, record_websocket_send, snapshot as performance_snapshot
 from .seed_data import DEMO_MATCH_ID
 from .sync_service import load_lookup_maps, seed_baseline_data, sync_assets_from_api
@@ -308,6 +308,43 @@ def create_app(
             await publish_live(force=True)
         except asyncio.CancelledError:
             raise
+        except RelayUnavailable as exc:
+            note = str(exc)
+            live_current.update(connected=False, connection_status="relay_unavailable", stale=True,
+                                source_note=note + " Checking the public roster.")
+            await publish_live(force=True)
+            if live_current.get("players"):
+                live_current["source_note"] = note + " Showing the last received data."
+            else:
+                try:
+                    matches = await asyncio.wait_for(client.fetch_active_matches(), timeout=5)
+                    match = next((m for m in matches if str(m.get("match_id")) == str(match_id)), {})
+                    seen = set()
+                    players = []
+                    for entry in match.get("players") or []:
+                        account, team = entry.get("account_id"), entry.get("team")
+                        if not account or account in seen or team not in (0, 1):
+                            continue
+                        seen.add(account)
+                        player = player_patch({"m_iTeamNum": team + 2, "m_nHeroID": entry.get("hero_id")},
+                                              heroes, items)
+                        players.append(dict(player, account_id=account))
+                    if players:
+                        await resolve_names(players)
+                        for player in players:
+                            player["is_local"] = player["account_id"] == live_settings.get("account_id")
+                        target = enemy_team
+                        if target is None:
+                            target = next((1 - p["team"] for p in players if p["is_local"]), None)
+                        live_current.update(players=players, players_count=len(players), enemy_team=target,
+                                            enemy_players=[p for p in players if p["team"] == target],
+                                            source="watch_snapshot", phase="Roster snapshot",
+                                            source_note=note + " Watch roster only. Stats and items are unavailable.")
+                    else:
+                        live_current["source_note"] = note + " No public roster found. Pick enemies in Live Draft."
+                except (DeadlockAPIError, asyncio.TimeoutError, ValueError, TypeError, AttributeError):
+                    live_current["source_note"] = note + " Public roster unavailable. Use Live Draft."
+            await publish_live(force=True)
         except LiveTrackingError as exc:
             live_current.update({"connected": False, "connection_status": "source_error", "source_note": str(exc), "stale": True})
             await publish_live(force=True)
@@ -345,7 +382,7 @@ def create_app(
                     last_match_id = int(match["match_id"])
                     live_task = asyncio.create_task(run_live_match(last_match_id, account_id))
                     await asyncio.shield(live_task)
-                elif match and match.get("match_id") and live_current.get("connection_status") == "source_error":
+                elif match and match.get("match_id") and live_current.get("connection_status") in ("source_error", "relay_unavailable"):
                     pass  # Keep the error visible until a new match or manual retry.
                 elif match and match.get("match_id"):
                     live_current.update({

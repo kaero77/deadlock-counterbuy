@@ -75,12 +75,13 @@ function renderLiveDashboard(snapshot) {
     auto_detection_waiting: "Waiting for your match",
     auto_detection_error: "Match discovery unavailable",
     source_error: "Live stream error",
+    relay_unavailable: snapshot.source === "watch_snapshot" ? "Roster only" : "Broadcast unavailable",
     match_ended: "Live broadcast ended",
     manual_match_required: "Enter a live match ID",
   };
   connectionText.textContent = statusLabels[status] || status.replaceAll("_", " ");
   badge.classList.toggle("pill-ok", status === "in_match");
-  badge.classList.toggle("pill-warn", ["source_unavailable", "backend_disconnected", "auto_detection_error", "source_error"].includes(status));
+  badge.classList.toggle("pill-warn", ["source_unavailable", "backend_disconnected", "auto_detection_error", "source_error", "relay_unavailable"].includes(status));
   badge.classList.toggle("pill-neutral", !badge.classList.contains("pill-ok") && !badge.classList.contains("pill-warn"));
 
   const matchTitle = $("liveMatchTitle");
@@ -96,7 +97,10 @@ function renderLiveDashboard(snapshot) {
     metaDetail.textContent = snapshot.source_note || "Enter a current match ID, or enable automatic discovery with your SteamID3.";
   }
 
-  if (snapshot.stale && snapshot.source_note && status === "source_error") metaDetail.textContent = snapshot.source_note;
+  const failed = status === "source_error" || status === "relay_unavailable";
+  const rosterOnly = snapshot.source === "watch_snapshot";
+  $("liveFallback").style.display = failed ? "inline-flex" : "none";
+  if (failed && snapshot.source_note) metaDetail.textContent = snapshot.source_note;
   const players = Array.isArray(snapshot.players) ? snapshot.players : [];
   const running = status === "backend_disconnected" ? null : snapshot.game_running;
   const game = $("gamePresence");
@@ -112,9 +116,9 @@ function renderLiveDashboard(snapshot) {
     status === "in_match" ? "Account not seen in roster" : "Waiting for roster";
   account.classList.toggle("pill-ok", Boolean(confirmed));
   account.classList.toggle("pill-neutral", !confirmed);
-  $("livePlayerCount").textContent = `${players.length} / 12`;
+  $("livePlayerCount").textContent = rosterOnly ? `${players.length} listed` : failed && !players.length ? "Unavailable" : `${players.length} / 12`;
   if (!players.length) {
-    $("liveRoster").innerHTML = `<div class="empty-card">The live roster will appear here when a Deadlock match is detected.</div>`;
+    $("liveRoster").innerHTML = `<div class="empty-card">${failed ? "No live player data. Use Live Draft to enter enemy heroes and items manually." : "Waiting for broadcast player data."}</div>`;
   } else {
     $("liveRoster").innerHTML = players.map((player) => {
       const teamClass = player.team === 0 ? "amber" : player.team === 1 ? "sapphire" : "unknown";
@@ -133,7 +137,7 @@ function renderLiveDashboard(snapshot) {
           ${portrait(player.hero_id, player.hero_name)}<div class="roster-identity"><div class="live-hero-name">${esc(player.hero_name || "Unknown hero")}</div><div class="live-player-name">${esc(player.player_name || "Name unavailable")} ${localTag}</div></div>
           <span class="live-team-label">${esc(player.team_name || "Team")}</span>
         </div>
-        <div class="live-player-stats">
+        ${rosterOnly ? "" : `<div class="live-player-stats">
           <span><b>${formatStat(player.kills)}/${formatStat(player.deaths)}/${formatStat(player.assists)}</b><small>K / D / A</small></span>
           <span><b>${formatStat(player.souls)}</b><small>Net worth</small></span>
           <span><b>${formatStat(player.hero_damage)}</b><small>Hero dmg</small></span>
@@ -141,7 +145,7 @@ function renderLiveDashboard(snapshot) {
           <span><b>${esc(ult)}</b><small>Ultimate</small></span>
         </div>
         <div class="live-player-items">Lv ${formatStat(player.level)} &middot; HP ${formatStat(player.health)}/${formatStat(player.max_health)} &middot; ${formatStat(player.wallet)} souls available</div>
-        <div class="live-player-items">${items ? `Observed items: ${items}` : "No items reported"}</div>
+        <div class="live-player-items">${items ? `Observed items: ${items}` : "No items reported"}</div>`}
       </article>`;
     }).join("");
   }
@@ -151,7 +155,8 @@ function renderLiveDashboard(snapshot) {
   const pick = purchase?.affordable;
   const best = purchase?.best;
   let advice = "Save your numeric account ID for personalized counters.";
-  if (snapshot.stale || !snapshot.connected) advice = "Waiting for live data.";
+  if (failed) advice = "Use Live Draft for manual recommendations.";
+  else if (snapshot.stale || !snapshot.connected) advice = "Waiting for live data.";
   else if (buyer && snapshot.enemy_team === buyer.team) advice = "Your team is selected as the enemy. Change the team and track again.";
   else if (buyer && !purchase) advice = "Waiting for your wallet and inventory.";
   else if (buyer && purchase) {
@@ -989,6 +994,7 @@ function bindEvents() {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
+  $("liveFallback").addEventListener("click", () => switchTab("draft"));
   $("autoDetectForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     const accountId = $("liveAccountId").value ? Number($("liveAccountId").value) : null;

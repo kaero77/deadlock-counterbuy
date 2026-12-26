@@ -19,6 +19,31 @@ class LiveTrackingError(RuntimeError):
     pass
 
 
+class RelayUnavailable(LiveTrackingError):
+    """The spectator request succeeded but the game never published a stream."""
+
+
+def stream_error(body, status=None):
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        payload = None
+    if isinstance(payload, dict):
+        status = status or payload.get("status")
+        body = str(payload.get("error") or payload.get("message") or body)
+    message = body.lower()
+    if "relay never started" in message or "broadcast has not started yet" in message:
+        return RelayUnavailable(
+            "Valve's relay did not start the broadcast. A spectator can appear without sending any data. "
+            "Repeated requests may return the same feed.")
+    if str(status) == "429":
+        return LiveTrackingError("Live requests are limited right now. Wait before trying again.")
+    if status:
+        return LiveTrackingError(f"Broadcast unavailable (HTTP {status}). Try again later or use Live Draft.")
+    return LiveTrackingError(body[:300] if payload is None else "Broadcast unavailable. Try Live Draft.")
+
+
+
 def _headers() -> dict[str, str]:
     headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
     if DEADLOCK_API_KEY:
@@ -111,7 +136,7 @@ async def stream_live_table(match_id: int) -> AsyncIterator[dict[str, Any]]:
             ) as response:
                 if response.status_code != 200:
                     body = (await response.aread()).decode("utf-8", errors="replace")[:500]
-                    raise LiveTrackingError(f"Live stream returned HTTP {response.status_code}: {body}")
+                    raise stream_error(body, response.status_code)
                 event_name = "message"
                 data_lines: list[str] = []
                 async for line in response.aiter_lines():
@@ -120,7 +145,7 @@ async def stream_live_table(match_id: int) -> AsyncIterator[dict[str, Any]]:
                             raw_data = "\n".join(data_lines)
                             data_lines.clear()
                             if event_name == "error":
-                                raise LiveTrackingError(raw_data[:500])
+                                raise stream_error(raw_data)
                             if event_name == "end":
                                 return
                             if event_name == "status":

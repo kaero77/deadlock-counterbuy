@@ -41,7 +41,7 @@ document.addEventListener("visibilitychange", render);
 function render() {
     if (document.hidden) return;
     document.getElementById("status").textContent = snapshot.connection_status === "in_match"
-      ? `Match #${snapshot.match_id || "Live"}` : "Live source unavailable";
+      ? `Match #${snapshot.match_id || "Live"}` : snapshot.connection_status === "relay_unavailable" ? "No broadcast - use Live Draft" : "Live source unavailable";
     if (snapshot.stale) snapshot.analysis = null;
     const threats = snapshot.analysis?.threats || [];
     document.getElementById("threats").innerHTML = threats.length
