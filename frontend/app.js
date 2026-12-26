@@ -51,7 +51,9 @@ function formatStat(value) {
   return Number(value || 0).toLocaleString();
 }
 
+let renderedAnalysis, renderedTimeline;
 function renderLiveDashboard(snapshot) {
+  if (!$("tab-live").classList.contains("active")) return;
   const connectionText = $("liveConnectionText");
   const badge = $("liveConnectionBadge");
   const status = snapshot.connection_status || (snapshot.connected ? "connected" : "source_unavailable");
@@ -92,16 +94,16 @@ function renderLiveDashboard(snapshot) {
   } else {
     $("liveRoster").innerHTML = players.map((player) => {
       const teamClass = player.team === 0 ? "amber" : player.team === 1 ? "sapphire" : "unknown";
-      const observedItems = player.observed_items || player.active_items || [];
+      const observedItems = player.active_items || [];
       const items = observedItems.map((item) => esc(item.name)).join(" · ");
       const ult = player.ultimate_ready === true
         ? "Ready"
         : player.ultimate_trained === true
-          ? "Cooling"
+          ? "Trained"
           : player.ultimate_trained === false
             ? "Not trained"
             : "Unknown";
-      const localTag = player.is_local ? `<span class="live-local-tag">YOU</span>` : "";
+      const localTag = player.team === snapshot.enemy_team ? `<span class="live-local-tag">ENEMY</span>` : player.is_local ? `<span class="live-local-tag">YOU</span>` : "";
       return `<article class="live-player-card ${teamClass}">
         <div class="live-player-head">
           <div><div class="live-hero-name">${esc(player.hero_name || "Unknown hero")}</div><div class="live-player-name">${esc(player.player_name || "Unknown player")} ${localTag}</div></div>
@@ -109,27 +111,40 @@ function renderLiveDashboard(snapshot) {
         </div>
         <div class="live-player-stats">
           <span><b>${formatStat(player.kills)}/${formatStat(player.deaths)}/${formatStat(player.assists)}</b><small>K / D / A</small></span>
-          <span><b>${formatStat(player.souls)}</b><small>Souls</small></span>
+          <span><b>${formatStat(player.souls)}</b><small>Net worth</small></span>
           <span><b>${formatStat(player.hero_damage)}</b><small>Hero dmg</small></span>
           <span><b>${formatStat(player.hero_healing)}</b><small>Healing</small></span>
           <span><b>${esc(ult)}</b><small>Ultimate</small></span>
         </div>
-        <div class="live-player-items">${items ? `Observed items: ${items}` : "Items: waiting for live item events"}</div>
+        <div class="live-player-items">Lv ${formatStat(player.level)} &middot; HP ${formatStat(player.health)}/${formatStat(player.max_health)} &middot; ${formatStat(player.wallet)} souls available</div>
+        <div class="live-player-items">${items ? `Observed items: ${items}` : "No items reported"}</div>
       </article>`;
     }).join("");
   }
 
-  const analysis = snapshot.stale ? {} : snapshot.analysis || {};
-  renderThreatBars($("liveThreatBars"), analysis.threats || []);
-  renderRecommendations($("liveRecommendations"), analysis.recommendations || []);
-  $("liveFeedNote").textContent = snapshot.items_feed_present
-    ? "Observed item data is visible. Inventory semantics are not verified, so item history is not used as active inventory for threat scoring."
-    : "Live player stats stream from the public match broadcast. Enemy inventory and ultimate readiness are shown only when the source exposes verified fields.";
+  const analysis = snapshot.stale ? null : snapshot.analysis;
+  if (renderedAnalysis !== analysis) {
+    renderThreatBars($("liveThreatBars"), analysis?.threats || []);
+    renderRecommendations($("liveRecommendations"), analysis?.recommendations || []);
+    renderedAnalysis = analysis;
+  }
+  const events = snapshot.timeline || [];
+  const limit = state.performanceMode === "detailed" ? 60 : state.performanceMode === "performance" ? 5 : 15;
+  if (renderedTimeline !== events || limit !== state.timelineLimit) {
+    $("liveTimeline").innerHTML = events.slice(0, limit).map(entry =>
+      `<div class="saved-row"><strong>${esc(entry.hero)}</strong><span>${esc(entry.event)}</span><time>${new Date(entry.time).toLocaleTimeString()}</time></div>`
+    ).join("") || "Kills, deaths and inventory changes appear after the first snapshot.";
+    renderedTimeline = events;
+    state.timelineLimit = limit;
+  }
+  $("liveFeedNote").textContent = snapshot.stale ? "Tracking paused or ended. Roster shows the last observation." :
+    players.length && snapshot.enemy_team == null ? "Select the enemy team and track again, or save your account ID to enable recommendations." :
+    "Spectator data can lag. Ultimate training does not indicate readiness. Sync assets for updated item mappings.";
   $("liveFeedNote").classList.remove("hidden");
 }
 
 function scheduleLiveRender() {
-  if (!latestLiveSnapshot || document.visibilityState !== "visible") return;
+  if (!latestLiveSnapshot || !$("tab-live").classList.contains("active") || document.visibilityState !== "visible") return;
   if (state.liveRenderTimer) return;
   const interval = state.performanceMode === "performance" ? 1000 : state.performanceMode === "detailed" ? 100 : 250;
   const delay = Math.max(0, interval - (Date.now() - state.lastLiveRenderAt));
@@ -149,16 +164,19 @@ function connectLiveStream() {
   state.liveSocket = socket;
   socket.addEventListener("open", () => {
     state.liveReconnectDelay = 1000;
-    apiFetch("/api/live").then((snapshot) => { latestLiveSnapshot = snapshot; scheduleLiveRender(); }).catch(() => {});
+
   });
   socket.addEventListener("message", (event) => {
     try {
-      latestLiveSnapshot = JSON.parse(event.data);
+      latestLiveSnapshot = mergeLiveFrame(latestLiveSnapshot, JSON.parse(event.data));
       scheduleLiveRender();
     } catch { /* ignore malformed stream frames */ }
   });
   socket.addEventListener("close", () => {
-    if (state.liveSocket === socket) state.liveSocket = null;
+    if (state.liveSocket !== socket) return;
+    state.liveSocket = null;
+    latestLiveSnapshot = { ...latestLiveSnapshot, stale: true, connection_status: "backend_disconnected" };
+    scheduleLiveRender();
     if (state.liveReconnectTimer) clearTimeout(state.liveReconnectTimer);
     state.liveReconnectTimer = setTimeout(connectLiveStream, state.liveReconnectDelay);
     state.liveReconnectDelay = Math.min(state.liveReconnectDelay * 2, 15000);
@@ -230,6 +248,7 @@ function switchTab(tabId) {
   document.querySelectorAll(".tab-panel").forEach((panel) => {
     panel.classList.toggle("active", panel.id === `tab-${tabId}`);
   });
+  if (tabId === "live") scheduleLiveRender();
   if (tabId === "library") renderLibrary();
   if (tabId === "system") {
     loadSystemView();
@@ -1052,6 +1071,7 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  if (DESKTOP_MODE) switchTab("live");
   if (DESKTOP_MODE) checkDesktopForUpdates(true);
   try {
     await waitForBackend();

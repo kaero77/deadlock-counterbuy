@@ -6,7 +6,7 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.3.2 desktop release)
+## What It Does Right Now (v0.3.3 desktop release)
 
 - **Match ID Analyzer** — Fetches completed match metadata from `deadlock-api.com`, caches it in SQLite, filters out sold/upgraded items (`sold_time_s`), profiles enemy threats, and ranks the best counter-items by build focus and Soul budget.
 - **Offline Demo Match** — Click **Load Demo Match** anytime to test the full analysis experience even without internet access.
@@ -88,17 +88,13 @@ Optional environment variables:
 
 - **Automatic detection is best-effort:** The public active-match index is limited to the top 200 matches from Deadlock's watch tab. The optional 20-second lookup can miss a player's match; manual match ID remains available.
 - **Public live broadcast limits:** Tracking uses the public API's live-demo SSE query. Its no-key match spectating limit is six new match IDs per IP per hour, and public spectator data can lag behind the game. The app keeps one live stream per selected player table and does not run a local parser service.
-- **Some live fields remain unverified:** Controller and pawn entity rows feed roster stats when their schema fields are present. Enemy inventory, ultimate readiness, healing, and damage fields require source-specific mapping and runtime validation before recommendations can use them.
+- **Broadcast coverage:** One controller stream supplies both teams, current upgrades, KDA, net worth, wallet, damage, healing and ultimate training. The timeline compares snapshots and labels observation time. It cannot identify why an item disappeared. Readiness and exact cooldowns remain unknown. The compact fallback ID index comes from the public /v1/assets heroes and items endpoints. Synced SQLite entries take precedence.
 - **Rate limits & indexing delays:** Brand-new matches may take a short while to appear in community indexing. High traffic can return HTTP `503` with `Retry-After`; the backend handles retries and caches matches in SQLite.
 - **Baseline vs. Live API data:** A verified offline baseline is bundled so the app works immediately. Click **Sync Live Deadlock API** inside the **Sync & Roadmap** tab whenever you want the latest patch numbers.
 - **Performance targets are not measured yet:** RAM, CPU, and GPU require repeatable Windows measurements against the same Deadlock session without Counterbuy.
 - The on-demand `/api/performance` endpoint reports FastAPI working set, CPU samples, backend event processing, recommendation duration, and WebSocket send counts without a sampling thread. Whole-app and GPU figures still require Windows measurements.
 - **Performance acceptance criteria:** One backend process, no aggressive polling, changed-state WebSocket delivery, minimized rendering suppression, and event-triggered recommendation calculation. See [docs/performance-plan.md](docs/performance-plan.md).
-- **Next implementation phases:**
-  - *Phase 1:* Build-verify Tauri packaging, backend child-process lifecycle, and local data paths.
-  - *Phase 2:* Validate live query schemas and map item, damage, healing, and ultimate events with real match streams.
-  - *Phase 3:* Validate performance modes and instrument whole-app RAM/CPU/GPU plus source-to-UI latency on Windows.
-  - *Phase 4:* Validate overlay transparency, minimized behavior, shortcuts, and performance modes; then benchmark against the baseline session.
+- [Current implementation and verification report](docs/status.md)
 
 ---
 

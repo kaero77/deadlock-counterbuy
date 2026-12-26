@@ -217,6 +217,10 @@
             </section>
           </aside>
         </div>
+        <section class="card" style="margin-top:16px">
+          <div class="card-header"><h2>Match timeline</h2><span class="card-tag">Local observation time</span></div>
+          <div id="liveTimeline" class="saved-list" style="max-height:280px;overflow:auto"></div>
+        </section>
         <p id="liveFeedNote" class="live-feed-note">Live tracking streams from the public API. Tracking may be delayed by the spectator broadcast.</p>
       </section>
 
@@ -434,6 +438,7 @@
     </div>
   </div>
 
+  <script src="live-state.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

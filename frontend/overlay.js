@@ -10,11 +10,28 @@ opacity.addEventListener("input", () => {
 document.getElementById("expand").addEventListener("click", () => invoke("focus_main"));
 document.getElementById("close").addEventListener("click", () => invoke("toggle_overlay"));
 
+let snapshot = {};
+let delay = 1000;
 async function connect() {
   const port = await invoke("backend_port");
   const socket = new WebSocket(`ws://127.0.0.1:${port}/ws/live`);
   socket.addEventListener("message", ({ data }) => {
-    const snapshot = JSON.parse(data);
+    delay = 1000;
+    const frame = JSON.parse(data);
+    if (frame.delta && !("analysis" in frame.delta || "connection_status" in frame.delta || "stale" in frame.delta)) return;
+    snapshot = { ...snapshot, ...(frame.delta || frame) };
+    render();
+  });
+  socket.addEventListener("close", () => {
+    snapshot = {};
+    render();
+    setTimeout(connect, delay);
+    delay = Math.min(delay * 2, 30000);
+  });
+}
+document.addEventListener("visibilitychange", render);
+function render() {
+    if (document.hidden) return;
     document.getElementById("status").textContent = snapshot.connection_status === "in_match"
       ? `Match #${snapshot.match_id || "Live"}` : "Live source unavailable";
     if (snapshot.stale) snapshot.analysis = null;
@@ -26,8 +43,7 @@ async function connect() {
     document.getElementById("recommendations").innerHTML = recommendations.length
       ? recommendations.slice(0, 3).map((item) => `<div class="item">${escapeHtml(item.name || "Counter item")}<span class="score">${escapeHtml(item.priority || "")}</span></div>`).join("")
       : "No live recommendations.";
-  });
-  socket.addEventListener("close", () => setTimeout(connect, 1500));
+
 }
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);

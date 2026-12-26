@@ -19,11 +19,11 @@ Performance is a release requirement. No target in this document is marked as ac
 - **Balanced:** normal full companion view and live updates.
 - **Detailed:** additional timeline/history/statistical analysis, preferably used outside active gameplay.
 
-Mode-specific analysis must not discard source events or silently reduce recommendation accuracy. The saved mode currently throttles visible dashboard rendering to 1 Hz in Performance, 4 Hz in Balanced, or 10 Hz in Detailed. The backend continues ingesting all events and only recomputes recommendations when the relevant threat signature changes. Detailed mode does not yet add new historical analysis.
+Mode-specific analysis must not discard source events or silently reduce recommendation accuracy. The saved mode currently throttles visible dashboard rendering to 1 Hz in Performance, 4 Hz in Balanced, or 10 Hz in Detailed. The backend continues ingesting all events and only recomputes recommendations when the relevant threat signature changes. Timeline display limits are 5, 15 and 60 observed changes respectively.
 
 ## Measurement protocol
 
-Use the same machine, graphics settings, map/session conditions, and Deadlock process for each paired run. Capture a baseline with Deadlock and Counterbuy closed, then repeat with Counterbuy in each of these states:
+Use the same machine, graphics settings, map/session conditions, and Deadlock process for each paired run. Capture a baseline with Deadlock running and Counterbuy closed, then repeat with Counterbuy in each of these states:
 
 1. Desktop window open and idle.
 2. Desktop window minimized.
@@ -35,4 +35,4 @@ Record each Counterbuy process separately (Tauri/WebView and FastAPI): working s
 
 ## Current implementation status
 
-The desktop UI does not run a rendering loop. Its live WebSocket handler skips dashboard rendering while the window is hidden and renders the latest snapshot on restore. Visible render rates follow the selected mode; live event ingestion continues. The overlay is a separate small Tauri window and reconnects only after a dropped socket. There are no Counterbuy performance measurements to report yet.
+The desktop UI does not run a rendering loop. Its live WebSocket handler skips dashboard rendering while the window is hidden and renders the latest snapshot on restore. Visible render rates follow the selected mode; live event ingestion continues. The overlay is a separate small Tauri window and reconnects only after a dropped socket. See status.md for observations. The delivery task waits for a change, then batches updates over 150 ms. It stops with the broadcast. The single SSE connection times out after 90 seconds without data.

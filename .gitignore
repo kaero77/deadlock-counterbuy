@@ -28,3 +28,6 @@ src-tauri/backend-dist/
 build/
 dist/
 work/pyinstaller/
+
+work/live-check/
+*.key.dpapi

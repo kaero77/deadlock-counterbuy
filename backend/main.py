@@ -31,7 +31,7 @@ from .config import (
 from .counter_engine import parse_match_metadata, recommend_counter_items
 from .database import get_db, get_meta, init_db, row_to_hero, row_to_item, set_meta, utc_now_iso
 from .deadlock_client import DeadlockAPIClient, DeadlockAPIError
-from .live_tracking import LiveTrackingError, live_player_tables, normalize_player_row, stream_live_table
+from .live_tracking import LiveTrackingError, fill_live_ids, player_patch, stream_live_table
 from .performance import measure, record_duration, record_websocket_send, snapshot as performance_snapshot
 from .seed_data import DEMO_MATCH_ID
 from .sync_service import load_lookup_maps, seed_baseline_data, sync_assets_from_api
@@ -86,26 +86,40 @@ def create_app(
     live_settings: dict[str, Any] = {"auto_detect": False, "account_id": None, "performance_mode": "balanced"}
     live_task: asyncio.Task[None] | None = None
     auto_detection_task: asyncio.Task[None] | None = None
-    last_live_json = json.dumps(live_current, sort_keys=True)
-
-    async def broadcast_live() -> None:
-        stale: list[WebSocket] = []
-        for websocket in list(live_clients):
-            try:
-                await websocket.send_json(live_current)
-                record_websocket_send()
-            except Exception:
-                stale.append(websocket)
-        for websocket in stale:
-            live_clients.discard(websocket)
+    previous = {}
+    publish_lock = asyncio.Lock()
 
     async def publish_live(force: bool = False) -> None:
-        nonlocal last_live_json
-        snapshot_json = json.dumps(live_current, sort_keys=True, separators=(",", ":"))
-        if not force and snapshot_json == last_live_json:
-            return
-        last_live_json = snapshot_json
-        await broadcast_live()
+        nonlocal previous
+        async with publish_lock:
+            current = live_current.copy()
+            if current == previous and not force:
+                return
+            if force or previous.keys() - current.keys():
+                frame = current
+            else:
+                delta = {k: v for k, v in current.items()
+                         if k != "enemy_players" and previous.get(k) != v}
+                frame = {"delta": delta}
+                old = {p["account_id"]: p for p in previous.get("players", [])}
+                players = current.get("players", [])
+                if "players" in delta and old.keys() == {p["account_id"] for p in players}:
+                    del delta["players"]
+                    frame["changes"] = [p for p in players if old[p["account_id"]] != p]
+            previous = current
+            if not live_clients:
+                return
+            data = json.dumps(frame, separators=(",", ":"))
+            for websocket in list(live_clients):
+                try:
+                    await asyncio.wait_for(websocket.send_text(data), timeout=2)
+                    record_websocket_send()
+                except Exception:
+                    live_clients.discard(websocket)
+                    try:
+                        await websocket.close(code=1013)
+                    except RuntimeError:
+                        pass
 
     async def run_live_match(match_id: int, local_account_id: int | None, enemy_team: int | None = None) -> None:
         live_current.clear()
@@ -124,93 +138,94 @@ def create_app(
         })
         await publish_live(force=True)
         try:
-            tables = await live_player_tables(match_id)
             with get_db(db_path) as conn:
-                heroes_by_external_id, _, _, items_by_class = load_lookup_maps(conn)
-                catalog_items = list(items_by_class.values())
-            players_by_id: dict[str, dict[str, Any]] = {}
-            entity_to_player: dict[int, str] = {}
-            pending_pawns: dict[int, dict[str, Any]] = {}
-            recommendation_signature: tuple = ()
+                heroes, hero_classes, items, item_classes = load_lookup_maps(conn)
+            fill_live_ids(heroes, hero_classes, items, item_classes)
+            catalog = list(item_classes.values())
+            roster = {}
+            entities = {}
+            timeline = []
+            signature = ()
+            changed = asyncio.Event()
+            first_change = 0.0
 
-            async def consume_table(table: str) -> None:
-                nonlocal recommendation_signature
-                async for row in stream_live_table(match_id, table):
-                    def process_row() -> None:
-                        nonlocal recommendation_signature
-                        identity, team, patch = normalize_player_row(row, heroes_by_external_id, local_account_id)
-                        if table == "CCitadelPlayerPawn":
-                            controller = patch.get("controller_entity_index")
-                            patch.pop("entity_index", None)
-                            if controller is None and not patch.get("account_id"):
-                                return
-                            if controller is not None:
-                                controller_index = int(controller) & 0x7FFF
-                                identity = entity_to_player.get(controller_index)
-                                if identity is None:
-                                    pending_pawns.setdefault(controller_index, {}).update(patch)
-                                    return
-                        elif not patch.get("account_id"):
-                            identity = entity_to_player.get(patch.get("entity_index"))
-                        if identity is None:
-                            return
-                        player = players_by_id.setdefault(identity, {
-                            "account_id": None, "player_name": "Unknown player", "is_local": False,
-                            "team": team, "team_name": "Unknown team", "hero_name": "Unknown hero",
-                            "hero_class_name": None, "hero_icon_url": "", "hero_threat_tags": {},
-                            "kills": None, "deaths": None, "assists": None, "souls": None,
-                            "hero_damage": None, "hero_healing": None, "health": None,
-                            "ultimate_ready": None, "ultimate_trained": None,
-                            "observed_items": [], "active_items": [],
-                        })
-                        player.update(patch)
-                        if table == "CCitadelPlayerController" and player.get("entity_index") is not None and player.get("account_id") is not None:
-                            controller_index = int(player["entity_index"]) & 0x7FFF
-                            entity_to_player[controller_index] = identity
-                            player.update(pending_pawns.pop(controller_index, {}))
-                        player["is_local"] = player.get("account_id") == local_account_id if local_account_id is not None else False
-                        local_team = next((candidate.get("team") for candidate in players_by_id.values() if candidate.get("is_local")), None)
-                        target = enemy_team if enemy_team is not None else (1 - local_team if local_team in (0, 1) else None)
-                        enemy_players = [p for p in players_by_id.values() if target is not None and p.get("team") == target]
-                        new_signature = tuple(sorted((
-                            p.get("hero_class_name") or p.get("hero_name") or "",
-                            (p.get("kills") or 0) >= 8,
-                            (p.get("hero_healing") or 0) >= 8000,
-                            tuple(item["class_name"] for item in p["active_items"]),
-                        ) for p in enemy_players))
-                        if recommendation_signature != new_signature:
-                            analysis = measure("recommendation", lambda: recommend_counter_items(
-                                enemy_players=enemy_players,
-                                catalog_items=catalog_items,
-                                build_focus="balanced",
-                                limit=8,
-                            ))
-                            live_current["analysis"] = analysis
-                            recommendation_signature = new_signature
-                        live_current.update({
-                            "connected": True,
-                            "connection_status": "in_match",
-                            "phase": "Live match",
-                            "local_team": local_team,
-                            "players": list(players_by_id.values()),
-                            "enemy_players": enemy_players,
-                            "players_count": len(players_by_id),
-                            "stale": False,
-                        })
+            def ingest(row):
+                nonlocal first_change
+                patch = player_patch(row, heroes, items)
+                entity = row.get("entity_index")
+                account = row.get("m_unEconAccountID") or entities.get(entity)
+                if not patch or not account:
+                    return
+                if entity is not None:
+                    entities[entity] = account
+                if account not in roster:
+                    if patch.get("team") is None or len(roster) >= 12:
+                        return
+                    roster[account] = {"account_id": account, "is_local": account == local_account_id}
+                player = roster[account]
+                if all(player.get(k) == v for k, v in patch.items()):
+                    return
+                hero = patch.get("hero_name", player.get("hero_name", "Player"))
+                events = []
+                for key, label in (("kills", "Kills"), ("deaths", "Deaths")):
+                    if key in player and patch.get(key, 0) > player[key]:
+                        events.append(f"{label} increased to {patch[key]}")
+                if "active_items" in player and "active_items" in patch:
+                    old, new = player["active_items"], patch["active_items"]
+                    events.extend("Added " + x["name"] for x in new if x not in old)
+                    events.extend("Removed " + x["name"] for x in old if x not in new)
+                for event in events:
+                    timeline.insert(0, {"time": utc_now_iso(), "hero": hero, "event": event})
+                del timeline[60:]
+                player.update(patch)
+                if not changed.is_set():
+                    first_change = perf_counter()
+                    changed.set()
 
-                    event_started = perf_counter()
-                    measure("event_processing", lambda: process_row())
-                    await publish_live()
-                    record_duration("event_to_websocket", (perf_counter() - event_started) * 1000)
+            async def flush():
+                nonlocal signature
+                changed.clear()
+                started = first_change
+                players = sorted(roster.values(), key=lambda p: (p["team"], p["account_id"]))
+                local_team = next((p["team"] for p in players if p["is_local"]), None)
+                target = enemy_team if enemy_team is not None else (1 - local_team if local_team is not None else None)
+                enemies = [p for p in players if p["team"] == target]
+                inputs = tuple((p.get("hero_name"), p.get("kills", 0) >= 8,
+                                p.get("hero_healing", 0) >= 8000,
+                                tuple(sorted(i["class_name"] for i in p.get("active_items", []))))
+                               for p in enemies)
+                if signature != inputs:
+                    live_current["analysis"] = measure("recommendation", lambda: recommend_counter_items(
+                        enemy_players=enemies, catalog_items=catalog, build_focus="balanced", limit=8))
+                    signature = inputs
+                live_current.update(connected=True, connection_status="in_match", phase="Spectator broadcast",
+                                    local_team=local_team, enemy_team=target, players=[dict(p) for p in players],
+                                    enemy_players=[dict(p) for p in enemies], players_count=len(players),
+                                    items_feed_present=any("active_items" in p for p in players),
+                                    timeline=timeline.copy(), stale=False)
+                await publish_live()
+                record_duration("event_to_websocket", (perf_counter() - started) * 1000)
 
-            consumers = [asyncio.create_task(consume_table(table)) for table in tables]
+            async def deliver():
+                while True:
+                    await changed.wait()
+                    await asyncio.sleep(0.15)
+                    await flush()
+
+            sender = asyncio.create_task(deliver())
             try:
-                await asyncio.gather(*consumers)
+                async for row in stream_live_table(match_id):
+                    if "relay_status" in row:
+                        if not roster:
+                            live_current["phase"] = "Waiting for the public broadcast relay"
+                            await publish_live()
+                        continue
+                    measure("event_processing", lambda: ingest(row))
             finally:
-                for task in consumers:
-                    if not task.done():
-                        task.cancel()
-                await asyncio.gather(*consumers, return_exceptions=True)
+                sender.cancel()
+                await asyncio.gather(sender, return_exceptions=True)
+                if changed.is_set() and not asyncio.current_task().cancelling():
+                    await flush()
             live_current.update({"connected": False, "connection_status": "match_ended", "phase": "Live broadcast ended", "stale": True})
             await publish_live(force=True)
         except asyncio.CancelledError:
@@ -241,6 +256,8 @@ def create_app(
                     last_match_id = int(match["match_id"])
                     live_task = asyncio.create_task(run_live_match(last_match_id, account_id))
                     await asyncio.shield(live_task)
+                elif match and match.get("match_id") and live_current.get("connection_status") == "source_error":
+                    pass  # Keep the error visible until a new match or manual retry.
                 elif match and match.get("match_id"):
                     live_current.update({
                         "connection_status": "match_ended",
@@ -688,9 +705,10 @@ def create_app(
             await websocket.close(code=1008, reason="Unsupported dashboard origin")
             return
         await websocket.accept()
-        live_clients.add(websocket)
         try:
-            await websocket.send_json(live_current)
+            async with publish_lock:
+                await websocket.send_json(live_current)
+                live_clients.add(websocket)
             record_websocket_send()
             while True:
                 await websocket.receive_text()
@@ -838,7 +856,7 @@ def create_app(
                 return FileResponse(str(FRONTEND_DIR / asset_name))
             return serve_asset
 
-        for asset_name in ("styles.css", "app.js", "overlay.html", "overlay.css", "overlay.js"):
+        for asset_name in ("live-state.js", "styles.css", "app.js", "overlay.html", "overlay.css", "overlay.js"):
             app.add_api_route(
                 f"/{asset_name}",
                 asset_handler(asset_name),

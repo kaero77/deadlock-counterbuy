@@ -5,7 +5,7 @@ a = Analysis(
     ["run.py"],
     pathex=["."],
     binaries=[],
-    datas=[("frontend", "frontend")],
+    datas=[("backend/live_ids.json", "backend"), ("frontend", "frontend")],
     hiddenimports=collect_submodules("backend"),
     hookspath=[],
     hooksconfig={},
