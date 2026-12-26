@@ -6,7 +6,7 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.3.1 desktop release)
+## What It Does Right Now (v0.3.2 desktop release)
 
 - **Match ID Analyzer** — Fetches completed match metadata from `deadlock-api.com`, caches it in SQLite, filters out sold/upgraded items (`sold_time_s`), profiles enemy threats, and ranks the best counter-items by build focus and Soul budget.
 - **Offline Demo Match** — Click **Load Demo Match** anytime to test the full analysis experience even without internet access.
@@ -14,7 +14,7 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 - **Standalone desktop companion** — A Tauri 2 Windows shell wraps the existing frontend and FastAPI backend. It manages one backend child process and includes an optional transparent, always-on-top overlay. Live match broadcasts stream as SSE from the public Deadlock API into the same FastAPI process.
 - **Verified Counter Library** — Searchable catalog of synced/baseline shop upgrades with category badges (Weapon, Vitality, Spirit), tiers, Soul costs, and buy timings.
 - **One-Click Live API Sync** — Syncs the latest heroes, abilities, items, icons, costs, and stats directly from `api.deadlock-api.com/v1/assets` while keeping curated counter relationships intact.
-- **GitHub update checks** — Desktop builds check the latest GitHub Release and open its Windows installer page when an update is available. The source checkout retains its fast-forward code updater.
+- **GitHub update checks** — Starting with 0.3.2, desktop builds check once at launch or on demand. Choose **Sync & Roadmap > Check for Updates > Install Update & Restart** between matches. Tauri verifies the signed installer and version before updating. Users on 0.3.1 need to run the new setup once. The source checkout retains its fast-forward code updater.
 
 ---
 
@@ -43,9 +43,19 @@ cd src-tauri
 cargo tauri build
 ```
 
-The NSIS setup executable and MSI are written to `src-tauri\target\release\bundle\`. Build outputs are local artifacts and are not committed to the repository.
+The NSIS setup executable and update files are written to `src-tauri\target\release\bundle\`. Build outputs are local artifacts and are not committed to the repository.
 
 The desktop shell selects a free loopback port at startup. No OCR, screen capture, game-process access, injection, or additional local live-data service is used. In the Live Companion tab, enter a current match ID to start live tracking. Optional automatic discovery requires a SteamID3/account ID and checks the public active-match index every 20 seconds; that index only covers the top 200 watch-tab matches, so manual match ID is the fallback when the match is missing.
+
+### Publishing Windows updates
+
+Keep Cargo.toml, tauri.conf.json and backend/config.py versions in sync. Rebuild both components as above. From the repository root under the signing Windows account run:
+
+```powershell
+./scripts/sign-update.ps1 -KeyFile ../counterbuy-updater.key.dpapi -Notes "Summary of changes"
+```
+
+Publish setup and latest.json together on the latest public GitHub Release tagged vX.Y.Z. Use the installer name from the manifest URL. The signature is embedded in latest.json. Keep the DPAPI file outside Git and securely back up the signing material. Losing access to this Windows account or key can require a manual upgrade. The updater signature is separate from Windows Authenticode.
 
 ### Run Automated Tests
 ```powershell

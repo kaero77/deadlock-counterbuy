@@ -17,6 +17,7 @@ async function connect() {
     const snapshot = JSON.parse(data);
     document.getElementById("status").textContent = snapshot.connection_status === "in_match"
       ? `Match #${snapshot.match_id || "Live"}` : "Live source unavailable";
+    if (snapshot.stale) snapshot.analysis = null;
     const threats = snapshot.analysis?.threats || [];
     document.getElementById("threats").innerHTML = threats.length
       ? threats.slice(0, 3).map((item) => `<div class="item">${escapeHtml(item.label || item.name || "Threat")}<span class="score">${Number(item.score || 0).toFixed(1)}</span></div>`).join("")

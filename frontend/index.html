@@ -182,6 +182,12 @@
           <form id="manualLiveForm" class="live-control-form">
             <label for="liveMatchIdInput">Live Match ID</label>
             <input id="liveMatchIdInput" type="number" min="1" inputmode="numeric" placeholder="Enter current match ID" />
+            <label for="liveEnemy">Enemy team</label>
+            <select id="liveEnemy">
+              <option value="">From saved account</option>
+              <option value="0">Amber Hand</option>
+              <option value="1">Sapphire Flame</option>
+            </select>
             <button type="submit" class="btn btn-primary btn-sm">Track Match</button>
             <button id="stopLiveTrackingBtn" type="button" class="btn btn-ghost btn-sm">Stop</button>
           </form>
@@ -332,7 +338,7 @@
           <div class="card-header">
             <div>
               <h2>App Updates (GitHub)</h2>
-              <p id="updateDescription" class="muted" style="margin:2px 0 0 0;font-size:12px;">Checks the latest desktop release and preserves your local SQLite data.</p>
+              <p id="updateDescription" class="muted" style="margin:2px 0 0 0;font-size:12px;">Checks GitHub for fast-forward updates to this checkout.</p>
             </div>
             <span class="card-tag" id="updateStatusTag">Checking version…</span>
           </div>
@@ -342,7 +348,7 @@
             </div>
             <div class="update-actions">
               <button type="button" class="btn btn-ghost btn-sm" id="checkUpdateBtn">Check for Updates</button>
-              <button type="button" class="btn btn-primary btn-sm hidden" id="downloadReleaseBtn">Download Latest Installer</button>
+              <button type="button" class="btn btn-primary btn-sm hidden" id="downloadReleaseBtn">Install Update &amp; Restart</button>
               <button type="button" class="btn btn-primary btn-sm hidden" id="applyUpdateBtn">Update Now</button>
               <button type="button" class="btn btn-ok btn-sm hidden" id="restartAppBtn">Restart &amp; Reload</button>
             </div>

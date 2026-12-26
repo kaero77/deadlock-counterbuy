@@ -6,6 +6,7 @@ Serves both the verified JSON API (`/api/*`) and the dark esports web dashboard
 
 from __future__ import annotations
 
+import sys
 import json
 import asyncio
 from time import perf_counter
@@ -56,6 +57,7 @@ class SaveDraftRequest(BaseModel):
 
 class LiveConnectRequest(BaseModel):
     match_id: int = Field(..., gt=0)
+    enemy_team: Literal[0, 1] | None = None
 
 
 class LiveSettingsRequest(BaseModel):
@@ -105,8 +107,8 @@ def create_app(
         last_live_json = snapshot_json
         await broadcast_live()
 
-    async def run_live_match(match_id: int, local_account_id: int | None) -> None:
-        nonlocal last_live_json
+    async def run_live_match(match_id: int, local_account_id: int | None, enemy_team: int | None = None) -> None:
+        live_current.clear()
         live_current.update({
             "connected": False,
             "connection_status": "connecting",
@@ -124,12 +126,12 @@ def create_app(
         try:
             tables = await live_player_tables(match_id)
             with get_db(db_path) as conn:
-                heroes_by_external_id, heroes_by_class, _, _ = load_lookup_maps(conn)
-                catalog_items = [row_to_item(row) for row in conn.execute("SELECT * FROM items").fetchall()]
+                heroes_by_external_id, _, _, items_by_class = load_lookup_maps(conn)
+                catalog_items = list(items_by_class.values())
             players_by_id: dict[str, dict[str, Any]] = {}
             entity_to_player: dict[int, str] = {}
             pending_pawns: dict[int, dict[str, Any]] = {}
-            recommendation_signature: str | None = None
+            recommendation_signature: tuple = ()
 
             async def consume_table(table: str) -> None:
                 nonlocal recommendation_signature
@@ -137,16 +139,21 @@ def create_app(
                     def process_row() -> None:
                         nonlocal recommendation_signature
                         identity, team, patch = normalize_player_row(row, heroes_by_external_id, local_account_id)
-                        if identity is None:
-                            return
                         if table == "CCitadelPlayerPawn":
                             controller = patch.get("controller_entity_index")
+                            patch.pop("entity_index", None)
+                            if controller is None and not patch.get("account_id"):
+                                return
                             if controller is not None:
                                 controller_index = int(controller) & 0x7FFF
                                 identity = entity_to_player.get(controller_index)
                                 if identity is None:
-                                    pending_pawns[controller_index] = patch
+                                    pending_pawns.setdefault(controller_index, {}).update(patch)
                                     return
+                        elif not patch.get("account_id"):
+                            identity = entity_to_player.get(patch.get("entity_index"))
+                        if identity is None:
+                            return
                         player = players_by_id.setdefault(identity, {
                             "account_id": None, "player_name": "Unknown player", "is_local": False,
                             "team": team, "team_name": "Unknown team", "hero_name": "Unknown hero",
@@ -163,9 +170,15 @@ def create_app(
                             player.update(pending_pawns.pop(controller_index, {}))
                         player["is_local"] = player.get("account_id") == local_account_id if local_account_id is not None else False
                         local_team = next((candidate.get("team") for candidate in players_by_id.values() if candidate.get("is_local")), None)
-                        enemy_players = [candidate for candidate in players_by_id.values() if local_team is not None and candidate.get("team") is not None and candidate["team"] != local_team]
-                        new_signature = tuple(sorted((candidate.get("hero_class_name"), candidate.get("kills"), candidate.get("hero_healing"), tuple(item.get("class_name") for item in candidate.get("active_items", []))) for candidate in enemy_players))
-                        if recommendation_signature != repr(new_signature):
+                        target = enemy_team if enemy_team is not None else (1 - local_team if local_team in (0, 1) else None)
+                        enemy_players = [p for p in players_by_id.values() if target is not None and p.get("team") == target]
+                        new_signature = tuple(sorted((
+                            p.get("hero_class_name") or p.get("hero_name") or "",
+                            (p.get("kills") or 0) >= 8,
+                            (p.get("hero_healing") or 0) >= 8000,
+                            tuple(item["class_name"] for item in p["active_items"]),
+                        ) for p in enemy_players))
+                        if recommendation_signature != new_signature:
                             analysis = measure("recommendation", lambda: recommend_counter_items(
                                 enemy_players=enemy_players,
                                 catalog_items=catalog_items,
@@ -173,7 +186,7 @@ def create_app(
                                 limit=8,
                             ))
                             live_current["analysis"] = analysis
-                            recommendation_signature = repr(new_signature)
+                            recommendation_signature = new_signature
                         live_current.update({
                             "connected": True,
                             "connection_status": "in_match",
@@ -314,7 +327,7 @@ def create_app(
             "app": APP_NAME,
             "version": APP_VERSION,
             "status": "ok",
-            "git": get_local_git_info(),
+            "git": None if getattr(sys, "frozen", False) else get_local_git_info(),
             "data_source": data_source,
             "last_sync_at": last_sync_at,
             "seeded_at": seeded_at,
@@ -381,28 +394,29 @@ def create_app(
 
     # --- GitHub Auto-Updater ---
 
-    @app.get("/api/update/status")
-    def api_update_local_status() -> dict[str, Any]:
-        return get_local_git_info()
+    if not getattr(sys, "frozen", False):
+        @app.get("/api/update/status")
+        def api_update_local_status() -> dict[str, Any]:
+            return get_local_git_info()
 
-    @app.get("/api/update/check")
-    def api_update_check() -> dict[str, Any]:
-        try:
-            return check_for_updates()
-        except UpdaterError as exc:
-            raise HTTPException(status_code=exc.status_code, detail={"error": exc.message}) from exc
+        @app.get("/api/update/check")
+        def api_update_check() -> dict[str, Any]:
+            try:
+                return check_for_updates()
+            except UpdaterError as exc:
+                raise HTTPException(status_code=exc.status_code, detail={"error": exc.message}) from exc
 
-    @app.post("/api/update/apply")
-    def api_update_apply() -> dict[str, Any]:
-        try:
-            return apply_update()
-        except UpdaterError as exc:
-            raise HTTPException(status_code=exc.status_code, detail={"error": exc.message}) from exc
+        @app.post("/api/update/apply")
+        def api_update_apply() -> dict[str, Any]:
+            try:
+                return apply_update()
+            except UpdaterError as exc:
+                raise HTTPException(status_code=exc.status_code, detail={"error": exc.message}) from exc
 
-    @app.post("/api/update/restart")
-    def api_update_restart() -> dict[str, Any]:
-        schedule_process_restart(delay_seconds=0.7)
-        return {"restarting": True, "message": "Restarting Deadlock Counterbuy..."}
+        @app.post("/api/update/restart")
+        def api_update_restart() -> dict[str, Any]:
+            schedule_process_restart(delay_seconds=0.7)
+            return {"restarting": True, "message": "Restarting Deadlock Counterbuy..."}
 
     # --- Catalog (Heroes, Items, Threats) ---
 
@@ -594,6 +608,7 @@ def create_app(
         nonlocal auto_detection_task, live_task
         if payload.auto_detect and payload.account_id is None:
             raise HTTPException(status_code=400, detail={"error": "Enter your SteamID3/account ID to enable automatic match discovery."})
+        restart_discovery = payload.auto_detect != live_settings["auto_detect"] or (payload.auto_detect and payload.account_id != live_settings["account_id"])
         live_settings.update({
             "auto_detect": payload.auto_detect,
             "account_id": payload.account_id,
@@ -601,6 +616,8 @@ def create_app(
         })
         with get_db(db_path) as conn:
             set_meta(conn, "live_settings_json", json.dumps(live_settings))
+        if not restart_discovery:
+            return dict(live_settings)
         if auto_detection_task and not auto_detection_task.done():
             auto_detection_task.cancel()
             await asyncio.gather(auto_detection_task, return_exceptions=True)
@@ -628,7 +645,7 @@ def create_app(
             set_meta(conn, "live_settings_json", json.dumps(live_settings))
         auto_detection_task = None
         local_account_id = live_settings.get("account_id")
-        live_task = asyncio.create_task(run_live_match(payload.match_id, local_account_id))
+        live_task = asyncio.create_task(run_live_match(payload.match_id, local_account_id, payload.enemy_team))
         return {"started": True, "match_id": payload.match_id}
 
     @app.delete("/api/live")
@@ -645,7 +662,9 @@ def create_app(
         live_settings["auto_detect"] = False
         with get_db(db_path) as conn:
             set_meta(conn, "live_settings_json", json.dumps(live_settings))
+        live_current.clear()
         live_current.update({
+            "analysis": {},
             "connected": False,
             "connection_status": "manual_match_required",
             "phase": "Tracking stopped",

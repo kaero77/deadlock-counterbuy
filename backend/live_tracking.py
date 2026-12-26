@@ -96,6 +96,15 @@ def normalize_player_row(
         "entity_index": number("entity_index", "__entity_index", "m_nEntityIndex"),
         "controller_entity_index": number("controller_entity_index", "m_hController", "m_hPlayerController"),
     }
+    if not name:
+        patch.pop("player_name")
+    if team not in (0, 1):
+        patch.pop("team")
+        patch.pop("team_name")
+        team = None
+    if hero_id is None:
+        for key in ("hero_class_name", "hero_name", "hero_icon_url", "hero_threat_tags"):
+            patch.pop(key)
     slot = number("player_slot", "m_nPlayerSlot", "m_iPlayerSlot", "m_unLobbyPlayerSlot")
     if slot is not None:
         patch["player_slot"] = slot

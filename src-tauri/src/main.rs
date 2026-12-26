@@ -6,6 +6,7 @@ use std::{
     sync::Mutex,
 };
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_updater::UpdaterExt;
 
 struct BackendProcess {
     child: Mutex<Child>,
@@ -14,12 +15,22 @@ struct BackendProcess {
 
 fn available_port() -> Result<u16, String> {
     let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(|error| error.to_string())?;
-    listener.local_addr().map(|address| address.port()).map_err(|error| error.to_string())
+    listener
+        .local_addr()
+        .map(|address| address.port())
+        .map_err(|error| error.to_string())
 }
 
-fn backend_command(app: &tauri::App, port: u16, data_dir: &std::path::Path) -> Result<Command, String> {
+fn backend_command(
+    app: &tauri::App,
+    port: u16,
+    data_dir: &std::path::Path,
+) -> Result<Command, String> {
     let configured = std::env::var_os("DEADLOCK_BACKEND_EXE").map(std::path::PathBuf::from);
-    let bundled = app.path().resource_dir().map_err(|error| error.to_string())?
+    let bundled = app
+        .path()
+        .resource_dir()
+        .map_err(|error| error.to_string())?
         .join("backend-dist")
         .join("deadlock-backend")
         .join("deadlock-backend.exe");
@@ -29,7 +40,10 @@ fn backend_command(app: &tauri::App, port: u16, data_dir: &std::path::Path) -> R
         Command::new(bundled)
     } else {
         // Developer convenience only. Release builds ship the PyInstaller binary.
-        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap().to_path_buf();
+        let repo = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .unwrap()
+            .to_path_buf();
         let mut command = Command::new("python");
         command.arg(repo.join("run.py"));
         command
@@ -52,27 +66,73 @@ fn backend_port(state: tauri::State<'_, BackendProcess>) -> u16 {
 
 #[tauri::command]
 fn backend_running(state: tauri::State<'_, BackendProcess>) -> Result<bool, String> {
-    let mut child = state.child.lock().map_err(|_| "backend lock poisoned".to_string())?;
-    Ok(child.try_wait().map_err(|error| error.to_string())?.is_none())
+    let mut child = state
+        .child
+        .lock()
+        .map_err(|_| "backend lock poisoned".to_string())?;
+    Ok(child
+        .try_wait()
+        .map_err(|error| error.to_string())?
+        .is_none())
 }
 
 #[tauri::command]
 fn focus_main(app: tauri::AppHandle) -> Result<(), String> {
-    let window = app.get_webview_window("main").ok_or("main window is unavailable")?;
+    let window = app
+        .get_webview_window("main")
+        .ok_or("main window is unavailable")?;
     window.unminimize().map_err(|error| error.to_string())?;
     window.show().map_err(|error| error.to_string())?;
     window.set_focus().map_err(|error| error.to_string())
 }
 
+fn stop_backend(app: &tauri::AppHandle) {
+    if let Some(state) = app.try_state::<BackendProcess>() {
+        if let Ok(mut child) = state.child.lock() {
+            if child.try_wait().ok().flatten().is_none() {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+        }
+    }
+}
+
 #[tauri::command]
-fn open_latest_release() -> Result<(), String> {
-    use std::os::windows::process::CommandExt;
-    Command::new("cmd")
-        .args(["/C", "start", "", "https://github.com/kaero77/deadlock-counterbuy/releases/latest"])
-        .creation_flags(0x08000000)
-        .spawn()
-        .map(|_| ())
-        .map_err(|error| error.to_string())
+async fn desktop_update(
+    app: tauri::AppHandle,
+    install: Option<String>,
+) -> Result<Option<(String, String)>, String> {
+    let handle = app.clone();
+    let updater = app
+        .updater_builder()
+        .timeout(std::time::Duration::from_secs(20))
+        .on_before_exit(move || {
+            stop_backend(&handle);
+            handle.cleanup_before_exit();
+        })
+        .build()
+        .map_err(|e| e.to_string())?;
+    let Some(mut update) = updater.check().await.map_err(|e| e.to_string())? else {
+        return Ok(None);
+    };
+    if let Some(version) = install {
+        if version != update.version {
+            return Err("The release changed. Check for updates again.".into());
+        }
+        let expected = format!("https://github.com/kaero77/deadlock-counterbuy/releases/download/v{0}/Deadlock.Counterbuy_{0}_x64-setup.exe", version);
+        if update.download_url.as_str() != expected {
+            return Err("Unexpected installer URL.".into());
+        }
+        update.timeout = Some(std::time::Duration::from_secs(300));
+        let bytes = update
+            .download(|_, _| {}, || {})
+            .await
+            .map_err(|e| e.to_string())?;
+        update
+            .install(bytes)
+            .map_err(|e| format!("Installer failed. Reopen Counterbuy. {e}"))?;
+    }
+    Ok(Some((update.version, update.body.unwrap_or_default())))
 }
 
 #[tauri::command]
@@ -99,7 +159,24 @@ fn toggle_overlay(app: tauri::AppHandle) -> Result<(), String> {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![backend_port, backend_running, focus_main, open_latest_release, toggle_overlay])
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            let _ = focus_main(app.clone());
+        }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .on_window_event(|window, event| {
+            if window.label() == "main"
+                && matches!(event, tauri::WindowEvent::CloseRequested { .. })
+            {
+                window.app_handle().exit(0);
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            backend_port,
+            backend_running,
+            focus_main,
+            desktop_update,
+            toggle_overlay
+        ])
         .setup(|app| {
             let port = available_port().map_err(std::io::Error::other)?;
             let data_dir = app.path().app_local_data_dir()?;
@@ -107,19 +184,17 @@ fn main() {
             let child = backend_command(app, port, &data_dir)
                 .map_err(std::io::Error::other)?
                 .spawn()?;
-            app.manage(BackendProcess { child: Mutex::new(child), port });
+            app.manage(BackendProcess {
+                child: Mutex::new(child),
+                port,
+            });
             Ok(())
         })
         .build(tauri::generate_context!())
         .expect("failed to build Deadlock Counterbuy")
         .run(|app, event| {
             if let tauri::RunEvent::Exit = event {
-                if let Some(state) = app.try_state::<BackendProcess>() {
-                    if let Ok(mut child) = state.child.lock() {
-                        let _ = child.kill();
-                        let _ = child.wait();
-                    }
-                }
+                stop_backend(app);
             }
         });
 }

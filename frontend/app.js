@@ -57,7 +57,6 @@ function renderLiveDashboard(snapshot) {
   const status = snapshot.connection_status || (snapshot.connected ? "connected" : "source_unavailable");
   const statusLabels = {
     in_match: "Live match connected",
-    manual_match_required: "Waiting for a supported live source",
     source_unavailable: "Live source not configured",
     backend_disconnected: "Backend disconnected",
     connecting: "Connecting to live broadcast",
@@ -85,6 +84,7 @@ function renderLiveDashboard(snapshot) {
     metaDetail.textContent = snapshot.source_note || "Enter a current match ID, or enable automatic discovery with your SteamID3.";
   }
 
+  if (snapshot.stale && snapshot.source_note && status === "source_error") metaDetail.textContent = snapshot.source_note;
   const players = Array.isArray(snapshot.players) ? snapshot.players : [];
   $("livePlayerCount").textContent = `${players.length} / 12`;
   if (!players.length) {
@@ -119,7 +119,7 @@ function renderLiveDashboard(snapshot) {
     }).join("");
   }
 
-  const analysis = snapshot.analysis || {};
+  const analysis = snapshot.stale ? {} : snapshot.analysis || {};
   renderThreatBars($("liveThreatBars"), analysis.threats || []);
   renderRecommendations($("liveRecommendations"), analysis.recommendations || []);
   $("liveFeedNote").textContent = snapshot.items_feed_present
@@ -233,7 +233,7 @@ function switchTab(tabId) {
   if (tabId === "library") renderLibrary();
   if (tabId === "system") {
     loadSystemView();
-    renderLocalGitInfo(state.health?.git);
+    if (!DESKTOP_MODE) renderLocalGitInfo(state.health?.git);
   }
 }
 
@@ -394,69 +394,39 @@ function setUpdateMessage(text, kind = "") {
   if (kind) box.classList.add(kind);
 }
 
-function compareReleaseVersions(left, right) {
-  const parse = (value) => {
-    const match = String(value || "").trim().replace(/^v/i, "").match(/^(\d+)\.(\d+)\.(\d+)/);
-    return match ? match.slice(1).map(Number) : null;
-  };
-  const a = parse(left);
-  const b = parse(right);
-  if (!a || !b) return null;
-  for (let index = 0; index < 3; index += 1) {
-    if (a[index] !== b[index]) return a[index] > b[index] ? 1 : -1;
-  }
-  return 0;
-}
+let pendingVersion = null;
+let updating = false;
 
-async function checkDesktopForUpdates(silent = false) {
-  const btn = $("checkUpdateBtn");
-  if (!silent) {
-    btn.disabled = true;
-    btn.textContent = "Checking…";
-  }
+async function checkDesktopForUpdates(silent = false, install = null) {
+  if (updating) return;
+  updating = true;
+  const check = $("checkUpdateBtn");
+  const apply = $("downloadReleaseBtn");
+  check.disabled = apply.disabled = true;
+  check.textContent = install ? "Updating..." : "Checking...";
+  if (install) setUpdateMessage("Downloading and verifying the update. Counterbuy will close and restart. Live tracking will stop.");
   try {
-    const response = await fetch("https://api.github.com/repos/kaero77/deadlock-counterbuy/releases/latest", {
-      headers: { Accept: "application/vnd.github+json" },
-      cache: "no-store",
-    });
-    if (response.status === 404) {
-      $("updateStatusTag").textContent = `v${state.health?.version || "unknown"}`;
-      $("downloadReleaseBtn").classList.add("hidden");
-      setUpdateMessage("No desktop release has been published yet.", "warn");
-      return;
-    }
-    if (!response.ok) throw new Error(`GitHub release check failed (HTTP ${response.status}).`);
-    const release = await response.json();
-    const current = state.health?.version || "0.0.0";
-    const latest = String(release.tag_name || "");
-    const comparison = compareReleaseVersions(latest, current);
-    const installer = (release.assets || []).find((asset) => /setup\.exe$/i.test(asset.name || ""));
-    $("updateMeta").textContent = `Installed v${current} · Latest ${latest || "unknown"}`;
-    $("incomingCommitsList").textContent = release.body || "No release notes were provided.";
-    const available = comparison !== null && comparison > 0;
-    $("updateStatusTag").textContent = available ? `${latest} available` : `v${current}`;
-    $("updateAvailableBtn").classList.toggle("hidden", !available);
-    $("updateBadgeText").textContent = `${latest} available`;
-    $("downloadReleaseBtn").classList.toggle("hidden", !available || !installer);
-    if (available && !installer) {
-      setUpdateMessage(`Version ${latest} is available, but its Windows setup executable is not attached yet.`, "warn");
-    } else if (available) {
-      setUpdateMessage(`Version ${latest} is available. Download the GitHub release installer to update.`, "ok");
-      if (!silent) showToast(`Deadlock Counterbuy ${latest} is available.`, "ok");
+    const installed = await window.__TAURI__.app.getVersion();
+    $("updateStatusTag").textContent = "v" + installed;
+    $("updateMeta").textContent = "Installed v" + installed;
+    const result = await window.__TAURI__.core.invoke("desktop_update", { install });
+    pendingVersion = result?.[0] || null;
+    $("updateAvailableBtn").classList.toggle("hidden", !pendingVersion);
+    $("incomingCommitsList").textContent = result?.[1] || "";
+    apply.classList.toggle("hidden", !pendingVersion);
+    if (pendingVersion) {
+      $("updateBadgeText").textContent = "v" + pendingVersion + " available";
+      setUpdateMessage("Version " + pendingVersion + " is available. Finish your match before restarting.", "ok");
     } else {
       setUpdateMessage("You have the latest desktop version.", "ok");
-      if (!silent) showToast("You have the latest desktop version.", "ok");
     }
   } catch (error) {
-    if (!silent) {
-      setUpdateMessage(error.message, "warn");
-      showToast(error.message);
-    }
+    setUpdateMessage("Update " + (install ? "installation" : "check") + " failed. " + String(error), "warn");
+    if (!silent) showToast("See App Updates for details.");
   } finally {
-    if (!silent) {
-      btn.disabled = false;
-      btn.textContent = "Check for Updates";
-    }
+    updating = false;
+    check.disabled = apply.disabled = false;
+    check.textContent = "Check for Updates";
   }
 }
 
@@ -922,9 +892,9 @@ function bindEvents() {
       try { await window.__TAURI__.core.invoke("toggle_overlay"); }
       catch (err) { showToast(`Overlay could not open: ${err}`); }
     });
-    $("downloadReleaseBtn").addEventListener("click", async () => {
-      try { await window.__TAURI__.core.invoke("open_latest_release"); }
-      catch (err) { showToast(`Release page could not open: ${err}`); }
+    $("updateMeta").textContent = "Checking installed version...";
+    $("downloadReleaseBtn").addEventListener("click", () => {
+      if (pendingVersion) checkDesktopForUpdates(false, pendingVersion);
     });
   }
   document.querySelectorAll(".nav-tab").forEach((btn) => {
@@ -952,13 +922,13 @@ function bindEvents() {
     const matchId = Number($("liveMatchIdInput").value);
     if (!Number.isSafeInteger(matchId) || matchId <= 0) { showToast("Enter a valid live match ID."); return; }
     try {
-      await apiFetch("/api/live/connect", { method: "POST", body: JSON.stringify({ match_id: matchId }) });
+      await apiFetch("/api/live/connect", { method: "POST", body: JSON.stringify({ match_id: matchId, enemy_team: $("liveEnemy").value === "" ? null : Number($("liveEnemy").value) }) });
       $("autoDetectEnabled").checked = false;
       showToast(`Connecting to live match ${matchId}.`, "ok");
     } catch (error) { showToast(error.message); }
   });
   $("stopLiveTrackingBtn").addEventListener("click", async () => {
-    try { await apiFetch("/api/live", { method: "DELETE" }); showToast("Live tracking stopped."); }
+    try { await apiFetch("/api/live", { method: "DELETE" }); $("autoDetectEnabled").checked = false; showToast("Live tracking stopped."); }
     catch (error) { showToast(error.message); }
   });
 
@@ -1082,6 +1052,7 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  if (DESKTOP_MODE) checkDesktopForUpdates(true);
   try {
     await waitForBackend();
     await loadHealth();
@@ -1091,7 +1062,7 @@ async function init() {
     runDraftAnalysis();
     connectLiveStream();
     // Git-based self-update applies only to the source checkout, not the packaged app.
-    setTimeout(() => checkForAppUpdates(true), 1200);
+    if (!DESKTOP_MODE) setTimeout(() => checkForAppUpdates(true), 1200);
   } catch (err) {
     showToast(`Startup error: ${err.message}`);
   }
