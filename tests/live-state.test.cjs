@@ -1,0 +1,30 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const vm = require("node:vm");
+const context = {TextEncoder};
+vm.runInNewContext(fs.readFileSync("frontend/live-state.js", "utf8"), context);
+
+const field = {value: "", dataset: {}};
+context.syncMatchField(field, {match_id: 111}, false);
+assert.equal(field.value, "111");
+field.value = "222";
+context.syncMatchField(field, {match_id: 333}, true);
+assert.equal(field.value, "222");
+field.dataset.editing = "1";
+context.syncMatchField(field, {match_id: 333}, false);
+assert.equal(field.value, "222");
+delete field.dataset.editing;
+context.syncMatchField(field, {match_id: 333, stale: true}, false);
+assert.equal(field.value, "222");
+
+const log = context.createStatLog(111);
+const player = {account_id: 12345, player_name: "Private", hero_id: 3, kills: 0, active_items: []};
+assert.ok(log.append([player]));
+assert.ok(log.append([player]));
+assert.equal(log.lines.length, 1);
+assert.doesNotMatch(log.lines[0], /account_id|player_name|Private/);
+log.append([{...player, kills: 1, active_items: [{name:"Rapid Recharge"}]}]);
+assert.deepEqual(JSON.parse(log.lines[1]).changes, [{slot:1, kills:1, items:["Rapid Recharge"]}]);
+log.append([{...player, kills: 1}]);
+assert.deepEqual(JSON.parse(log.lines[2]).changes, [{slot:1, items:[]}]);
+assert.equal(context.createStatLog(1, 1).append([player]), false);

@@ -115,7 +115,7 @@ def create_app(
     launch_changed = asyncio.Event()
 
     def snapshot():
-        return {**live_current, "game_running": game_running,
+        return {**live_current, "game_running": game_running, "auto_detect": live_settings["auto_detect"],
                 "account_saved": bool(live_settings.get("account_id"))}
 
     async def game_monitor():
@@ -258,7 +258,7 @@ def create_app(
                 record_duration("event_to_websocket", (perf_counter() - started) * 1000)
 
             async def fetch_missing_names():
-                # One bounded batch when the roster is complete. Do not delay scoring.
+                await asyncio.sleep(0.5)  # Batch initial players, including small custom rosters.
                 missing = [p.copy() for p in roster.values() if not p.get("player_name")]
                 if missing:
                     await resolve_names(missing)
@@ -276,7 +276,9 @@ def create_app(
                     await changed.wait()
                     await asyncio.sleep(0.15)
                     await flush()
-                    if len(roster) == 12 and names_task is None:
+                    if roster and (names_task is None or names_task.done()) and any(
+                        not p.get("player_name") for p in roster.values()
+                    ):
                         names_task = asyncio.create_task(fetch_missing_names())
 
             def request_refresh():

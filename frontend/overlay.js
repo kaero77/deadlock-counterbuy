@@ -1,5 +1,8 @@
 const { invoke } = window.__TAURI__.core;
-invoke("memory_mode", {low: true}).catch(() => {});
+window.addEventListener("load", async () => {
+  await window.__TAURI__.window.getCurrentWindow().show();
+  invoke("memory_mode", {low: true}).catch(() => {});
+}, {once: true});
 const opacity = document.getElementById("opacity");
 const storedOpacity = localStorage.getItem("counterbuy-overlay-opacity");
 if (storedOpacity) opacity.value = storedOpacity;
@@ -56,4 +59,6 @@ function render() {
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
 }
-connect();
+connect().catch(() => {
+  document.getElementById("status").textContent = "Backend unavailable";
+});

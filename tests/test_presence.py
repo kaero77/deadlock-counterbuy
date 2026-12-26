@@ -60,3 +60,33 @@ class PresenceTests(unittest.TestCase):
                     self.assertEqual(delta["connection_status"], "in_match")
                     self.signal(True)
                     self.assertEqual(ws.receive_json()["delta"], {"game_running": True})
+
+    def test_auto_connect_and_name_for_one_person_lobby(self):
+        async def stream(match_id):
+            self.assertEqual(match_id, 111)
+            yield {"m_unEconAccountID": 42, "m_iTeamNum": 2, "m_PlayerDataGlobal__m_nHeroID": 3}
+            await asyncio.Event().wait()
+
+        with tempfile.TemporaryDirectory() as tmp, patch("backend.main.watch_deadlock", self.watcher), \
+                patch("backend.main.stream_live_table", stream):
+            api = AsyncMock()
+            api.fetch_active_matches.return_value = [
+                {"match_id": 222, "players": [{"account_id": 77}]},
+                {"match_id": 111, "players": [{"account_id": 42}]}]
+            api.fetch_personas.return_value = {42: "Solo"}
+            with TestClient(create_app(Path(tmp) / "db", api)) as client:
+                client.post("/api/live/settings", json={"account_id": 42, "auto_detect": True})
+                self.signal(True)
+                import time
+                end = time.monotonic() + 4
+                while time.monotonic() < end:
+                    data = client.get("/api/live").json()
+                    if data["players"] and data["players"][0].get("player_name"):
+                        break
+                    time.sleep(0.05)
+                self.assertTrue(data["auto_detect"])
+                self.assertEqual(data["match_id"], 111)
+                self.assertEqual(data["players_count"], 1)
+                self.assertTrue(data["players"][0]["is_local"])
+                self.assertEqual(data["players"][0]["player_name"], "Solo")
+                api.fetch_personas.assert_awaited_once()

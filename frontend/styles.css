@@ -1409,3 +1409,5 @@ code {
 .history-row span:last-child { color:#ffaaaa; }
 
 .live-status-stack { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+
+.record-controls { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0; font-size:12px; }

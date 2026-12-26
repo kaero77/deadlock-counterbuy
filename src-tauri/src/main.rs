@@ -189,7 +189,24 @@ fn overlay_passthrough(app: tauri::AppHandle, enabled: bool) -> Result<(), Strin
 }
 
 #[tauri::command]
-fn toggle_overlay(app: tauri::AppHandle, passthrough: Option<bool>) -> Result<(), String> {
+fn steam_account() -> Option<u32> {
+    #[cfg(windows)]
+    {
+        use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+        let key = RegKey::predef(HKEY_CURRENT_USER)
+            .open_subkey(r"Software\Valve\Steam\ActiveProcess")
+            .ok()?;
+        key.get_value::<u32, _>("ActiveUser")
+            .ok()
+            .filter(|id| *id != 0)
+    }
+    #[cfg(not(windows))]
+    None
+}
+
+// Windows WebView2 creation must not block the UI thread.
+#[tauri::command]
+async fn toggle_overlay(app: tauri::AppHandle, passthrough: Option<bool>) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("overlay") {
         // Release the unused renderer and its socket when the overlay closes.
         remember_overlay(&window);
@@ -198,7 +215,8 @@ fn toggle_overlay(app: tauri::AppHandle, passthrough: Option<bool>) -> Result<()
     let overlay =
         WebviewWindowBuilder::new(&app, "overlay", WebviewUrl::App("overlay.html".into()))
             .title("Deadlock Counterbuy Overlay")
-            .inner_size(400.0, 270.0)
+            .visible(false)
+            .inner_size(400.0, 330.0)
             .min_inner_size(320.0, 210.0)
             .resizable(true)
             .decorations(false)
@@ -257,6 +275,7 @@ fn main() {
             backend_running,
             focus_main,
             desktop_update,
+            steam_account,
             overlay_passthrough,
             toggle_overlay
         ])

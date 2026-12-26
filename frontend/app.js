@@ -61,13 +61,36 @@ function formatStat(value) {
 }
 
 let renderedAnalysis, renderedTimeline;
+let statLog = null;
+let recording = false;
+
+function updateRecording(snapshot, players) {
+  const live = snapshot?.connection_status === "in_match" && snapshot.connected && !snapshot.stale;
+  if (recording) {
+    let message = "";
+    if (!live || statLog.matchId !== snapshot.match_id) message = "Feed changed or ended.";
+    else if (players && !statLog.append(players)) message = "8 MiB limit reached.";
+    if (message) stopRecording(message);
+  }
+  const disabled = !recording && !live;
+  if ($("recordLive").disabled !== disabled) $("recordLive").disabled = disabled;
+}
+
+function stopRecording(reason) {
+  recording = false;
+  $("recordLive").textContent = "Record stats";
+  $("exportLive").disabled = !statLog.lines.length;
+  $("recordNote").textContent = reason + " " + statLog.lines.length + " updates. Export before closing.";
+}
+
 function renderLiveDashboard(snapshot) {
+  syncMatchField($("liveMatchIdInput"), snapshot, document.activeElement === $("liveMatchIdInput"));
   if (!$("tab-live").classList.contains("active")) return;
   const connectionText = $("liveConnectionText");
   const badge = $("liveConnectionBadge");
   const status = snapshot.connection_status || (snapshot.connected ? "connected" : "source_unavailable");
   const statusLabels = {
-    in_match: "Broadcast connected",
+    in_match: snapshot.auto_detect ? "Auto-detected · connected" : "Broadcast connected",
     auto_detection_game_closed: "Discovery paused",
     source_unavailable: "Live source not configured",
     backend_disconnected: "Backend disconnected",
@@ -116,7 +139,7 @@ function renderLiveDashboard(snapshot) {
     status === "in_match" ? "Account not seen in roster" : "Waiting for roster";
   account.classList.toggle("pill-ok", Boolean(confirmed));
   account.classList.toggle("pill-neutral", !confirmed);
-  $("livePlayerCount").textContent = rosterOnly ? `${players.length} listed` : failed && !players.length ? "Unavailable" : `${players.length} / 12`;
+  $("livePlayerCount").textContent = rosterOnly ? `${players.length} listed` : failed && !players.length ? "Unavailable" : `${players.length} observed`;
   if (!players.length) {
     $("liveRoster").innerHTML = `<div class="empty-card">${failed ? "No live player data. Use Live Draft to enter enemy heroes and items manually." : "Waiting for broadcast player data."}</div>`;
   } else {
@@ -215,13 +238,17 @@ function connectLiveStream() {
   });
   socket.addEventListener("message", (event) => {
     try {
-      latestLiveSnapshot = mergeLiveFrame(latestLiveSnapshot, JSON.parse(event.data));
+      const frame = JSON.parse(event.data);
+      latestLiveSnapshot = mergeLiveFrame(latestLiveSnapshot, frame);
+      updateRecording(latestLiveSnapshot, frame.changes || frame.delta?.players || frame.players);
       scheduleLiveRender();
     } catch { /* ignore malformed stream frames */ }
   });
   socket.addEventListener("close", () => {
     if (state.liveSocket !== socket) return;
     state.liveSocket = null;
+    if (recording) stopRecording("Connection lost.");
+    $("recordLive").disabled = true;
     latestLiveSnapshot = { ...latestLiveSnapshot, stale: true, connection_status: "backend_disconnected" };
     scheduleLiveRender();
     if (state.liveReconnectTimer) clearTimeout(state.liveReconnectTimer);
@@ -994,6 +1021,40 @@ function bindEvents() {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
   });
 
+  if (DESKTOP_MODE) {
+    $("steamAccount").classList.remove("hidden");
+    $("steamAccount").addEventListener("click", async () => {
+      const id = await window.__TAURI__.core.invoke("steam_account").catch(() => null);
+      if (!id) return showToast("Sign into Steam or enter your numeric account ID.");
+      $("liveAccountId").value = id;
+      $("autoDetectEnabled").checked = true;
+      showToast("Check the Steam account ID, then Save to search public matches.", "ok");
+    });
+  }
+  const field = $("liveMatchIdInput");
+  field.addEventListener("input", () => {
+    if (field.value || field.validity.badInput) field.dataset.editing = "1";
+    else delete field.dataset.editing;
+  });
+  field.addEventListener("blur", scheduleLiveRender);
+  $("recordLive").addEventListener("click", () => {
+    if (recording) return stopRecording("Stopped.");
+    if (statLog?.lines.length && !window.confirm("Replace the previous in-memory recording?")) return;
+    statLog = createStatLog(latestLiveSnapshot.match_id);
+    recording = true;
+    $("recordLive").textContent = "Stop recording";
+    $("exportLive").disabled = true;
+    $("recordNote").textContent = "Recording stat and item changes locally, up to 8 MiB. Stop to export.";
+    updateRecording(latestLiveSnapshot, latestLiveSnapshot.players);
+  });
+  $("exportLive").addEventListener("click", () => {
+    if (!statLog?.lines.length) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(statLog.lines, {type: "application/x-ndjson"}));
+    a.download = "Counterbuy-" + statLog.matchId + ".jsonl";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  });
   $("liveFallback").addEventListener("click", () => switchTab("draft"));
   $("autoDetectForm").addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1008,6 +1069,7 @@ function bindEvents() {
           performance_mode: $("performanceMode").value,
         }),
       });
+      if ($("autoDetectEnabled").checked) delete field.dataset.editing;
       state.performanceMode = $("performanceMode").value;
       updateMemoryMode();
       scheduleLiveRender();
@@ -1021,6 +1083,7 @@ function bindEvents() {
     try {
       await apiFetch("/api/live/connect", { method: "POST", body: JSON.stringify({ match_id: matchId, enemy_team: $("liveEnemy").value === "" ? null : Number($("liveEnemy").value) }) });
       $("autoDetectEnabled").checked = false;
+      delete field.dataset.editing;
       showToast(`Connecting to live match ${matchId}.`, "ok");
     } catch (error) { showToast(error.message); }
   });

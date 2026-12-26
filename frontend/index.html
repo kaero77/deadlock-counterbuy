@@ -176,6 +176,7 @@
           <form id="autoDetectForm" class="live-control-form">
             <label for="liveAccountId">SteamID3 / account ID</label>
             <input id="liveAccountId" type="number" min="1" max="4294967295" inputmode="numeric" placeholder="Required for auto detection" />
+            <button id="steamAccount" type="button" class="btn btn-ghost btn-sm hidden">Use Steam account</button>
             <label class="live-auto-toggle"><input id="autoDetectEnabled" type="checkbox" /> Auto-detect (20s while searching)</label>
             <label for="liveFocus">Build</label>
             <select id="liveFocus">
@@ -209,6 +210,11 @@
           <strong id="liveMatchTitle">No live match detected</strong>
           <span id="liveMetaDetail">Manual match analysis and Live Draft remain available.</span>
           <button type="button" id="liveFallback" class="btn btn-ghost btn-sm" style="display:none">Open Live Draft</button>
+        </div>
+        <div class="record-controls">
+          <button type="button" class="btn btn-ghost btn-sm" id="recordLive" disabled>Record stats</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="exportLive" disabled>Export JSONL</button>
+          <span class="muted" id="recordNote">Local stats only. Start when connected. Export before closing.</span>
         </div>
         <div class="live-layout">
           <section class="live-roster-panel">
