@@ -221,6 +221,18 @@
             <span class="muted" id="partyResult" role="status">Use the party ID only if you need to find the match ID.</span>
           </form>
         </details>
+        <details class="custom-lookup hud-panel">
+          <summary>Scan enemy heroes locally · no spectator needed</summary>
+          <p>Choose the enemy side of the top bar. Scan once, then switch to Deadlock within 5 seconds, or select a full game screenshot. Images stay on this device. Review matches before using them.</p>
+          <div class="record-controls">
+            <select id="hudSide" aria-label="Enemy side of HUD"><option value="right">Right side</option><option value="left">Left side</option></select>
+            <button type="button" class="btn btn-primary btn-sm hidden" id="scanHud">Scan once in 5s</button>
+            <input type="file" id="hudFile" aria-label="Import game screenshot" accept="image/png,image/jpeg,image/webp">
+            <button class="btn btn-ghost btn-sm" type="button" id="hudAccept" disabled>Use checked heroes in Live Draft</button>
+          </div>
+          <div id="hudStatus" role="status">Experimental portrait recognition only. No automatic scans or live stats.</div>
+          <div class="record-controls" id="hudResults"></div>
+        </details>
         <div id="liveMetaBanner" class="live-meta-banner">
           <strong id="liveMatchTitle">No live match detected</strong>
           <span id="liveMetaDetail">Manual match analysis and Live Draft remain available.</span>
@@ -288,6 +300,7 @@
               <option value="3200">&le; 3,200 Souls</option>
               <option value="6400">&le; 6,400 Souls</option>
             </select>
+            <label class="live-auto-toggle hidden" id="draftOverlayLabel"><input type="checkbox" id="draftOverlay"> Show draft on overlay</label>
             <button type="button" class="btn btn-ghost btn-sm" id="clearDraftBtn">Clear</button>
             <button type="button" class="btn btn-primary btn-sm" id="saveDraftBtn">Save Draft</button>
           </div>
@@ -488,6 +501,7 @@
   </div>
 
   <script src="live-state.js"></script>
+  <script src="hud.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

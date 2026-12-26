@@ -1101,7 +1101,7 @@ def create_app(
                 return FileResponse(str(FRONTEND_DIR / asset_name))
             return serve_asset
 
-        for asset_name in ("live-state.js", "styles.css", "app.js", "overlay.html", "overlay.css", "overlay.js"):
+        for asset_name in ("hud.js", "hud-templates.json", "live-state.js", "styles.css", "app.js", "overlay.html", "overlay.css", "overlay.js"):
             app.add_api_route(
                 f"/{asset_name}",
                 asset_handler(asset_name),

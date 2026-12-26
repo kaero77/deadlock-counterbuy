@@ -810,7 +810,16 @@ function renderDraftPickers() {
   $("draftItemCount").textContent = `${state.draftItems.size} Selected`;
 }
 
+const draftChannel = DESKTOP_MODE ? new BroadcastChannel("counterbuy-draft") : null;
+let draftAnalysis = null, draftRevision = 0;
+function broadcastDraft() {
+  draftChannel?.postMessage({draft: $("draftOverlay").checked ? draftAnalysis : null});
+}
+
 async function runDraftAnalysis() {
+  const revision = ++draftRevision;
+  draftAnalysis = null;
+  broadcastDraft();
   if (state.draftHeroes.size === 0 && state.draftItems.size === 0) {
     $("draftThreatTag").textContent = "Pick heroes to analyze";
     $("draftThreatBars").innerHTML = `<p class="muted" style="margin:0;">Select up to 6 enemy heroes or items on the left.</p>`;
@@ -832,7 +841,10 @@ async function runDraftAnalysis() {
       method: "POST",
       body: JSON.stringify(payload),
     });
+    if (revision !== draftRevision) return;
     const analysis = data.analysis;
+    draftAnalysis = analysis;
+    broadcastDraft();
     $("draftThreatTag").textContent = `${analysis.threats.length} Active Threats`;
     renderThreatBars($("draftThreatBars"), analysis.threats);
     renderRecommendations($("draftRecommendations"), analysis.recommendations);
@@ -999,6 +1011,12 @@ async function loadSystemView() {
 /* ---------- Events ---------- */
 
 function bindEvents() {
+  setupHud();
+  if (DESKTOP_MODE) {
+    $("draftOverlayLabel").classList.remove("hidden");
+    $("draftOverlay").addEventListener("change", broadcastDraft);
+    draftChannel.onmessage = event => { if (event.data === "ready") broadcastDraft(); };
+  }
   if (DESKTOP_MODE) {
     $("openOverlayBtn").classList.remove("hidden");
     $("overlaySettings").classList.remove("hidden");

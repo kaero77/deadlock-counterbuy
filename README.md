@@ -6,9 +6,10 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.4.7 desktop release)
+## What It Does Right Now (v0.4.8 desktop release)
 
 - **Made by Kayvee** | [Build status and remaining checks](docs/status.md)
+- **No broadcast** - Scan visible enemy portraits once or import a full game screenshot locally. Confirm the draft and optionally display it on the overlay. Experimental, no stat or item recognition.
 - **Local discovery** - Enable Auto-detect and Save before joining. Launch Deadlock with logging to detect new lobby IDs outside Watch. The game writes console.log. See [setup and limitations](docs/status.md).
 - **Watch search** - Manual tracking preserves the Auto-detect checkbox. Stop disables it. The companion shows the latest Watch check and observes a cooldown when the live API limits requests.
 - **Custom games** - Enter a match ID directly or look it up by numeric party ID. Track Match saves a supplied account ID. Live stats still require a working Valve relay.

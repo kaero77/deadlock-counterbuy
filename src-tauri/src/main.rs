@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod hud;
+
 use std::{
     net::TcpListener,
     process::{Child, Command, Stdio},
@@ -225,6 +227,14 @@ fn launch_logged() -> Result<(), String> {
 }
 
 #[tauri::command]
+fn scan_hud(window: tauri::WebviewWindow) -> Result<tauri::ipc::Response, String> {
+    if window.label() != "main" {
+        return Err("Use the main companion to start a scan.".into());
+    }
+    hud::strip().map(tauri::ipc::Response::new)
+}
+
+#[tauri::command]
 fn steam_account() -> Option<u32> {
     #[cfg(windows)]
     {
@@ -311,6 +321,7 @@ fn main() {
             backend_running,
             focus_main,
             desktop_update,
+            scan_hud,
             steam_account,
             launch_logged,
             overlay_passthrough,

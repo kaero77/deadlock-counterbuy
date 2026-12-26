@@ -22,6 +22,15 @@ document.addEventListener("keydown", event => {
 });
 
 let snapshot = {};
+let draft = null;
+const drafts = new BroadcastChannel("counterbuy-draft");
+drafts.onmessage = ({data}) => {
+  if (data && typeof data === "object" && "draft" in data) {
+    draft = data.draft;
+    render();
+  }
+};
+drafts.postMessage("ready");
 let delay = 1000;
 async function connect() {
   const port = await invoke("backend_port");
@@ -43,14 +52,14 @@ async function connect() {
 document.addEventListener("visibilitychange", render);
 function render() {
     if (document.hidden) return;
-    document.getElementById("status").textContent = snapshot.connection_status === "in_match"
+    document.getElementById("status").textContent = draft ? "Manual draft" : snapshot.connection_status === "in_match"
       ? `Match #${snapshot.match_id || "Live"}` : snapshot.connection_status === "relay_unavailable" ? "No broadcast - use Live Draft" : "Live source unavailable";
-    if (snapshot.stale) snapshot.analysis = null;
-    const threats = snapshot.analysis?.threats || [];
+    const analysis = draft || (snapshot.stale ? null : snapshot.analysis);
+    const threats = analysis?.threats || [];
     document.getElementById("threats").innerHTML = threats.length
       ? threats.slice(0, 3).map((item) => `<div class="item">${escapeHtml(item.label || item.name || "Threat")}<span class="score">${Number(item.score || 0).toFixed(1)}</span></div>`).join("")
       : "No live threat data.";
-    const recommendations = snapshot.analysis?.recommendations || [];
+    const recommendations = analysis?.recommendations || [];
     document.getElementById("recommendations").innerHTML = recommendations.length
       ? recommendations.slice(0, 3).map((item) => `<div class="item">${escapeHtml(item.name || "Counter item")}<span class="score">${escapeHtml(item.priority || "")}</span></div>`).join("")
       : "No live recommendations.";

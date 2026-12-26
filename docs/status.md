@@ -1,8 +1,16 @@
-# Deadlock Counterbuy | Windows v0.4.7 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.4.8 | Made by Kayvee
 
-[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.7) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.8) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Local portrait scan without a broadcast
+
+Open Live Companion and expand **Scan enemy heroes locally**. Choose the enemy side. On Windows, choose **Scan once in 5s** and focus the Deadlock window with the portrait bar visible. Alternatively import a full game screenshot. Check suggestions, remove errors and choose **Use checked heroes in Live Draft**. This replaces draft heroes and clears old items. Add missing heroes and enemy items manually. Enable **Show draft on overlay** to show those results in the compact window. Uncheck it to return to live recommendations.
+
+The optional one-shot Windows reader checks that the foreground window is titled Deadlock. It reads a small top strip of the client area. The app does not save or send the image. There is no continuous scan, game memory access, injection or extra service. A blocked or blank capture can occur with some graphics modes. A screenshot file can be used instead. Only the local hero catalog and the existing recommendation engine are used for scoring. Heroes without threat profiles are labeled and skipped. No live stats, purchases or player identities are inferred. The existing shop recommendations do not model Street Brawl's round-specific offers.
+
+The matcher uses small templates derived from Valve hero artwork via the [Deadlock API](https://api.deadlock-api.com/v1/assets/heroes). On 15 [public development frames](https://github.com/Dakraid/deadlock-blueprint-linux/tree/main/tests/vision) used during tuning, it proposed 36 of 59 labeled enemy portraits, all matching the labels after normalizing hero names. Frames overlap. This is not an independent accuracy estimate. One imported fixture passed the browser check through draft scoring, including four profiled heroes and one unsupported hero. Actual Windows game capture, skins, Street Brawl and custom games remain unverified.
 
 ## Local match ID detection
 
@@ -73,11 +81,11 @@ Enemy priority sums the existing engine's threat signals for each enemy and name
 - Live Companion opens first on desktop. Select the opposing team manually or save a numeric Steam account ID. Automatic discovery only sees public indexed matches. A second broadcast returned relay waiting messages. Match ID cannot force a private or unavailable broadcast to stream.
 - Health, level, available souls, net worth and ultimate training use controller fields. The timeline records changes observed after connection. Removal can mean a sale or an upgrade. Timestamps describe local observations, not exact game time.
 - WebSocket connections receive an initial snapshot and then changed players and sections. Delivery batches changes over 150 ms. Scoring follows hero, inventory and existing kill and healing thresholds. The overlay ignores roster-only updates. Performance, Balanced and Detailed modes show 5, 15 and 60 recent changes.
-- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.7 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
+- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.8 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
 
 ## Performance and next work
 
-No v0.4.7 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
+No v0.4.8 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
 
 | Build and state | Normalized CPU | Private MiB | Summed working sets MiB |
 | --- | ---: | ---: | ---: |
