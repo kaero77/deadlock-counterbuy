@@ -31,6 +31,7 @@ from .config import (
 from .counter_engine import parse_match_metadata, recommend_counter_items
 from .database import get_db, get_meta, init_db, row_to_hero, row_to_item, set_meta, utc_now_iso
 from .deadlock_client import DeadlockAPIClient, DeadlockAPIError
+from .live_advice import purchase_options, score_live
 from .live_tracking import LiveTrackingError, fill_live_ids, player_patch, stream_live_table
 from .performance import measure, record_duration, record_websocket_send, snapshot as performance_snapshot
 from .seed_data import DEMO_MATCH_ID
@@ -61,6 +62,7 @@ class LiveConnectRequest(BaseModel):
 
 
 class LiveSettingsRequest(BaseModel):
+    build_focus: Literal["balanced", "weapon", "vitality", "spirit"] = "balanced"
     auto_detect: bool = False
     account_id: int | None = Field(default=None, ge=1, le=4_294_967_295)
     performance_mode: Literal["performance", "balanced", "detailed"] = "balanced"
@@ -86,6 +88,7 @@ def create_app(
     live_settings: dict[str, Any] = {"auto_detect": False, "account_id": None, "performance_mode": "balanced"}
     live_task: asyncio.Task[None] | None = None
     auto_detection_task: asyncio.Task[None] | None = None
+    refresh_advice = None
     previous = {}
     publish_lock = asyncio.Lock()
 
@@ -122,6 +125,7 @@ def create_app(
                         pass
 
     async def run_live_match(match_id: int, local_account_id: int | None, enemy_team: int | None = None) -> None:
+        nonlocal refresh_advice
         live_current.clear()
         live_current.update({
             "connected": False,
@@ -145,7 +149,8 @@ def create_app(
             roster = {}
             entities = {}
             timeline = []
-            signature = ()
+            signature = None
+            ranked = []
             changed = asyncio.Event()
             first_change = 0.0
 
@@ -183,21 +188,29 @@ def create_app(
                     changed.set()
 
             async def flush():
-                nonlocal signature
+                nonlocal signature, ranked
                 changed.clear()
                 started = first_change
                 players = sorted(roster.values(), key=lambda p: (p["team"], p["account_id"]))
-                local_team = next((p["team"] for p in players if p["is_local"]), None)
+                for p in players:
+                    p["is_local"] = p["account_id"] == live_settings.get("account_id")
+                local = next((p for p in players if p["is_local"]), None)
+                local_team = local["team"] if local else None
                 target = enemy_team if enemy_team is not None else (1 - local_team if local_team is not None else None)
                 enemies = [p for p in players if p["team"] == target]
                 inputs = tuple((p.get("hero_name"), p.get("kills", 0) >= 8,
                                 p.get("hero_healing", 0) >= 8000,
                                 tuple(sorted(i["class_name"] for i in p.get("active_items", []))))
                                for p in enemies)
-                if signature != inputs:
-                    live_current["analysis"] = measure("recommendation", lambda: recommend_counter_items(
-                        enemy_players=enemies, catalog_items=catalog, build_focus="balanced", limit=8))
-                    signature = inputs
+                buyer = local if local_team != target else None
+                owned = frozenset(i["class_name"] for i in (buyer or {}).get("active_items", []))
+                focus = live_settings.get("build_focus", "balanced")
+                key = (inputs, owned, focus)
+                if signature != key:
+                    live_current["analysis"], ranked = measure("recommendation", lambda: score_live(
+                        enemies, catalog, owned, focus))
+                    signature = key
+                live_current["purchase"] = purchase_options(ranked, buyer)
                 live_current.update(connected=True, connection_status="in_match", phase="Spectator broadcast",
                                     local_team=local_team, enemy_team=target, players=[dict(p) for p in players],
                                     enemy_players=[dict(p) for p in enemies], players_count=len(players),
@@ -212,6 +225,13 @@ def create_app(
                     await asyncio.sleep(0.15)
                     await flush()
 
+            def request_refresh():
+                nonlocal first_change
+                if roster and not changed.is_set():
+                    first_change = perf_counter()
+                    changed.set()
+
+            refresh_advice = request_refresh
             sender = asyncio.create_task(deliver())
             try:
                 async for row in stream_live_table(match_id):
@@ -222,6 +242,7 @@ def create_app(
                         continue
                     measure("event_processing", lambda: ingest(row))
             finally:
+                refresh_advice = None
                 sender.cancel()
                 await asyncio.gather(sender, return_exceptions=True)
                 if changed.is_set() and not asyncio.current_task().cancelling():
@@ -292,6 +313,7 @@ def create_app(
         live_settings.update({
             "auto_detect": bool(saved.get("auto_detect")),
             "account_id": saved.get("account_id"),
+            "build_focus": saved.get("build_focus", "balanced"),
             "performance_mode": saved.get("performance_mode", "balanced"),
         })
         if live_settings["auto_detect"] and live_settings["account_id"]:
@@ -630,9 +652,12 @@ def create_app(
             "auto_detect": payload.auto_detect,
             "account_id": payload.account_id,
             "performance_mode": payload.performance_mode,
+            "build_focus": payload.build_focus,
         })
         with get_db(db_path) as conn:
             set_meta(conn, "live_settings_json", json.dumps(live_settings))
+        if refresh_advice:
+            refresh_advice()
         if not restart_discovery:
             return dict(live_settings)
         if auto_detection_task and not auto_detection_task.done():

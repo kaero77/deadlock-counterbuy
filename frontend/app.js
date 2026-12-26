@@ -122,10 +122,28 @@ function renderLiveDashboard(snapshot) {
     }).join("");
   }
 
+  const buyer = players.find(p => p.is_local);
+  const purchase = snapshot.purchase;
+  const pick = purchase?.affordable;
+  const best = purchase?.best;
+  let advice = "Save your numeric account ID for personalized counters.";
+  if (snapshot.stale || !snapshot.connected) advice = "Waiting for live data.";
+  else if (buyer && snapshot.enemy_team === buyer.team) advice = "Your team is selected as the enemy. Change the team and track again.";
+  else if (buyer && !purchase) advice = "Waiting for your wallet and inventory.";
+  else if (buyer && purchase) {
+    advice = buyer.hero_name + " | " + formatSouls(buyer.wallet) + " available. ";
+    if (pick) advice += "Buy now: " + pick.name + " (" + formatSouls(pick.cost) + "). ";
+    if (!best) advice += "No unowned counters scored yet.";
+    else if (best.cost > buyer.wallet) advice += "Save " + formatSouls(best.cost - buyer.wallet) + " more for " + best.name + ".";
+  }
+  if ($("liveBuy").textContent !== advice) $("liveBuy").textContent = advice;
   const analysis = snapshot.stale ? null : snapshot.analysis;
   if (renderedAnalysis !== analysis) {
     renderThreatBars($("liveThreatBars"), analysis?.threats || []);
     renderRecommendations($("liveRecommendations"), analysis?.recommendations || []);
+    $("liveRanking").innerHTML = (analysis?.enemy_ranking || []).map((enemy, index) =>
+      `<div class="saved-row"><div><strong>${index + 1}. ${esc(enemy.hero)}</strong><div class="muted">${esc(enemy.reason)}</div></div><b>${Number(enemy.score).toFixed(1)}</b></div>`
+    ).join("") || "Waiting for enemy signals.";
     renderedAnalysis = analysis;
   }
   const events = snapshot.timeline || [];
@@ -235,6 +253,8 @@ async function loadLiveSettings() {
   $("autoDetectEnabled").checked = Boolean(settings.auto_detect);
   state.performanceMode = settings.performance_mode || "balanced";
   $("performanceMode").value = state.performanceMode;
+  $("liveFocus").value = settings.build_focus || "balanced";
+  updateMemoryMode();
 }
 
 /* ---------- Tabs ---------- */
@@ -249,7 +269,14 @@ function switchTab(tabId) {
     panel.classList.toggle("active", panel.id === `tab-${tabId}`);
   });
   if (tabId === "live") scheduleLiveRender();
-  if (tabId === "library") renderLibrary();
+  if (tabId === "library" || tabId === "draft") {
+    if (!state.health) return;
+    if (!state.catalogTask) state.catalogTask = loadCatalog().catch(error => {
+      state.catalogTask = null;
+      showToast(error.message);
+    });
+    if (tabId === "draft") loadSavedDrafts().catch(error => showToast(error.message));
+  }
   if (tabId === "system") {
     loadSystemView();
     if (!DESKTOP_MODE) renderLocalGitInfo(state.health?.git);
@@ -929,11 +956,14 @@ function bindEvents() {
         body: JSON.stringify({
           auto_detect: $("autoDetectEnabled").checked,
           account_id: accountId,
+          build_focus: $("liveFocus").value,
           performance_mode: $("performanceMode").value,
         }),
       });
       state.performanceMode = $("performanceMode").value;
-      showToast($("autoDetectEnabled").checked ? "Automatic match discovery enabled." : "Automatic match discovery saved.", "ok");
+      updateMemoryMode();
+      scheduleLiveRender();
+      showToast("Live settings saved.", "ok");
     } catch (error) { showToast(error.message); }
   });
   $("manualLiveForm").addEventListener("submit", async (event) => {
@@ -1076,8 +1106,8 @@ async function init() {
   try {
     await waitForBackend();
     await loadHealth();
-    await loadCatalog();
-    await loadSavedDrafts();
+    const activeTab = document.querySelector(".nav-tab.active")?.dataset.tab;
+    if (["library", "draft"].includes(activeTab)) switchTab(activeTab);
     await loadLiveSettings();
     runDraftAnalysis();
     connectLiveStream();
@@ -1088,7 +1118,14 @@ async function init() {
   }
 }
 
+function updateMemoryMode() {
+  if (DESKTOP_MODE) window.__TAURI__.core.invoke("memory_mode", {
+    low: document.hidden || state.performanceMode === "performance"
+  }).catch(() => {});
+}
+
 document.addEventListener("visibilitychange", () => {
+  updateMemoryMode();
   if (document.visibilityState === "visible" && latestLiveSnapshot) {
     if (state.liveRenderTimer) clearTimeout(state.liveRenderTimer);
     state.liveRenderTimer = null;

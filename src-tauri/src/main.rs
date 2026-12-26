@@ -138,11 +138,8 @@ async fn desktop_update(
 #[tauri::command]
 fn toggle_overlay(app: tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("overlay") {
-        if window.is_visible().map_err(|error| error.to_string())? {
-            return window.hide().map_err(|error| error.to_string());
-        }
-        window.show().map_err(|error| error.to_string())?;
-        return window.set_focus().map_err(|error| error.to_string());
+        // Release the unused renderer and its socket when the overlay closes.
+        return window.destroy().map_err(|error| error.to_string());
     }
     WebviewWindowBuilder::new(&app, "overlay", WebviewUrl::App("overlay.html".into()))
         .title("Deadlock Counterbuy Overlay")
@@ -155,6 +152,31 @@ fn toggle_overlay(app: tauri::AppHandle) -> Result<(), String> {
         .build()
         .map(|_| ())
         .map_err(|error| error.to_string())
+}
+
+// Older WebView2 runtimes may not implement the memory target interface.
+#[tauri::command]
+fn memory_mode(window: tauri::WebviewWindow, low: bool) -> Result<(), String> {
+    use webview2_com::Microsoft::Web::WebView2::Win32::{
+        ICoreWebView2_19, COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW,
+        COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL,
+    };
+    use windows_core::Interface;
+    window
+        .with_webview(move |view| unsafe {
+            if let Ok(web) = view
+                .controller()
+                .CoreWebView2()
+                .and_then(|w| w.cast::<ICoreWebView2_19>())
+            {
+                let _ = web.SetMemoryUsageTargetLevel(if low {
+                    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_LOW
+                } else {
+                    COREWEBVIEW2_MEMORY_USAGE_TARGET_LEVEL_NORMAL
+                });
+            }
+        })
+        .map_err(|err| err.to_string())
 }
 
 fn main() {
@@ -171,6 +193,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            memory_mode,
             backend_port,
             backend_running,
             focus_main,

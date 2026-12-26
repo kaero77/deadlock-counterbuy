@@ -171,6 +171,13 @@
             <label for="liveAccountId">SteamID3 / account ID</label>
             <input id="liveAccountId" type="number" min="1" max="4294967295" inputmode="numeric" placeholder="Required for auto detection" />
             <label class="live-auto-toggle"><input id="autoDetectEnabled" type="checkbox" /> Auto-detect (checks every 20 seconds)</label>
+            <label for="liveFocus">Build</label>
+            <select id="liveFocus">
+              <option value="balanced">Balanced</option>
+              <option value="weapon">Weapon</option>
+              <option value="vitality">Vitality</option>
+              <option value="spirit">Spirit</option>
+            </select>
             <label for="performanceMode">Mode</label>
             <select id="performanceMode" aria-label="Performance mode">
               <option value="performance">Performance</option>
@@ -207,6 +214,15 @@
             </div>
           </section>
           <aside class="live-analysis-panel">
+            <section class="panel-card">
+              <div class="section-heading"><h2>Next purchase</h2></div>
+              <div id="liveBuy" class="muted">Save your account ID to see affordable counters.</div>
+            </section>
+            <section class="panel-card">
+              <div class="section-heading"><h2>Enemy priority</h2></div>
+              <div id="liveRanking" class="saved-list"></div>
+              <small class="muted">Scores combine known kit, items, kill and healing signals.</small>
+            </section>
             <section class="panel-card">
               <div class="section-heading"><h2>Live Threats</h2></div>
               <div id="liveThreatBars" class="threat-bars"><p class="muted">Waiting for enemy roster data.</p></div>

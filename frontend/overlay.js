@@ -1,4 +1,5 @@
 const { invoke } = window.__TAURI__.core;
+invoke("memory_mode", {low: true}).catch(() => {});
 const opacity = document.getElementById("opacity");
 const storedOpacity = localStorage.getItem("counterbuy-overlay-opacity");
 if (storedOpacity) opacity.value = storedOpacity;
