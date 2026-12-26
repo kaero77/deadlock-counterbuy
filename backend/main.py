@@ -7,11 +7,14 @@ Serves both the verified JSON API (`/api/*`) and the dark esports web dashboard
 from __future__ import annotations
 
 import json
+import asyncio
+from time import perf_counter
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
 from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -24,9 +27,11 @@ from .config import (
     FRONTEND_DIR,
     THREAT_LABELS,
 )
-from .counter_engine import parse_match_metadata, parse_overwolf_snapshot, recommend_counter_items
-from .database import get_db, get_meta, init_db, row_to_hero, row_to_item, utc_now_iso
+from .counter_engine import parse_match_metadata, recommend_counter_items
+from .database import get_db, get_meta, init_db, row_to_hero, row_to_item, set_meta, utc_now_iso
 from .deadlock_client import DeadlockAPIClient, DeadlockAPIError
+from .live_tracking import LiveTrackingError, live_player_tables, normalize_player_row, stream_live_table
+from .performance import measure, record_duration, record_websocket_send, snapshot as performance_snapshot
 from .seed_data import DEMO_MATCH_ID
 from .sync_service import load_lookup_maps, seed_baseline_data, sync_assets_from_api
 from .updater import UpdaterError, apply_update, check_for_updates, get_local_git_info, schedule_process_restart
@@ -49,6 +54,16 @@ class SaveDraftRequest(BaseModel):
     notes: str = Field(default="", max_length=500)
 
 
+class LiveConnectRequest(BaseModel):
+    match_id: int = Field(..., gt=0)
+
+
+class LiveSettingsRequest(BaseModel):
+    auto_detect: bool = False
+    account_id: int | None = Field(default=None, ge=1, le=4_294_967_295)
+    performance_mode: Literal["performance", "balanced", "detailed"] = "balanced"
+
+
 def create_app(
     db_path: Path | None = None,
     api_client: DeadlockAPIClient | None = None,
@@ -57,36 +72,222 @@ def create_app(
     live_clients: set[WebSocket] = set()
     live_current: dict[str, Any] = {
         "connected": False,
-        "connection_status": "waiting_for_overwolf",
-        "phase": "Waiting for Overwolf",
+        "connection_status": "manual_match_required",
+        "phase": "Waiting for live source",
+        "source_note": "Enter a live match ID or enable automatic discovery with your SteamID3/account ID.",
         "players": [],
         "enemy_players": [],
         "players_count": 0,
         "items_feed_present": False,
         "analysis": {"threats": [], "recommendations": [], "phase_plan": {"early": [], "mid": [], "late": []}},
     }
+    live_settings: dict[str, Any] = {"auto_detect": False, "account_id": None, "performance_mode": "balanced"}
+    live_task: asyncio.Task[None] | None = None
+    auto_detection_task: asyncio.Task[None] | None = None
+    last_live_json = json.dumps(live_current, sort_keys=True)
 
     async def broadcast_live() -> None:
         stale: list[WebSocket] = []
         for websocket in list(live_clients):
             try:
                 await websocket.send_json(live_current)
+                record_websocket_send()
             except Exception:
                 stale.append(websocket)
         for websocket in stale:
             live_clients.discard(websocket)
 
+    async def publish_live(force: bool = False) -> None:
+        nonlocal last_live_json
+        snapshot_json = json.dumps(live_current, sort_keys=True, separators=(",", ":"))
+        if not force and snapshot_json == last_live_json:
+            return
+        last_live_json = snapshot_json
+        await broadcast_live()
+
+    async def run_live_match(match_id: int, local_account_id: int | None) -> None:
+        nonlocal last_live_json
+        live_current.update({
+            "connected": False,
+            "connection_status": "connecting",
+            "phase": "Connecting to live match",
+            "match_id": match_id,
+            "source": "deadlock_api_live_demo_sse",
+            "source_note": "Opening a live broadcast stream. Public spectator data can lag the game.",
+            "players": [],
+            "enemy_players": [],
+            "players_count": 0,
+            "items_feed_present": False,
+            "analysis": {"threats": [], "recommendations": [], "phase_plan": {"early": [], "mid": [], "late": []}},
+        })
+        await publish_live(force=True)
+        try:
+            tables = await live_player_tables(match_id)
+            with get_db(db_path) as conn:
+                heroes_by_external_id, heroes_by_class, _, _ = load_lookup_maps(conn)
+                catalog_items = [row_to_item(row) for row in conn.execute("SELECT * FROM items").fetchall()]
+            players_by_id: dict[str, dict[str, Any]] = {}
+            entity_to_player: dict[int, str] = {}
+            pending_pawns: dict[int, dict[str, Any]] = {}
+            recommendation_signature: str | None = None
+
+            async def consume_table(table: str) -> None:
+                nonlocal recommendation_signature
+                async for row in stream_live_table(match_id, table):
+                    def process_row() -> None:
+                        nonlocal recommendation_signature
+                        identity, team, patch = normalize_player_row(row, heroes_by_external_id, local_account_id)
+                        if identity is None:
+                            return
+                        if table == "CCitadelPlayerPawn":
+                            controller = patch.get("controller_entity_index")
+                            if controller is not None:
+                                controller_index = int(controller) & 0x7FFF
+                                identity = entity_to_player.get(controller_index)
+                                if identity is None:
+                                    pending_pawns[controller_index] = patch
+                                    return
+                        player = players_by_id.setdefault(identity, {
+                            "account_id": None, "player_name": "Unknown player", "is_local": False,
+                            "team": team, "team_name": "Unknown team", "hero_name": "Unknown hero",
+                            "hero_class_name": None, "hero_icon_url": "", "hero_threat_tags": {},
+                            "kills": None, "deaths": None, "assists": None, "souls": None,
+                            "hero_damage": None, "hero_healing": None, "health": None,
+                            "ultimate_ready": None, "ultimate_trained": None,
+                            "observed_items": [], "active_items": [],
+                        })
+                        player.update(patch)
+                        if table == "CCitadelPlayerController" and player.get("entity_index") is not None and player.get("account_id") is not None:
+                            controller_index = int(player["entity_index"]) & 0x7FFF
+                            entity_to_player[controller_index] = identity
+                            player.update(pending_pawns.pop(controller_index, {}))
+                        player["is_local"] = player.get("account_id") == local_account_id if local_account_id is not None else False
+                        local_team = next((candidate.get("team") for candidate in players_by_id.values() if candidate.get("is_local")), None)
+                        enemy_players = [candidate for candidate in players_by_id.values() if local_team is not None and candidate.get("team") is not None and candidate["team"] != local_team]
+                        new_signature = tuple(sorted((candidate.get("hero_class_name"), candidate.get("kills"), candidate.get("hero_healing"), tuple(item.get("class_name") for item in candidate.get("active_items", []))) for candidate in enemy_players))
+                        if recommendation_signature != repr(new_signature):
+                            analysis = measure("recommendation", lambda: recommend_counter_items(
+                                enemy_players=enemy_players,
+                                catalog_items=catalog_items,
+                                build_focus="balanced",
+                                limit=8,
+                            ))
+                            live_current["analysis"] = analysis
+                            recommendation_signature = repr(new_signature)
+                        live_current.update({
+                            "connected": True,
+                            "connection_status": "in_match",
+                            "phase": "Live match",
+                            "local_team": local_team,
+                            "players": list(players_by_id.values()),
+                            "enemy_players": enemy_players,
+                            "players_count": len(players_by_id),
+                            "stale": False,
+                        })
+
+                    event_started = perf_counter()
+                    measure("event_processing", lambda: process_row())
+                    await publish_live()
+                    record_duration("event_to_websocket", (perf_counter() - event_started) * 1000)
+
+            consumers = [asyncio.create_task(consume_table(table)) for table in tables]
+            try:
+                await asyncio.gather(*consumers)
+            finally:
+                for task in consumers:
+                    if not task.done():
+                        task.cancel()
+                await asyncio.gather(*consumers, return_exceptions=True)
+            live_current.update({"connected": False, "connection_status": "match_ended", "phase": "Live broadcast ended", "stale": True})
+            await publish_live(force=True)
+        except asyncio.CancelledError:
+            raise
+        except LiveTrackingError as exc:
+            live_current.update({"connected": False, "connection_status": "source_error", "source_note": str(exc), "stale": True})
+            await publish_live(force=True)
+        except Exception as exc:
+            live_current.update({
+                "connected": False,
+                "connection_status": "source_error",
+                "source_note": f"Live tracking stopped unexpectedly: {type(exc).__name__}: {exc}",
+                "stale": True,
+            })
+            await publish_live(force=True)
+
+    async def auto_detect_loop() -> None:
+        nonlocal live_task
+        last_match_id: int | None = None
+        while live_settings.get("auto_detect") and live_settings.get("account_id"):
+            account_id = int(live_settings["account_id"])
+            try:
+                active = await client.fetch_active_matches(account_id=account_id)
+                match = next((candidate for candidate in active if any(
+                    int(player.get("account_id", -1) or -1) == account_id for player in candidate.get("players", [])
+                )), None)
+                if match and match.get("match_id") and int(match["match_id"]) != last_match_id:
+                    last_match_id = int(match["match_id"])
+                    live_task = asyncio.create_task(run_live_match(last_match_id, account_id))
+                    await asyncio.shield(live_task)
+                elif match and match.get("match_id"):
+                    live_current.update({
+                        "connection_status": "match_ended",
+                        "source_note": "The active-match index still lists the last tracked match. Enter a new match ID if the index is stale.",
+                    })
+                    await publish_live()
+                else:
+                    live_current.update({
+                        "connected": False,
+                        "connection_status": "auto_detection_waiting",
+                        "phase": "Waiting for active match",
+                        "source_note": "The public active-match index covers only its top 200 watch-tab matches. If your match is not listed, enter its match ID below.",
+                    })
+                    await publish_live()
+            except asyncio.CancelledError:
+                raise
+            except (DeadlockAPIError, ValueError, TypeError) as exc:
+                live_current.update({"connection_status": "auto_detection_error", "source_note": f"Match discovery failed: {exc}"})
+                await publish_live()
+            await asyncio.sleep(20)
+
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        nonlocal auto_detection_task
         init_db(db_path)
         seed_baseline_data(db_path)
-        yield
+        with get_db(db_path) as conn:
+            try:
+                saved = json.loads(get_meta(conn, "live_settings_json", "{}") or "{}")
+            except (TypeError, ValueError):
+                saved = {}
+        live_settings.update({
+            "auto_detect": bool(saved.get("auto_detect")),
+            "account_id": saved.get("account_id"),
+            "performance_mode": saved.get("performance_mode", "balanced"),
+        })
+        if live_settings["auto_detect"] and live_settings["account_id"]:
+            auto_detection_task = asyncio.create_task(auto_detect_loop())
+        try:
+            yield
+        finally:
+            for task in (auto_detection_task, live_task):
+                if task and not task.done():
+                    task.cancel()
+            await asyncio.gather(*(task for task in (auto_detection_task, live_task) if task), return_exceptions=True)
 
     app = FastAPI(
         title=APP_NAME,
         version=APP_VERSION,
         description="Verified Deadlock match analyzer and counter-buy recommendation companion.",
         lifespan=lifespan,
+    )
+    # Tauri serves the bundled UI from its app origin and calls the loopback
+    # backend. The normal browser dashboard remains same-origin.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=["http://tauri.localhost", "tauri://localhost"],
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type"],
     )
 
     # Ensure DB exists even if routes are invoked before lifespan (e.g., certain test setups)
@@ -132,28 +333,22 @@ def create_app(
             },
             "live_tracking_roadmap": [
                 {
-                    "phase": "Available Now",
-                    "name": "Match ID Analyzer + Manual Live Draft",
+                    "phase": "Available",
+                    "name": "Match Analyzer + Manual Live Draft",
                     "status": "ready",
                     "notes": "Uses verified deadlock-api.com match metadata or instant manual hero/item picks.",
                 },
                 {
-                    "phase": "Phase 4A",
-                    "name": "Active Match Polling",
-                    "status": "planned",
-                    "notes": "Uses GET /v1/matches/active when online (limited coverage & polling delay).",
+                    "phase": "Next",
+                    "name": "Public live-demo stream",
+                    "status": "available_best_effort",
+                    "notes": "Match ID starts event-driven SSE from the public API. Automatic discovery uses an opt-in 20-second lookup of the top-200 active-match index.",
                 },
                 {
-                    "phase": "Phase 4B",
-                    "name": "Overwolf Desktop Companion",
-                    "status": "in_progress",
-                    "notes": "Desktop app shell and live roster bridge are implemented; item-feed availability and in-game runtime still need validation.",
-                },
-                {
-                    "phase": "Phase 4C",
-                    "name": "Passive Screen Capture / OCR",
-                    "status": "research",
-                    "notes": "Second-monitor safe pixel capture; no memory reading, no code injection, no automation.",
+                    "phase": "Desktop",
+                    "name": "Tauri companion and optional overlay",
+                    "status": "implementation_started",
+                    "notes": "Shell, overlay, and one managed FastAPI child process are scaffolded; Windows build verification remains.",
                 },
             ],
         }
@@ -354,12 +549,12 @@ def create_app(
             catalog_items = [row_to_item(r) for r in conn.execute("SELECT * FROM items").fetchall()]
 
         enemy_players = parsed["teams"][str(enemy_team)]["players"]
-        analysis = recommend_counter_items(
+        analysis = measure("recommendation", lambda: recommend_counter_items(
             enemy_players=enemy_players,
             catalog_items=catalog_items,
             build_focus=build_focus,
             max_cost=max_cost,
-        )
+        ))
 
         return {
             "match": parsed,
@@ -384,81 +579,106 @@ def create_app(
                 detail={"error": exc.message, "endpoint": exc.endpoint},
             ) from exc
 
-    # --- Overwolf desktop companion live session ---
+    # --- Provider-neutral live companion stream ---
 
     @app.get("/api/live")
     def api_live_snapshot() -> dict[str, Any]:
         return live_current
 
+    @app.get("/api/live/settings")
+    def api_get_live_settings() -> dict[str, Any]:
+        return dict(live_settings)
+
+    @app.post("/api/live/settings")
+    async def api_set_live_settings(payload: LiveSettingsRequest) -> dict[str, Any]:
+        nonlocal auto_detection_task, live_task
+        if payload.auto_detect and payload.account_id is None:
+            raise HTTPException(status_code=400, detail={"error": "Enter your SteamID3/account ID to enable automatic match discovery."})
+        live_settings.update({
+            "auto_detect": payload.auto_detect,
+            "account_id": payload.account_id,
+            "performance_mode": payload.performance_mode,
+        })
+        with get_db(db_path) as conn:
+            set_meta(conn, "live_settings_json", json.dumps(live_settings))
+        if auto_detection_task and not auto_detection_task.done():
+            auto_detection_task.cancel()
+            await asyncio.gather(auto_detection_task, return_exceptions=True)
+        if payload.auto_detect and live_task and not live_task.done():
+            live_task.cancel()
+            await asyncio.gather(live_task, return_exceptions=True)
+            live_task = None
+        auto_detection_task = asyncio.create_task(auto_detect_loop()) if payload.auto_detect else None
+        if not payload.auto_detect and live_current.get("connection_status", "").startswith("auto_detection"):
+            live_current.update({"connection_status": "manual_match_required", "source_note": "Automatic discovery is off. Enter a live match ID to connect."})
+            await publish_live()
+        return dict(live_settings)
+
+    @app.post("/api/live/connect")
+    async def api_connect_live_match(payload: LiveConnectRequest) -> dict[str, Any]:
+        nonlocal live_task, auto_detection_task
+        if live_task and not live_task.done():
+            live_task.cancel()
+            await asyncio.gather(live_task, return_exceptions=True)
+        if auto_detection_task and not auto_detection_task.done():
+            auto_detection_task.cancel()
+            await asyncio.gather(auto_detection_task, return_exceptions=True)
+        live_settings["auto_detect"] = False
+        with get_db(db_path) as conn:
+            set_meta(conn, "live_settings_json", json.dumps(live_settings))
+        auto_detection_task = None
+        local_account_id = live_settings.get("account_id")
+        live_task = asyncio.create_task(run_live_match(payload.match_id, local_account_id))
+        return {"started": True, "match_id": payload.match_id}
+
+    @app.delete("/api/live")
+    async def api_stop_live_tracking() -> dict[str, Any]:
+        nonlocal live_task, auto_detection_task
+        if live_task and not live_task.done():
+            live_task.cancel()
+            await asyncio.gather(live_task, return_exceptions=True)
+        if auto_detection_task and not auto_detection_task.done():
+            auto_detection_task.cancel()
+            await asyncio.gather(auto_detection_task, return_exceptions=True)
+        live_task = None
+        auto_detection_task = None
+        live_settings["auto_detect"] = False
+        with get_db(db_path) as conn:
+            set_meta(conn, "live_settings_json", json.dumps(live_settings))
+        live_current.update({
+            "connected": False,
+            "connection_status": "manual_match_required",
+            "phase": "Tracking stopped",
+            "source_note": "Enter a live match ID or enable automatic match discovery.",
+            "players": [],
+            "enemy_players": [],
+            "players_count": 0,
+        })
+        await publish_live(force=True)
+        return {"stopped": True}
+
+    @app.get("/api/performance")
+    def api_performance_snapshot() -> dict[str, Any]:
+        return performance_snapshot()
+
     @app.websocket("/ws/live")
     async def websocket_live_dashboard(websocket: WebSocket) -> None:
+        origin = websocket.headers.get("origin", "")
+        allowed_origins = {"http://tauri.localhost", "tauri://localhost", "http://127.0.0.1:8000", "http://localhost:8000"}
+        if origin and origin not in allowed_origins:
+            await websocket.close(code=1008, reason="Unsupported dashboard origin")
+            return
         await websocket.accept()
         live_clients.add(websocket)
         try:
             await websocket.send_json(live_current)
+            record_websocket_send()
             while True:
                 await websocket.receive_text()
         except WebSocketDisconnect:
             pass
         finally:
             live_clients.discard(websocket)
-
-    @app.websocket("/ws/overwolf")
-    async def websocket_overwolf_bridge(websocket: WebSocket) -> None:
-        origin = websocket.headers.get("origin", "")
-        if origin and not origin.startswith("overwolf-extension://"):
-            await websocket.close(code=1008, reason="Overwolf app origin required")
-            return
-        await websocket.accept()
-        live_current["connected"] = True
-        live_current["connection_status"] = "connected_waiting_for_game"
-        await broadcast_live()
-        try:
-            while True:
-                message = await websocket.receive_json()
-                if not isinstance(message, dict):
-                    continue
-                message_type = message.get("type")
-                if message_type == "status":
-                    live_current["connection_status"] = str(message.get("status") or "connected")
-                    live_current["bridge_error"] = message.get("error")
-                    await broadcast_live()
-                    continue
-
-                raw_snapshot = message.get("snapshot")
-                if not isinstance(raw_snapshot, dict):
-                    continue
-                with get_db(db_path) as conn:
-                    h_ext, h_cls, i_ext, i_cls = load_lookup_maps(conn)
-                    catalog_items = [row_to_item(row) for row in conn.execute("SELECT * FROM items").fetchall()]
-                parsed = parse_overwolf_snapshot(raw_snapshot, h_ext, h_cls, i_ext, i_cls)
-                phase_is_live = parsed.get("phase", "").casefold() == "gameinprogress"
-                analysis = recommend_counter_items(
-                    enemy_players=parsed["enemy_players"],
-                    catalog_items=catalog_items,
-                    build_focus="balanced",
-                    limit=8,
-                )
-                live_current.clear()
-                live_current.update(
-                    {
-                        **parsed,
-                        "connected": True,
-                        "connection_status": "in_match" if phase_is_live else "connected_waiting_for_game",
-                        "source": "overwolf_gep",
-                        "stale": False,
-                        "received_at": utc_now_iso(),
-                        "analysis": analysis,
-                    }
-                )
-                await broadcast_live()
-        except WebSocketDisconnect:
-            pass
-        finally:
-            live_current["connected"] = False
-            live_current["connection_status"] = "overwolf_disconnected"
-            live_current["stale"] = True
-            await broadcast_live()
 
     # --- Manual Live Draft Analyzer ---
 
@@ -517,13 +737,13 @@ def create_app(
                 }
             )
 
-        analysis = recommend_counter_items(
+        analysis = measure("recommendation", lambda: recommend_counter_items(
             enemy_players=enemy_players,
             catalog_items=all_items,
             build_focus=payload.build_focus,
             max_cost=payload.max_cost,
             limit=payload.limit,
-        )
+        ))
 
         return {
             "selected_heroes": selected_heroes,
@@ -593,6 +813,19 @@ def create_app(
         @app.get("/", include_in_schema=False)
         def serve_index() -> FileResponse:
             return FileResponse(str(FRONTEND_DIR / "index.html"))
+
+        def asset_handler(asset_name: str):
+            def serve_asset() -> FileResponse:
+                return FileResponse(str(FRONTEND_DIR / asset_name))
+            return serve_asset
+
+        for asset_name in ("styles.css", "app.js", "overlay.html", "overlay.css", "overlay.js"):
+            app.add_api_route(
+                f"/{asset_name}",
+                asset_handler(asset_name),
+                methods=["GET"],
+                include_in_schema=False,
+            )
 
     return app
 

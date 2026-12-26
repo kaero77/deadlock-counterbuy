@@ -12,7 +12,16 @@ const state = {
   liveSocket: null,
   liveReconnectTimer: null,
   liveReconnectDelay: 1000,
+  performanceMode: "balanced",
+  liveRenderTimer: null,
+  lastLiveRenderAt: 0,
 };
+
+// The browser dashboard remains same-origin. Tauri uses the single local
+// FastAPI process on the existing development port.
+const DESKTOP_MODE = Boolean(window.__TAURI_INTERNALS__);
+let API_ORIGIN = "";
+let latestLiveSnapshot = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -38,27 +47,29 @@ function formatDuration(sec) {
 }
 
 function formatStat(value) {
+  if (value === null || value === undefined || value === "") return "—";
   return Number(value || 0).toLocaleString();
 }
 
 function renderLiveDashboard(snapshot) {
   const connectionText = $("liveConnectionText");
   const badge = $("liveConnectionBadge");
-  const status = snapshot.connection_status || (snapshot.connected ? "connected" : "waiting_for_overwolf");
+  const status = snapshot.connection_status || (snapshot.connected ? "connected" : "source_unavailable");
   const statusLabels = {
     in_match: "Live match connected",
-    connected_waiting_for_game: "Overwolf connected · waiting for match",
-    bridge_connected: "Overwolf connected · waiting for match",
-    gep_ready: "GEP ready · waiting for match",
-    gep_unavailable: "Deadlock GEP unavailable",
-    gep_error: "GEP reported an error",
+    manual_match_required: "Waiting for a supported live source",
+    source_unavailable: "Live source not configured",
     backend_disconnected: "Backend disconnected",
-    overwolf_disconnected: "Overwolf disconnected",
-    waiting_for_overwolf: "Waiting for Overwolf",
+    connecting: "Connecting to live broadcast",
+    auto_detection_waiting: "Waiting for your match",
+    auto_detection_error: "Match discovery unavailable",
+    source_error: "Live stream error",
+    match_ended: "Live broadcast ended",
+    manual_match_required: "Enter a live match ID",
   };
   connectionText.textContent = statusLabels[status] || status.replaceAll("_", " ");
   badge.classList.toggle("pill-ok", status === "in_match");
-  badge.classList.toggle("pill-warn", ["gep_unavailable", "gep_error", "backend_disconnected", "overwolf_disconnected"].includes(status));
+  badge.classList.toggle("pill-warn", ["source_unavailable", "backend_disconnected", "auto_detection_error", "source_error"].includes(status));
   badge.classList.toggle("pill-neutral", !badge.classList.contains("pill-ok") && !badge.classList.contains("pill-warn"));
 
   const matchTitle = $("liveMatchTitle");
@@ -71,7 +82,7 @@ function renderLiveDashboard(snapshot) {
     metaDetail.textContent = `${snapshot.phase || "Unknown phase"}${mode && mode !== "Unknown" ? ` · ${mode}` : ""}${snapshot.match_clock ? ` · ${snapshot.match_clock}` : ""}`;
   } else {
     matchTitle.textContent = "No live match detected";
-    metaDetail.textContent = snapshot.bridge_error || "Open Deadlock with the Overwolf companion running.";
+    metaDetail.textContent = snapshot.source_note || "Enter a current match ID, or enable automatic discovery with your SteamID3.";
   }
 
   const players = Array.isArray(snapshot.players) ? snapshot.players : [];
@@ -103,7 +114,7 @@ function renderLiveDashboard(snapshot) {
           <span><b>${formatStat(player.hero_healing)}</b><small>Healing</small></span>
           <span><b>${esc(ult)}</b><small>Ultimate</small></span>
         </div>
-        <div class="live-player-items">${items ? `Observed items: ${items}` : "Items: waiting for GEP item feed"}</div>
+        <div class="live-player-items">${items ? `Observed items: ${items}` : "Items: waiting for live item events"}</div>
       </article>`;
     }).join("");
   }
@@ -112,22 +123,39 @@ function renderLiveDashboard(snapshot) {
   renderThreatBars($("liveThreatBars"), analysis.threats || []);
   renderRecommendations($("liveRecommendations"), analysis.recommendations || []);
   $("liveFeedNote").textContent = snapshot.items_feed_present
-    ? "GEP item data is visible. The provider does not document sale/upgrade state, so these are shown as observed items and are excluded from threat scoring until inventory semantics are confirmed."
-    : "The current Overwolf status feed does not list Deadlock item updates. Item tracking will show when the GEP feed provides it; use Live Draft as a manual fallback.";
+    ? "Observed item data is visible. Inventory semantics are not verified, so item history is not used as active inventory for threat scoring."
+    : "Live player stats stream from the public match broadcast. Enemy inventory and ultimate readiness are shown only when the source exposes verified fields.";
   $("liveFeedNote").classList.remove("hidden");
+}
+
+function scheduleLiveRender() {
+  if (!latestLiveSnapshot || document.visibilityState !== "visible") return;
+  if (state.liveRenderTimer) return;
+  const interval = state.performanceMode === "performance" ? 1000 : state.performanceMode === "detailed" ? 100 : 250;
+  const delay = Math.max(0, interval - (Date.now() - state.lastLiveRenderAt));
+  state.liveRenderTimer = setTimeout(() => {
+    state.liveRenderTimer = null;
+    if (latestLiveSnapshot && document.visibilityState === "visible") {
+      renderLiveDashboard(latestLiveSnapshot);
+      state.lastLiveRenderAt = Date.now();
+    }
+  }, delay);
 }
 
 function connectLiveStream() {
   if (state.liveSocket && [WebSocket.OPEN, WebSocket.CONNECTING].includes(state.liveSocket.readyState)) return;
-  const scheme = location.protocol === "https:" ? "wss:" : "ws:";
-  const socket = new WebSocket(`${scheme}//${location.host}/ws/live`);
+  const scheme = location.protocol === "https:" ? "wss" : "ws";
+  const socket = new WebSocket(`${DESKTOP_MODE ? API_ORIGIN.replace("http", "ws") : `${scheme}://${location.host}`}/ws/live`);
   state.liveSocket = socket;
   socket.addEventListener("open", () => {
     state.liveReconnectDelay = 1000;
-    apiFetch("/api/live").then(renderLiveDashboard).catch(() => {});
+    apiFetch("/api/live").then((snapshot) => { latestLiveSnapshot = snapshot; scheduleLiveRender(); }).catch(() => {});
   });
   socket.addEventListener("message", (event) => {
-    try { renderLiveDashboard(JSON.parse(event.data)); } catch { /* ignore malformed stream frames */ }
+    try {
+      latestLiveSnapshot = JSON.parse(event.data);
+      scheduleLiveRender();
+    } catch { /* ignore malformed stream frames */ }
   });
   socket.addEventListener("close", () => {
     if (state.liveSocket === socket) state.liveSocket = null;
@@ -147,7 +175,7 @@ function showToast(message, kind = "info") {
 }
 
 async function apiFetch(url, options = {}) {
-  const resp = await fetch(url, {
+  const resp = await fetch(`${API_ORIGIN}${url}`, {
     headers: { "Content-Type": "application/json", ...(options.headers || {}) },
     ...options,
   });
@@ -166,6 +194,29 @@ async function apiFetch(url, options = {}) {
     throw new Error(msg + tip);
   }
   return data;
+}
+
+async function waitForBackend() {
+  if (!DESKTOP_MODE) return;
+  const port = await window.__TAURI__.core.invoke("backend_port");
+  API_ORIGIN = `http://127.0.0.1:${port}`;
+  for (let attempt = 0; attempt < 50; attempt += 1) {
+    try {
+      await apiFetch("/api/health", { cache: "no-store" });
+      return;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    }
+  }
+  throw new Error("The local Counterbuy backend did not become ready.");
+}
+
+async function loadLiveSettings() {
+  const settings = await apiFetch("/api/live/settings");
+  $("liveAccountId").value = settings.account_id || "";
+  $("autoDetectEnabled").checked = Boolean(settings.auto_detect);
+  state.performanceMode = settings.performance_mode || "balanced";
+  $("performanceMode").value = state.performanceMode;
 }
 
 /* ---------- Tabs ---------- */
@@ -434,7 +485,7 @@ async function restartAndReloadApp() {
   const deadline = Date.now() + 25000;
   const poll = async () => {
     try {
-      const resp = await fetch("/api/health", { cache: "no-store" });
+      const resp = await fetch(`${API_ORIGIN}/api/health`, { cache: "no-store" });
       if (resp.ok) {
         window.location.reload();
         return;
@@ -794,8 +845,47 @@ async function loadSystemView() {
 /* ---------- Events ---------- */
 
 function bindEvents() {
+  if (DESKTOP_MODE) {
+    $("openOverlayBtn").classList.remove("hidden");
+    ["updateAvailableBtn", "checkUpdateBtn", "applyUpdateBtn", "restartAppBtn"].forEach((id) => $(id).classList.add("hidden"));
+    $("openOverlayBtn").addEventListener("click", async () => {
+      try { await window.__TAURI__.core.invoke("toggle_overlay"); }
+      catch (err) { showToast(`Overlay could not open: ${err}`); }
+    });
+  }
   document.querySelectorAll(".nav-tab").forEach((btn) => {
     btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  $("autoDetectForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const accountId = $("liveAccountId").value ? Number($("liveAccountId").value) : null;
+    try {
+      await apiFetch("/api/live/settings", {
+        method: "POST",
+        body: JSON.stringify({
+          auto_detect: $("autoDetectEnabled").checked,
+          account_id: accountId,
+          performance_mode: $("performanceMode").value,
+        }),
+      });
+      state.performanceMode = $("performanceMode").value;
+      showToast($("autoDetectEnabled").checked ? "Automatic match discovery enabled." : "Automatic match discovery saved.", "ok");
+    } catch (error) { showToast(error.message); }
+  });
+  $("manualLiveForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const matchId = Number($("liveMatchIdInput").value);
+    if (!Number.isSafeInteger(matchId) || matchId <= 0) { showToast("Enter a valid live match ID."); return; }
+    try {
+      await apiFetch("/api/live/connect", { method: "POST", body: JSON.stringify({ match_id: matchId }) });
+      $("autoDetectEnabled").checked = false;
+      showToast(`Connecting to live match ${matchId}.`, "ok");
+    } catch (error) { showToast(error.message); }
+  });
+  $("stopLiveTrackingBtn").addEventListener("click", async () => {
+    try { await apiFetch("/api/live", { method: "DELETE" }); showToast("Live tracking stopped."); }
+    catch (error) { showToast(error.message); }
   });
 
   $("matchForm").addEventListener("submit", (e) => {
@@ -919,16 +1009,26 @@ function bindEvents() {
 async function init() {
   bindEvents();
   try {
+    await waitForBackend();
     await loadHealth();
     await loadCatalog();
     await loadSavedDrafts();
+    await loadLiveSettings();
     runDraftAnalysis();
     connectLiveStream();
-    // Silent non-blocking update check shortly after load
-    setTimeout(() => checkForAppUpdates(true), 1200);
+    // Git-based self-update applies only to the source checkout, not the packaged app.
+    if (!DESKTOP_MODE) setTimeout(() => checkForAppUpdates(true), 1200);
   } catch (err) {
     showToast(`Startup error: ${err.message}`);
   }
 }
 
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && latestLiveSnapshot) {
+    if (state.liveRenderTimer) clearTimeout(state.liveRenderTimer);
+    state.liveRenderTimer = null;
+    renderLiveDashboard(latestLiveSnapshot);
+    state.lastLiveRenderAt = Date.now();
+  }
+});
 document.addEventListener("DOMContentLoaded", init);

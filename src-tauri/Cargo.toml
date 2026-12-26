@@ -1,0 +1,12 @@
+[package]
+name = "deadlock-counterbuy"
+version = "0.3.0"
+description = "Standalone Windows companion for Deadlock Counterbuy"
+authors = ["Deadlock Counterbuy contributors"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2" }

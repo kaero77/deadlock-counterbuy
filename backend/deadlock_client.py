@@ -174,8 +174,13 @@ class DeadlockAPIClient:
             raise DeadlockAPIError("Unexpected match metadata payload format.", status_code=502)
         return data
 
-    async def fetch_active_matches(self) -> list[dict[str, Any]]:
-        data = await self._get_json(f"{self.core_base}/matches/active")
+    async def fetch_active_matches(self, account_id: int | None = None) -> list[dict[str, Any]]:
+        url = f"{self.core_base}/matches/active"
+        if account_id is not None:
+            # SteamID3/account ID filter; this endpoint itself covers only the
+            # top 200 matches surfaced by Deadlock's watch tab.
+            url = f"{url}?account_ids={account_id}"
+        data = await self._get_json(url)
         return data if isinstance(data, list) else []
 
     async def fetch_recently_fetched_matches(self) -> list[Any]:

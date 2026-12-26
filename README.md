@@ -6,12 +6,12 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.2.0)
+## What It Does Right Now (v0.3.0 desktop foundation)
 
 - **Match ID Analyzer** — Fetches completed match metadata from `deadlock-api.com`, caches it in SQLite, filters out sold/upgraded items (`sold_time_s`), profiles enemy threats, and ranks the best counter-items by build focus and Soul budget.
 - **Offline Demo Match** — Click **Load Demo Match** anytime to test the full analysis experience even without internet access.
 - **Live Draft Counter Builder** — Pick up to 6 enemy heroes (and toggle enemy threat items you see them buy in-game) for instant counter-buy recommendations. Save, reload, and delete drafts locally in SQLite.
-- **Overwolf Desktop Companion** — Opens a second-screen desktop window, detects Deadlock through GEP, streams roster stats to the live dashboard, and recalculates recommendations with the existing counter engine. The in-game overlay is intentionally not part of this app pass.
+- **Standalone desktop companion** — A Tauri 2 Windows shell wraps the existing frontend and FastAPI backend. It manages one backend child process and includes an optional transparent, always-on-top overlay. Live match broadcasts stream as SSE from the public Deadlock API into the same FastAPI process.
 - **Verified Counter Library** — Searchable catalog of synced/baseline shop upgrades with category badges (Weapon, Vitality, Spirit), tiers, Soul costs, and buy timings.
 - **One-Click Live API Sync** — Syncs the latest heroes, abilities, items, icons, costs, and stats directly from `api.deadlock-api.com/v1/assets` while keeping curated counter relationships intact.
 - **Built-In GitHub Auto-Updater** — Checks `kaero77/deadlock-counterbuy` for new commits, shows incoming changes, safely applies fast-forward updates (`git pull --ff-only`) without touching your SQLite database, and offers a one-click **Restart & Reload**.
@@ -29,15 +29,21 @@ python -m pip install -r requirements.txt
 python run.py
 ```
 
-### Overwolf desktop companion (development)
+### Tauri desktop (Windows)
 
-The Overwolf package in `overwolf/` opens a normal desktop window for a second monitor. It does not create an in-game overlay. The existing browser dashboard and manual Match Analyzer remain available.
+The Tauri shell serves the existing frontend, starts one FastAPI child process, and stores SQLite data in the per-user application data directory. The overlay is an optional second Tauri window and shares the same backend WebSocket. Development can fall back to `python run.py`; release builds bundle the backend executable so users do not need Python.
 
-1. Start the FastAPI service with `start.bat` or `python run.py`.
-2. In Overwolf, enable Developer Options and load the `overwolf/` app folder as an unpacked app.
-3. Launch Deadlock. The companion opens its desktop window and the background GEP listener connects to the local FastAPI service.
+Build prerequisites: Rust/Cargo, Tauri's Windows prerequisites (including WebView2 and MSVC build tools), Python with `requirements.txt`, and PyInstaller. From the repository root:
 
-The desktop app targets Deadlock Game ID `24482` and requires an Overwolf GEP provider version of `314.2.4` or newer. The manifest requires Overwolf client `0.311.0.6` or newer. The backend must be running at `127.0.0.1:8000`. The current Overwolf event-health listing does not expose Deadlock's documented `items` key, so enemy item data may remain unavailable until Overwolf publishes it to the live provider. Use the existing Live Draft tab to enter observed items manually in the meantime.
+```powershell
+ cargo install tauri-cli --version "^2"
+python -m pip install -r requirements.txt pyinstaller
+pyinstaller --noconfirm --clean --workpath work\pyinstaller --distpath src-tauri\backend-dist deadlock-backend.spec
+cd src-tauri
+cargo tauri build
+```
+
+The desktop shell selects a free loopback port at startup. No OCR, screen capture, game-process access, injection, or additional local live-data service is used. In the Live Companion tab, enter a current match ID to start live tracking. Optional automatic discovery requires a SteamID3/account ID and checks the public active-match index every 20 seconds; that index only covers the top 200 watch-tab matches, so manual match ID is the fallback when the match is missing.
 
 ### Run Automated Tests
 ```powershell
@@ -68,13 +74,19 @@ Optional environment variables:
 
 ## Honest Limitations & Live Tracking Roadmap
 
-- **No native Valve GSI:** Unlike CS2 and Dota 2, Deadlock does not currently ship a built-in local Game State Integration config.
+- **Automatic detection is best-effort:** The public active-match index is limited to the top 200 matches from Deadlock's watch tab. The optional 20-second lookup can miss a player's match; manual match ID remains available.
+- **Public live broadcast limits:** Tracking uses the public API's live-demo SSE query. Its no-key match spectating limit is six new match IDs per IP per hour, and public spectator data can lag behind the game. The app keeps one live stream per selected player table and does not run a local parser service.
+- **Some live fields remain unverified:** Controller and pawn entity rows feed roster stats when their schema fields are present. Enemy inventory, ultimate readiness, healing, and damage fields require source-specific mapping and runtime validation before recommendations can use them.
 - **Rate limits & indexing delays:** Brand-new matches may take a short while to appear in community indexing. High traffic can return HTTP `503` with `Retry-After`; the backend handles retries and caches matches in SQLite.
 - **Baseline vs. Live API data:** A verified offline baseline is bundled so the app works immediately. Click **Sync Live Deadlock API** inside the **Sync & Roadmap** tab whenever you want the latest patch numbers.
-- **Future Phases:**
-  - *Phase 4A:* Active match polling via `GET /v1/matches/active`.
-  - *Phase 4B:* **Overwolf desktop companion** via GEP (`match_info.roster` and, when exposed, `match_info.items`). The desktop window and live roster bridge are implemented; live-runtime validation remains.
-  - *Phase 4C:* Passive, second-monitor screen capture/OCR research (strictly no code injection, no memory reading, no gameplay automation).
+- **Performance targets are not measured yet:** RAM, CPU, and GPU require repeatable Windows measurements against the same Deadlock session without Counterbuy.
+- The on-demand `/api/performance` endpoint reports FastAPI working set, CPU samples, backend event processing, recommendation duration, and WebSocket send counts without a sampling thread. Whole-app and GPU figures still require Windows measurements.
+- **Performance acceptance criteria:** One backend process, no aggressive polling, changed-state WebSocket delivery, minimized rendering suppression, and event-triggered recommendation calculation. See [docs/performance-plan.md](docs/performance-plan.md).
+- **Next implementation phases:**
+  - *Phase 1:* Build-verify Tauri packaging, backend child-process lifecycle, and local data paths.
+  - *Phase 2:* Validate live query schemas and map item, damage, healing, and ultimate events with real match streams.
+  - *Phase 3:* Validate performance modes and instrument whole-app RAM/CPU/GPU plus source-to-UI latency on Windows.
+  - *Phase 4:* Validate overlay transparency, minimized behavior, shortcuts, and performance modes; then benchmark against the baseline session.
 
 ---
 
@@ -95,14 +107,16 @@ deadlock-counterbuy/
 │   ├── index.html          # Dashboard markup (no Node.js required)
 │   ├── styles.css          # Dark charcoal + crimson esports theme
 │   └── app.js              # Interactive frontend logic
-├── overwolf/
-│   ├── manifest.json       # Deadlock targeting and desktop-only app window
-│   ├── background.js       # GEP listener and local WebSocket bridge
-│   └── desktop.html        # Second-screen desktop app host
+├── src-tauri/
+│   ├── src/main.rs         # Window and single backend-process lifecycle
+│   ├── tauri.conf.json     # Desktop and installer configuration
+│   └── capabilities/       # Scoped window controls
+├── frontend/overlay.*      # Lightweight optional overlay window
 ├── tests/
 │   └── test_counterbuy.py  # Unit & API integration tests
 ├── run.py                  # Single-command launcher
 ├── start.bat               # Windows double-click launcher
+├── deadlock-backend.spec   # PyInstaller backend bundle
 └── requirements.txt
 ```
 

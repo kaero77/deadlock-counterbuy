@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Deadlock Counterbuy — Tactical Companion</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -34,6 +34,7 @@
       </nav>
 
       <div class="status-cluster">
+        <button id="openOverlayBtn" type="button" class="btn btn-ghost hidden">Open Overlay</button>
         <button id="updateAvailableBtn" type="button" class="status-pill pill-update hidden" title="New update available on GitHub">
           <span class="dot"></span>
           <span id="updateBadgeText">Update Ready</span>
@@ -154,20 +155,40 @@
         </div>
       </section>
 
-      <!-- Desktop companion view populated by the Overwolf GEP bridge. -->
+      <!-- Live companion view populated by the configured standalone source. -->
       <section id="tab-live" class="tab-panel">
         <div class="hero-bar">
           <div class="hero-copy">
             <h1>Live Match Companion</h1>
-            <p>Second-screen match view. Live data comes from Overwolf; manual match analysis remains available in the Match Analyzer tab.</p>
+            <p>Live broadcast data streams through the Deadlock API. Public spectator data may lag behind the game.</p>
           </div>
           <div id="liveConnectionBadge" class="status-pill pill-neutral" role="status">
-            <span class="dot"></span><span id="liveConnectionText">Waiting for Overwolf</span>
+            <span class="dot"></span><span id="liveConnectionText">Enter a live match ID</span>
           </div>
+        </div>
+        <div class="live-controls">
+          <form id="autoDetectForm" class="live-control-form">
+            <label for="liveAccountId">SteamID3 / account ID</label>
+            <input id="liveAccountId" type="number" min="1" max="4294967295" inputmode="numeric" placeholder="Required for auto detection" />
+            <label class="live-auto-toggle"><input id="autoDetectEnabled" type="checkbox" /> Auto-detect (checks every 20 seconds)</label>
+            <label for="performanceMode">Mode</label>
+            <select id="performanceMode" aria-label="Performance mode">
+              <option value="performance">Performance</option>
+              <option value="balanced">Balanced</option>
+              <option value="detailed">Detailed (outside gameplay)</option>
+            </select>
+            <button type="submit" class="btn btn-ghost btn-sm">Save</button>
+          </form>
+          <form id="manualLiveForm" class="live-control-form">
+            <label for="liveMatchIdInput">Live Match ID</label>
+            <input id="liveMatchIdInput" type="number" min="1" inputmode="numeric" placeholder="Enter current match ID" />
+            <button type="submit" class="btn btn-primary btn-sm">Track Match</button>
+            <button id="stopLiveTrackingBtn" type="button" class="btn btn-ghost btn-sm">Stop</button>
+          </form>
         </div>
         <div id="liveMetaBanner" class="live-meta-banner">
           <strong id="liveMatchTitle">No live match detected</strong>
-          <span id="liveMetaDetail">Open Deadlock with the Overwolf companion running.</span>
+          <span id="liveMetaDetail">Manual match analysis and Live Draft remain available.</span>
         </div>
         <div class="live-layout">
           <section class="live-roster-panel">
@@ -190,7 +211,7 @@
             </section>
           </aside>
         </div>
-        <p id="liveFeedNote" class="live-feed-note">The current Overwolf status feed does not list Deadlock item updates. Item tracking will show when the GEP feed provides it; use Live Draft as a manual fallback.</p>
+        <p id="liveFeedNote" class="live-feed-note">Live tracking streams from the public API. Tracking may be delayed by the spectator broadcast.</p>
       </section>
 
       <!-- TAB 2: LIVE DRAFT -->
@@ -406,6 +427,6 @@
     </div>
   </div>
 
-  <script src="/static/app.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
