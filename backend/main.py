@@ -348,7 +348,7 @@ def create_app(
                     "phase": "Desktop",
                     "name": "Tauri companion and optional overlay",
                     "status": "implementation_started",
-                    "notes": "Shell, overlay, and one managed FastAPI child process are scaffolded; Windows build verification remains.",
+                    "notes": "Tauri Windows executable, NSIS setup, and MSI build successfully; runtime window and live-match validation remain.",
                 },
             ],
         }

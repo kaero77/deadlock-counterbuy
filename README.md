@@ -36,12 +36,14 @@ The Tauri shell serves the existing frontend, starts one FastAPI child process, 
 Build prerequisites: Rust/Cargo, Tauri's Windows prerequisites (including WebView2 and MSVC build tools), Python with `requirements.txt`, and PyInstaller. From the repository root:
 
 ```powershell
- cargo install tauri-cli --version "^2"
+cargo install tauri-cli --version "^2"
 python -m pip install -r requirements.txt pyinstaller
 pyinstaller --noconfirm --clean --workpath work\pyinstaller --distpath src-tauri\backend-dist deadlock-backend.spec
 cd src-tauri
 cargo tauri build
 ```
+
+The NSIS setup executable and MSI are written to `src-tauri\target\release\bundle\`. Build outputs are local artifacts and are not committed to the repository.
 
 The desktop shell selects a free loopback port at startup. No OCR, screen capture, game-process access, injection, or additional local live-data service is used. In the Live Companion tab, enter a current match ID to start live tracking. Optional automatic discovery requires a SteamID3/account ID and checks the public active-match index every 20 seconds; that index only covers the top 200 watch-tab matches, so manual match ID is the fallback when the match is missing.
 
