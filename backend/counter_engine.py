@@ -178,17 +178,17 @@ def parse_match_metadata(
 def build_threat_profile(enemy_players: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """Aggregate enemy hero kits, stats, and active items into scored threat vectors."""
     totals: dict[str, float] = {k: 0.0 for k in THREAT_LABELS}
-    sources: dict[str, list[str]] = {k: [] for k in THREAT_LABELS}
-    heroes_by_threat: dict[str, list[str]] = {k: [] for k in THREAT_LABELS}
+    source_weights: dict[str, dict[str, float]] = {k: {} for k in THREAT_LABELS}
+    hero_weights: dict[str, dict[str, float]] = {k: {} for k in THREAT_LABELS}
 
     def add_signal(tag: str, weight: float, reason: str, hero_name: str | None = None) -> None:
         if tag not in totals or weight <= 0:
             return
         totals[tag] += weight
-        if reason and reason not in sources[tag]:
-            sources[tag].append(reason)
-        if hero_name and hero_name not in heroes_by_threat[tag]:
-            heroes_by_threat[tag].append(hero_name)
+        if reason:
+            source_weights[tag][reason] = source_weights[tag].get(reason, 0.0) + weight
+        if hero_name:
+            hero_weights[tag][hero_name] = hero_weights[tag].get(hero_name, 0.0) + weight
 
     for player in enemy_players:
         hero_name = player.get("hero_name") or "Enemy"
@@ -224,6 +224,8 @@ def build_threat_profile(enemy_players: list[dict[str, Any]]) -> dict[str, dict[
             else "low" if score > 0
             else "none"
         )
+        ranked_sources = [k for k, _ in sorted(source_weights[key].items(), key=lambda kv: kv[1], reverse=True)]
+        ranked_heroes = [k for k, _ in sorted(hero_weights[key].items(), key=lambda kv: kv[1], reverse=True)]
         profile[key] = {
             "key": key,
             "label": meta["label"],
@@ -232,8 +234,8 @@ def build_threat_profile(enemy_players: list[dict[str, Any]]) -> dict[str, dict[
             "score": score,
             "percent": normalized,
             "severity": severity,
-            "sources": sources[key],
-            "heroes": heroes_by_threat[key],
+            "sources": ranked_sources,
+            "heroes": ranked_heroes,
         }
     return profile
 
