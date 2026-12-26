@@ -6,7 +6,7 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.3.0 desktop foundation)
+## What It Does Right Now (v0.3.1 desktop release)
 
 - **Match ID Analyzer** — Fetches completed match metadata from `deadlock-api.com`, caches it in SQLite, filters out sold/upgraded items (`sold_time_s`), profiles enemy threats, and ranks the best counter-items by build focus and Soul budget.
 - **Offline Demo Match** — Click **Load Demo Match** anytime to test the full analysis experience even without internet access.
@@ -14,7 +14,7 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 - **Standalone desktop companion** — A Tauri 2 Windows shell wraps the existing frontend and FastAPI backend. It manages one backend child process and includes an optional transparent, always-on-top overlay. Live match broadcasts stream as SSE from the public Deadlock API into the same FastAPI process.
 - **Verified Counter Library** — Searchable catalog of synced/baseline shop upgrades with category badges (Weapon, Vitality, Spirit), tiers, Soul costs, and buy timings.
 - **One-Click Live API Sync** — Syncs the latest heroes, abilities, items, icons, costs, and stats directly from `api.deadlock-api.com/v1/assets` while keeping curated counter relationships intact.
-- **Built-In GitHub Auto-Updater** — Checks `kaero77/deadlock-counterbuy` for new commits, shows incoming changes, safely applies fast-forward updates (`git pull --ff-only`) without touching your SQLite database, and offers a one-click **Restart & Reload**.
+- **GitHub update checks** — Desktop builds check the latest GitHub Release and open its Windows installer page when an update is available. The source checkout retains its fast-forward code updater.
 
 ---
 

@@ -65,6 +65,17 @@ fn focus_main(app: tauri::AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+fn open_latest_release() -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    Command::new("cmd")
+        .args(["/C", "start", "", "https://github.com/kaero77/deadlock-counterbuy/releases/latest"])
+        .creation_flags(0x08000000)
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| error.to_string())
+}
+
+#[tauri::command]
 fn toggle_overlay(app: tauri::AppHandle) -> Result<(), String> {
     if let Some(window) = app.get_webview_window("overlay") {
         if window.is_visible().map_err(|error| error.to_string())? {
@@ -88,7 +99,7 @@ fn toggle_overlay(app: tauri::AppHandle) -> Result<(), String> {
 
 fn main() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![backend_port, backend_running, focus_main, toggle_overlay])
+        .invoke_handler(tauri::generate_handler![backend_port, backend_running, focus_main, open_latest_release, toggle_overlay])
         .setup(|app| {
             let port = available_port().map_err(std::io::Error::other)?;
             let data_dir = app.path().app_local_data_dir()?;
