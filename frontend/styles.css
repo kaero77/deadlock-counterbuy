@@ -180,6 +180,92 @@ html, body {
   color: #6ee7b7;
 }
 
+.status-cluster {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-pill.pill-update {
+  cursor: pointer;
+  border-color: var(--accent-border);
+  background: var(--accent-soft);
+  color: #fecdd3;
+  font-family: inherit;
+}
+
+.status-pill.pill-update .dot {
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+}
+
+.status-pill.pill-update:hover {
+  background: rgba(225, 29, 72, 0.24);
+}
+
+.btn-ok {
+  background: linear-gradient(180deg, #10b981, #059669);
+  color: #fff;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+}
+
+.btn-ok:hover:not(:disabled) {
+  background: linear-gradient(180deg, #34d399, #10b981);
+}
+
+.update-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.update-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.update-meta a {
+  color: #fda4af;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.update-meta a:hover {
+  text-decoration: underline;
+}
+
+.update-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.update-message {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+}
+
+.update-message.ok {
+  border-color: rgba(16, 185, 129, 0.4);
+  color: #a7f3d0;
+}
+
+.update-message.warn {
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fde68a;
+}
+
 .status-pill.pill-live .dot {
   background: var(--ok);
   box-shadow: 0 0 8px var(--ok);

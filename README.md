@@ -12,7 +12,8 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 - **Offline Demo Match** — Click **Load Demo Match** anytime to test the full analysis experience even without internet access.
 - **Live Draft Counter Builder** — Pick up to 6 enemy heroes (and toggle enemy threat items you see them buy in-game) for instant counter-buy recommendations. Save, reload, and delete drafts locally in SQLite.
 - **Verified Counter Library** — Searchable catalog of synced/baseline shop upgrades with category badges (Weapon, Vitality, Spirit), tiers, Soul costs, and buy timings.
-- **One-Click Live API Sync** — Syncs the latest heroes, abilities, items, icons, costs, and stats directly from `assets.deadlock-api.com/v2/` while keeping curated counter relationships intact.
+- **One-Click Live API Sync** — Syncs the latest heroes, abilities, items, icons, costs, and stats directly from `api.deadlock-api.com/v1/assets` while keeping curated counter relationships intact.
+- **Built-In GitHub Auto-Updater** — Checks `kaero77/deadlock-counterbuy` for new commits, shows incoming changes, safely applies fast-forward updates (`git pull --ff-only`) without touching your SQLite database, and offers a one-click **Restart & Reload**.
 
 ---
 

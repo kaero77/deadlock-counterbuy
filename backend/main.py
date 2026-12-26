@@ -29,6 +29,7 @@ from .database import get_db, get_meta, init_db, row_to_hero, row_to_item, utc_n
 from .deadlock_client import DeadlockAPIClient, DeadlockAPIError
 from .seed_data import DEMO_MATCH_ID
 from .sync_service import load_lookup_maps, seed_baseline_data, sync_assets_from_api
+from .updater import UpdaterError, apply_update, check_for_updates, get_local_git_info, schedule_process_restart
 
 
 class DraftAnalyzeRequest(BaseModel):
@@ -91,6 +92,7 @@ def create_app(
             "app": APP_NAME,
             "version": APP_VERSION,
             "status": "ok",
+            "git": get_local_git_info(),
             "data_source": data_source,
             "last_sync_at": last_sync_at,
             "seeded_at": seeded_at,
@@ -160,6 +162,31 @@ def create_app(
                     "retry_after": exc.retry_after,
                 },
             ) from exc
+
+    # --- GitHub Auto-Updater ---
+
+    @app.get("/api/update/status")
+    def api_update_local_status() -> dict[str, Any]:
+        return get_local_git_info()
+
+    @app.get("/api/update/check")
+    def api_update_check() -> dict[str, Any]:
+        try:
+            return check_for_updates()
+        except UpdaterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail={"error": exc.message}) from exc
+
+    @app.post("/api/update/apply")
+    def api_update_apply() -> dict[str, Any]:
+        try:
+            return apply_update()
+        except UpdaterError as exc:
+            raise HTTPException(status_code=exc.status_code, detail={"error": exc.message}) from exc
+
+    @app.post("/api/update/restart")
+    def api_update_restart() -> dict[str, Any]:
+        schedule_process_restart(delay_seconds=0.7)
+        return {"restarting": True, "message": "Restarting Deadlock Counterbuy..."}
 
     # --- Catalog (Heroes, Items, Threats) ---
 

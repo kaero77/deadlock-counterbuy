@@ -33,6 +33,10 @@
       </nav>
 
       <div class="status-cluster">
+        <button id="updateAvailableBtn" type="button" class="status-pill pill-update hidden" title="New update available on GitHub">
+          <span class="dot"></span>
+          <span id="updateBadgeText">Update Ready</span>
+        </button>
         <span id="dataSourceBadge" class="status-pill pill-neutral" title="Current item/hero data source">
           <span class="dot"></span>
           <span>Baseline Data</span>
@@ -261,6 +265,29 @@
         </div>
 
         <div class="stats-row" id="systemStats"></div>
+
+        <!-- App Updates (GitHub) -->
+        <div class="card update-card" style="margin-bottom: 16px;">
+          <div class="card-header">
+            <div>
+              <h2>App Updates (GitHub)</h2>
+              <p class="muted" style="margin:2px 0 0 0;font-size:12px;">Safely fetches new code from GitHub using fast-forward pulls without deleting your SQLite drafts or cached matches.</p>
+            </div>
+            <span class="card-tag" id="updateStatusTag">v0.1.0</span>
+          </div>
+          <div class="update-body">
+            <div class="update-meta" id="updateMeta">
+              <span class="muted">Checking local repository details...</span>
+            </div>
+            <div class="update-actions">
+              <button type="button" class="btn btn-ghost btn-sm" id="checkUpdateBtn">Check for Updates</button>
+              <button type="button" class="btn btn-primary btn-sm hidden" id="applyUpdateBtn">Update Now</button>
+              <button type="button" class="btn btn-ok btn-sm hidden" id="restartAppBtn">Restart &amp; Reload</button>
+            </div>
+          </div>
+          <div id="updateMessage" class="update-message hidden"></div>
+          <div id="incomingCommitsList" class="saved-list" style="margin-top: 10px;"></div>
+        </div>
 
         <div class="system-grid">
           <div class="card">

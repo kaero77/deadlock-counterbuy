@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,6 +18,7 @@ from backend.deadlock_client import DeadlockAPIClient, DeadlockAPIError
 from backend.main import create_app
 from backend.seed_data import DEMO_MATCH_ID
 from backend.sync_service import load_lookup_maps, seed_baseline_data, sync_assets_from_api
+from backend.updater import UpdaterError, apply_update, check_for_updates, get_local_git_info
 
 
 class CounterbuyEngineTests(unittest.TestCase):
@@ -298,6 +300,78 @@ class FastAPIRouteTests(unittest.TestCase):
 
         missing = self.client.delete(f"/api/drafts/{draft_id}")
         self.assertEqual(missing.status_code, 404)
+
+
+class UpdaterTests(unittest.TestCase):
+    def _git(self, args: list[str], cwd: Path) -> None:
+        res = subprocess.run(["git", *args], cwd=str(cwd), capture_output=True, text=True, check=False)
+        self.assertEqual(res.returncode, 0, msg=f"git {' '.join(args)} failed: {res.stderr}")
+
+    def _make_repo_pair(self, root: Path) -> tuple[Path, Path, Path]:
+        bare = root / "remote.git"
+        author = root / "author"
+        client_repo = root / "client"
+        bare.mkdir()
+        self._git(["init", "--bare", "-b", "main"], bare)
+        self._git(["clone", str(bare), str(author)], root)
+        self._git(["config", "user.name", "Test"], author)
+        self._git(["config", "user.email", "test@example.com"], author)
+        (author / "app.txt").write_text("v1\n", encoding="utf-8")
+        self._git(["add", "app.txt"], author)
+        self._git(["commit", "-m", "initial commit"], author)
+        self._git(["push", "-u", "origin", "main"], author)
+
+        self._git(["clone", str(bare), str(client_repo)], root)
+        self._git(["config", "user.name", "Client"], client_repo)
+        self._git(["config", "user.email", "client@example.com"], client_repo)
+        return bare, author, client_repo
+
+    def test_check_and_apply_fast_forward_update(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _, author, client_repo = self._make_repo_pair(root)
+
+            # Initially up to date
+            status_before = check_for_updates(client_repo)
+            self.assertFalse(status_before["update_available"])
+            self.assertEqual(status_before["behind_count"], 0)
+
+            # Push a new commit to the bare remote
+            (author / "app.txt").write_text("v2\n", encoding="utf-8")
+            self._git(["add", "app.txt"], author)
+            self._git(["commit", "-m", "feat: upgrade to v2"], author)
+            self._git(["push", "origin", "main"], author)
+
+            status_new = check_for_updates(client_repo)
+            self.assertTrue(status_new["update_available"])
+            self.assertTrue(status_new["can_apply"])
+            self.assertEqual(status_new["behind_count"], 1)
+            self.assertEqual(status_new["incoming_commits"][0]["message"], "feat: upgrade to v2")
+
+            applied = apply_update(client_repo, install_requirements=False)
+            self.assertTrue(applied["updated"])
+            self.assertIn("app.txt", applied["changed_files"])
+            self.assertEqual((client_repo / "app.txt").read_text(encoding="utf-8"), "v2\n")
+
+    def test_refuses_update_when_working_tree_is_dirty(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            _, author, client_repo = self._make_repo_pair(root)
+
+            (author / "app.txt").write_text("v2\n", encoding="utf-8")
+            self._git(["add", "app.txt"], author)
+            self._git(["commit", "-m", "remote change"], author)
+            self._git(["push", "origin", "main"], author)
+
+            # Dirty tracked file on client side
+            (client_repo / "app.txt").write_text("local edit\n", encoding="utf-8")
+            info = get_local_git_info(client_repo)
+            self.assertTrue(info["dirty"])
+
+            with self.assertRaises(UpdaterError) as ctx:
+                apply_update(client_repo, install_requirements=False)
+            self.assertEqual(ctx.exception.status_code, 409)
+            self.assertEqual((client_repo / "app.txt").read_text(encoding="utf-8"), "local edit\n")
 
 
 if __name__ == "__main__":

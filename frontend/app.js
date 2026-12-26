@@ -77,7 +77,10 @@ function switchTab(tabId) {
     panel.classList.toggle("active", panel.id === `tab-${tabId}`);
   });
   if (tabId === "library") renderLibrary();
-  if (tabId === "system") loadSystemView();
+  if (tabId === "system") {
+    loadSystemView();
+    renderLocalGitInfo(state.health?.git);
+  }
 }
 
 /* ---------- Shared Renderers ---------- */
@@ -201,7 +204,150 @@ async function loadHealth() {
   const isLive = data.data_source === "deadlock_api_v1" || data.data_source === "deadlock_api_v2";
   pill.classList.toggle("pill-live", isLive);
   pill.innerHTML = `<span class="dot"></span><span>${isLive ? "Live API Synced" : "Verified Baseline"}</span>`;
+  if (data.git) renderLocalGitInfo(data.git);
   return data;
+}
+
+/* ---------- GitHub Auto-Updater ---------- */
+
+function renderLocalGitInfo(git) {
+  if (!git) return;
+  const tag = $("updateStatusTag");
+  const meta = $("updateMeta");
+  if (!git.is_git_repo) {
+    tag.textContent = `v${git.version || "0.1.0"}`;
+    meta.innerHTML = `<span class="muted">Not connected to a Git repo.</span>`;
+    return;
+  }
+  tag.textContent = `v${git.version || "0.1.0"} · ${git.commit || "unknown"}`;
+  const repoLink = git.repo_web_url
+    ? `<a href="${esc(git.repo_web_url)}" target="_blank" rel="noopener noreferrer">${esc(git.repo_web_url.replace("https://github.com/", ""))}</a>`
+    : `<span class="muted">No origin remote</span>`;
+  const dirtyBadge = git.dirty ? `<span class="badge badge-warn">Local edits detected</span>` : `<span class="badge badge-ok">Clean</span>`;
+  meta.innerHTML = `
+    <span>Branch: <strong>${esc(git.branch)}</strong></span>
+    <span class="divider-dot">&bull;</span>
+    <span>Repo: ${repoLink}</span>
+    ${dirtyBadge}
+  `;
+}
+
+function setUpdateMessage(text, kind = "") {
+  const box = $("updateMessage");
+  box.textContent = text;
+  box.className = "update-message";
+  if (kind) box.classList.add(kind);
+}
+
+async function checkForAppUpdates(silent = false) {
+  const btn = $("checkUpdateBtn");
+  if (!silent) {
+    btn.disabled = true;
+    btn.textContent = "Checking...";
+  }
+  try {
+    const res = await apiFetch("/api/update/check");
+    renderLocalGitInfo(res);
+    const applyBtn = $("applyUpdateBtn");
+    const headerBtn = $("updateAvailableBtn");
+    const list = $("incomingCommitsList");
+
+    if (res.update_available) {
+      headerBtn.classList.remove("hidden");
+      $("updateBadgeText").textContent = `${res.behind_count} Update${res.behind_count > 1 ? "s" : ""}`;
+      applyBtn.classList.toggle("hidden", !res.can_apply);
+      applyBtn.textContent = `Update Now (${res.behind_count})`;
+      setUpdateMessage(res.message, res.dirty ? "warn" : "ok");
+      list.innerHTML = (res.incoming_commits || [])
+        .map(
+          (c) => `
+            <div class="saved-row">
+              <div class="saved-meta">
+                <div class="saved-title">${esc(c.message)}</div>
+                <div class="saved-sub"><code>${esc(c.hash)}</code> &bull; ${esc(c.date)}</div>
+              </div>
+            </div>`
+        )
+        .join("");
+      if (!silent) showToast(`${res.behind_count} update(s) available on GitHub!`, "ok");
+    } else {
+      headerBtn.classList.add("hidden");
+      applyBtn.classList.add("hidden");
+      list.innerHTML = "";
+      if (!silent) {
+        setUpdateMessage(res.message, "ok");
+        showToast(res.message, "ok");
+      }
+    }
+  } catch (err) {
+    if (!silent) {
+      setUpdateMessage(err.message, "warn");
+      showToast(err.message);
+    }
+  } finally {
+    if (!silent) {
+      btn.disabled = false;
+      btn.textContent = "Check for Updates";
+    }
+  }
+}
+
+async function applyAppUpdate() {
+  const btn = $("applyUpdateBtn");
+  btn.disabled = true;
+  btn.textContent = "Updating...";
+  try {
+    const res = await apiFetch("/api/update/apply", { method: "POST" });
+    setUpdateMessage(res.message, "ok");
+    if (res.updated) {
+      btn.classList.add("hidden");
+      $("updateAvailableBtn").classList.add("hidden");
+      $("incomingCommitsList").innerHTML = "";
+      $("restartAppBtn").classList.remove("hidden");
+      showToast("Updated from GitHub! Click Restart & Reload.", "ok");
+    } else {
+      showToast(res.message, "ok");
+    }
+    await loadHealth();
+  } catch (err) {
+    setUpdateMessage(err.message, "warn");
+    showToast(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Update Now";
+  }
+}
+
+async function restartAndReloadApp() {
+  const btn = $("restartAppBtn");
+  btn.disabled = true;
+  btn.textContent = "Restarting...";
+  setUpdateMessage("Restarting server and waiting for it to come back online...", "ok");
+  try {
+    await apiFetch("/api/update/restart", { method: "POST" });
+  } catch {
+    // Expected if the server shuts down while closing the socket
+  }
+  const deadline = Date.now() + 25000;
+  const poll = async () => {
+    try {
+      const resp = await fetch("/api/health", { cache: "no-store" });
+      if (resp.ok) {
+        window.location.reload();
+        return;
+      }
+    } catch {
+      // Still restarting
+    }
+    if (Date.now() < deadline) {
+      setTimeout(poll, 700);
+    } else {
+      setUpdateMessage("Server took too long to restart. Run start.bat to relaunch manually.", "warn");
+      btn.disabled = false;
+      btn.textContent = "Restart & Reload";
+    }
+  };
+  setTimeout(poll, 1400);
 }
 
 async function loadCatalog() {
@@ -657,6 +803,14 @@ function bindEvents() {
       btn.textContent = "Sync Live Deadlock API";
     }
   });
+  // GitHub updater controls
+  $("updateAvailableBtn").addEventListener("click", () => {
+    switchTab("system");
+    checkForAppUpdates(false);
+  });
+  $("checkUpdateBtn").addEventListener("click", () => checkForAppUpdates(false));
+  $("applyUpdateBtn").addEventListener("click", applyAppUpdate);
+  $("restartAppBtn").addEventListener("click", restartAndReloadApp);
 }
 
 async function init() {
@@ -666,6 +820,8 @@ async function init() {
     await loadCatalog();
     await loadSavedDrafts();
     runDraftAnalysis();
+    // Silent non-blocking update check shortly after load
+    setTimeout(() => checkForAppUpdates(true), 1200);
   } catch (err) {
     showToast(`Startup error: ${err.message}`);
   }
