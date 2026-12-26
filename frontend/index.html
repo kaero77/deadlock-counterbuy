@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Deadlock Counterbuy — Tactical Companion</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
+            <path d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M12 7L16.5 12L12 17L7.5 12L12 7Z" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">DEADLOCK <span class="accent">COUNTERBUY</span></div>
+          <div class="brand-sub">Verified Counter-Item Intelligence</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Main navigation">
+        <button class="nav-tab active" data-tab="match" role="tab" aria-selected="true">Match Analyzer</button>
+        <button class="nav-tab" data-tab="draft" role="tab" aria-selected="false">Live Draft</button>
+        <button class="nav-tab" data-tab="library" role="tab" aria-selected="false">Counter Library</button>
+        <button class="nav-tab" data-tab="system" role="tab" aria-selected="false">Sync &amp; Roadmap</button>
+      </nav>
+
+      <div class="status-cluster">
+        <span id="dataSourceBadge" class="status-pill pill-neutral" title="Current item/hero data source">
+          <span class="dot"></span>
+          <span>Baseline Data</span>
+        </span>
+      </div>
+    </header>
+
+    <!-- Global Notification Banner -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+      <!-- TAB 1: MATCH ANALYZER -->
+      <section id="tab-match" class="tab-panel active">
+        <div class="hero-bar">
+          <div class="hero-copy">
+            <h1>Analyze a Match ID</h1>
+            <p>Inspect enemy heroes, active item builds (sold items filtered out), threat spikes, and verified counter-items with buy timings.</p>
+          </div>
+
+          <form id="matchForm" class="match-form" autocomplete="off">
+            <div class="input-group">
+              <label for="matchIdInput" class="sr-only">Deadlock Match ID</label>
+              <input
+                id="matchIdInput"
+                type="text"
+                inputmode="numeric"
+                placeholder="Enter Deadlock Match ID (e.g. 12345678)"
+                required
+              />
+              <button type="submit" class="btn btn-primary" id="analyzeMatchBtn">Analyze</button>
+            </div>
+            <div class="match-actions-row">
+              <button type="button" class="btn btn-ghost btn-sm" id="loadDemoBtn">Load Demo Match</button>
+              <span class="divider-dot">&bull;</span>
+              <div class="inline-control">
+                <label for="matchEnemyTeam">Enemy Team</label>
+                <select id="matchEnemyTeam">
+                  <option value="1">Sapphire Flame</option>
+                  <option value="0">Amber Hand</option>
+                </select>
+              </div>
+              <div class="inline-control">
+                <label for="matchBuildFocus">Your Build</label>
+                <select id="matchBuildFocus">
+                  <option value="balanced">Balanced</option>
+                  <option value="weapon">Weapon</option>
+                  <option value="vitality">Vitality</option>
+                  <option value="spirit">Spirit</option>
+                </select>
+              </div>
+              <div class="inline-control">
+                <label for="matchMaxCost">Budget</label>
+                <select id="matchMaxCost">
+                  <option value="">Any Cost</option>
+                  <option value="1600">&le; 1,600 Souls</option>
+                  <option value="3200">&le; 3,200 Souls</option>
+                  <option value="6400">&le; 6,400 Souls</option>
+                </select>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div id="matchError" class="alert alert-error hidden"></div>
+        <div id="matchMetaBanner" class="meta-banner hidden"></div>
+
+        <div id="matchResults" class="results-grid hidden">
+          <!-- Left Column: Threat Profile + Enemy Roster -->
+          <div class="col-side">
+            <div class="card">
+              <div class="card-header">
+                <h2>Enemy Threat Profile</h2>
+                <span class="card-tag" id="threatCountTag">0 Signals</span>
+              </div>
+              <div id="matchThreatBars" class="threat-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Enemy Team Roster</h2>
+                <span class="card-tag" id="enemyTeamTag">Sapphire Flame</span>
+              </div>
+              <div id="matchEnemyRoster" class="roster-list"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Phase Buy Order</h2>
+                <span class="card-tag">Soul Timings</span>
+              </div>
+              <div id="matchPhasePlan" class="phase-plan"></div>
+            </div>
+          </div>
+
+          <!-- Right Column: Ranked Counter Recommendations -->
+          <div class="col-main">
+            <div class="section-head">
+              <div>
+                <h2>Recommended Counter-Items</h2>
+                <p class="muted">Ranked deterministically from verified item effects and active enemy threats.</p>
+              </div>
+              <span id="matchCandidatesTag" class="card-tag">0 Evaluated</span>
+            </div>
+            <div id="matchRecommendations" class="rec-list"></div>
+          </div>
+        </div>
+
+        <div id="matchEmptyState" class="empty-state">
+          <div class="empty-icon" aria-hidden="true">&#9670;</div>
+          <h3>Ready to break down a match</h3>
+          <p>Paste any indexed Deadlock Match ID above, or click <strong>Load Demo Match</strong> to preview a full counter-buy analysis offline.</p>
+        </div>
+      </section>
+
+      <!-- TAB 2: LIVE DRAFT -->
+      <section id="tab-draft" class="tab-panel">
+        <div class="hero-bar compact">
+          <div class="hero-copy">
+            <h1>Live Draft Counter Builder</h1>
+            <p>In a live game right now? Pick up to 6 enemy heroes and toggle dangerous items you spot on the scoreboard for instant counter-buys.</p>
+          </div>
+          <div class="draft-toolbar">
+            <select id="draftBuildFocus" aria-label="Your Build Focus">
+              <option value="balanced">Balanced Build</option>
+              <option value="weapon">Weapon Focus</option>
+              <option value="vitality">Vitality Focus</option>
+              <option value="spirit">Spirit Focus</option>
+            </select>
+            <select id="draftMaxCost" aria-label="Max Soul Cost">
+              <option value="">Any Cost</option>
+              <option value="1600">&le; 1,600 Souls</option>
+              <option value="3200">&le; 3,200 Souls</option>
+              <option value="6400">&le; 6,400 Souls</option>
+            </select>
+            <button type="button" class="btn btn-ghost btn-sm" id="clearDraftBtn">Clear</button>
+            <button type="button" class="btn btn-primary btn-sm" id="saveDraftBtn">Save Draft</button>
+          </div>
+        </div>
+
+        <div class="draft-layout">
+          <div class="col-side">
+            <div class="card">
+              <div class="card-header">
+                <h2>Select Enemy Heroes</h2>
+                <span id="draftHeroCount" class="card-tag">0 / 6</span>
+              </div>
+              <input id="draftHeroSearch" class="search-input" type="search" placeholder="Search heroes..." />
+              <div id="draftHeroGrid" class="hero-picker-grid"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Observed Enemy Threat Items</h2>
+                <span id="draftItemCount" class="card-tag">0 Selected</span>
+              </div>
+              <div id="draftItemChips" class="chip-grid"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <h2>Saved Drafts</h2>
+                <span id="savedDraftsCount" class="card-tag">0</span>
+              </div>
+              <div id="savedDraftsList" class="saved-list"></div>
+            </div>
+          </div>
+
+          <div class="col-main">
+            <div class="card">
+              <div class="card-header">
+                <h2>Live Threat Radar</h2>
+                <span class="card-tag" id="draftThreatTag">Pick heroes to analyze</span>
+              </div>
+              <div id="draftThreatBars" class="threat-list"></div>
+            </div>
+
+            <div class="section-head">
+              <div>
+                <h2>Recommended Counters</h2>
+                <p class="muted">Updates automatically as you add or remove enemy heroes and items.</p>
+              </div>
+            </div>
+            <div id="draftRecommendations" class="rec-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: COUNTER LIBRARY -->
+      <section id="tab-library" class="tab-panel">
+        <div class="hero-bar compact">
+          <div class="hero-copy">
+            <h1>Verified Counter Library</h1>
+            <p>Browse synced heroes and shop upgrades stored locally in SQLite. Baseline entries update automatically when you sync with deadlock-api.com.</p>
+          </div>
+          <div class="library-filters">
+            <input id="librarySearch" class="search-input inline-search" type="search" placeholder="Search item name or effect..." />
+            <select id="librarySlotFilter" aria-label="Filter by slot category">
+              <option value="">All Categories</option>
+              <option value="weapon">Weapon</option>
+              <option value="vitality">Vitality</option>
+              <option value="spirit">Spirit</option>
+            </select>
+            <label class="checkbox-pill">
+              <input type="checkbox" id="libraryCountersOnly" checked />
+              <span>Counters Only</span>
+            </label>
+          </div>
+        </div>
+
+        <div id="libraryGrid" class="library-grid"></div>
+      </section>
+
+      <!-- TAB 4: SYNC & ROADMAP -->
+      <section id="tab-system" class="tab-panel">
+        <div class="hero-bar compact">
+          <div class="hero-copy">
+            <h1>API Sync &amp; Live Tracking Roadmap</h1>
+            <p>Manage your local SQLite cache, verify connectivity to the public Deadlock API, and review what data is accessible right now.</p>
+          </div>
+          <div class="draft-toolbar">
+            <button type="button" class="btn btn-ghost" id="checkUpstreamBtn">Check API Status</button>
+            <button type="button" class="btn btn-primary" id="syncAssetsBtn">Sync Live Deadlock API</button>
+          </div>
+        </div>
+
+        <div class="stats-row" id="systemStats"></div>
+
+        <div class="system-grid">
+          <div class="card">
+            <div class="card-header">
+              <h2>Upstream Connection</h2>
+              <span class="card-tag" id="upstreamStatusTag">Not Checked</span>
+            </div>
+            <p id="upstreamMessage" class="muted">Click <strong>Check API Status</strong> to test live reachability to <code>assets.deadlock-api.com</code>.</p>
+            <div class="endpoint-list">
+              <div class="endpoint-row">
+                <span class="endpoint-label">Assets API</span>
+                <code>https://assets.deadlock-api.com/v2/</code>
+              </div>
+              <div class="endpoint-row">
+                <span class="endpoint-label">Core REST API</span>
+                <code>https://api.deadlock-api.com/v1/</code>
+              </div>
+              <div class="endpoint-row">
+                <span class="endpoint-label">OpenAPI Spec</span>
+                <code>https://deadlock-api.com/openapi.json</code>
+              </div>
+              <div class="endpoint-row">
+                <span class="endpoint-label">Native Valve GSI</span>
+                <span class="badge badge-warn">Not Available in Deadlock</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>Live Tracking &amp; Overlay Roadmap</h2>
+              <span class="card-tag">Honest Status</span>
+            </div>
+            <div id="roadmapList" class="roadmap-list"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Recent Cached Matches</h2>
+            <span class="card-tag" id="cachedMatchesTag">0</span>
+          </div>
+          <div id="cachedMatchesList" class="saved-list"></div>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="footer">
+      <span>Deadlock Counterbuy &bull; Open-Source Companion</span>
+      <span>Data sources: verified baseline &amp; <code>deadlock-api.com</code> &bull; AI explains verified rules, never invents mechanics.</span>
+    </footer>
+  </div>
+
+  <!-- Save Draft Modal -->
+  <div id="saveDraftModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="saveDraftTitle">
+    <div class="modal-card">
+      <div class="card-header">
+        <h2 id="saveDraftTitle">Save Enemy Draft</h2>
+        <button type="button" class="btn-icon" id="closeSaveModal" aria-label="Close modal">&times;</button>
+      </div>
+      <form id="saveDraftForm">
+        <div class="form-field">
+          <label for="draftNameInput">Draft Name</label>
+          <input id="draftNameInput" type="text" placeholder="e.g. Heavy Sustain + Flyers" maxlength="80" required />
+        </div>
+        <div class="form-field">
+          <label for="draftNotesInput">Notes (optional)</label>
+          <textarea id="draftNotesInput" rows="3" maxlength="500" placeholder="Key power spikes or reminders..."></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-ghost" id="cancelSaveModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save to SQLite</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

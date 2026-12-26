@@ -1,0 +1,674 @@
+/* Deadlock Counterbuy — Frontend Application (Zero Node.js / Zero Build Step) */
+
+const state = {
+  health: null,
+  heroes: [],
+  items: [],
+  threatLabels: {},
+  currentMatchId: null,
+  draftHeroes: new Set(),
+  draftItems: new Set(),
+  toastTimer: null,
+};
+
+const $ = (id) => document.getElementById(id);
+
+function esc(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
+function formatSouls(val) {
+  if (typeof val !== "number" || Number.isNaN(val)) return "—";
+  return `${val.toLocaleString()} Souls`;
+}
+
+function formatDuration(sec) {
+  if (typeof sec !== "number" || sec <= 0) return "Unknown";
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function showToast(message, kind = "info") {
+  const el = $("toast");
+  el.textContent = message;
+  el.classList.remove("hidden", "toast-ok");
+  if (kind === "ok") el.classList.add("toast-ok");
+  clearTimeout(state.toastTimer);
+  state.toastTimer = setTimeout(() => el.classList.add("hidden"), 4200);
+}
+
+async function apiFetch(url, options = {}) {
+  const resp = await fetch(url, {
+    headers: { "Content-Type": "application/json", ...(options.headers || {}) },
+    ...options,
+  });
+  let data = null;
+  try {
+    data = await resp.json();
+  } catch {
+    data = null;
+  }
+  if (!resp.ok) {
+    const detail = data?.detail;
+    const msg =
+      (typeof detail === "string" ? detail : detail?.error) ||
+      `Request failed (HTTP ${resp.status}).`;
+    const tip = typeof detail === "object" && detail?.tip ? ` ${detail.tip}` : "";
+    throw new Error(msg + tip);
+  }
+  return data;
+}
+
+/* ---------- Tabs ---------- */
+
+function switchTab(tabId) {
+  document.querySelectorAll(".nav-tab").forEach((btn) => {
+    const active = btn.dataset.tab === tabId;
+    btn.classList.toggle("active", active);
+    btn.setAttribute("aria-selected", String(active));
+  });
+  document.querySelectorAll(".tab-panel").forEach((panel) => {
+    panel.classList.toggle("active", panel.id === `tab-${tabId}`);
+  });
+  if (tabId === "library") renderLibrary();
+  if (tabId === "system") loadSystemView();
+}
+
+/* ---------- Shared Renderers ---------- */
+
+function renderThreatBars(container, threats) {
+  if (!threats || !threats.length) {
+    container.innerHTML = `<p class="muted" style="margin:0;">No active threats detected yet.</p>`;
+    return;
+  }
+  container.innerHTML = threats
+    .map((t) => {
+      const sevClass = `sev-${esc(t.severity)}`;
+      const srcPreview = (t.sources || []).slice(0, 3).join(", ");
+      return `
+        <div class="threat-item">
+          <div class="threat-row-top">
+            <span class="threat-name">${esc(t.label)}</span>
+            <span class="threat-score ${sevClass}">${esc(t.severity)} &bull; ${Number(t.score).toFixed(1)}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill ${sevClass}" style="width: ${Math.max(8, t.percent || 0)}%"></div>
+          </div>
+          ${srcPreview ? `<div class="threat-sources">${esc(srcPreview)}</div>` : ""}
+        </div>`;
+    })
+    .join("");
+}
+
+function slotBadgeClass(slot) {
+  if (slot === "weapon") return "badge-weapon";
+  if (slot === "spirit") return "badge-spirit";
+  return "badge-vitality";
+}
+
+function priorityLabel(priority) {
+  if (priority === "must_buy") return "Must Buy";
+  if (priority === "high") return "High Priority";
+  return "Situational";
+}
+
+function renderRecommendations(container, recs) {
+  if (!recs || !recs.length) {
+    container.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">&#9670;</div>
+        <h3>No counter recommendations yet</h3>
+        <p>Select enemy heroes or loosen the Soul budget filter to see verified counter-items.</p>
+      </div>`;
+    return;
+  }
+
+  container.innerHTML = recs
+    .map((rec, idx) => {
+      const slot = rec.slot_type || "vitality";
+      const tierText = rec.tier ? `Tier ${rec.tier}` : "Shop Upgrade";
+      const costText = formatSouls(rec.cost);
+      const ex = rec.explanation || {};
+      return `
+        <article class="rec-card priority-${esc(rec.priority)}">
+          <div class="rec-top">
+            <div class="rec-title-group">
+              <div class="rec-rank">${idx + 1}</div>
+              <div>
+                <div class="rec-name">${esc(rec.name)}</div>
+                <div class="rec-badges">
+                  <span class="badge ${slotBadgeClass(slot)}">${esc(slot.toUpperCase())}</span>
+                  <span class="badge">${esc(tierText)} &bull; ${esc(costText)}</span>
+                  ${rec.is_active ? `<span class="badge badge-active">ACTIVE</span>` : ""}
+                  <span class="badge">${esc(priorityLabel(rec.priority))}</span>
+                </div>
+              </div>
+            </div>
+            <div class="rec-score-box">
+              <div class="rec-score-val">${Number(rec.score).toFixed(1)}</div>
+              <div class="rec-score-label">Counter Score</div>
+            </div>
+          </div>
+
+          <div class="rec-explain">
+            <div class="explain-row">
+              <span class="explain-key">Why Buy</span>
+              <span class="explain-val">${esc(ex.why || rec.description)}</span>
+            </div>
+            <div class="explain-row">
+              <span class="explain-key">When To Buy</span>
+              <span class="explain-val">${esc(ex.when || "")}</span>
+            </div>
+            <div class="explain-row">
+              <span class="explain-key">Counters</span>
+              <span class="explain-val">${esc(ex.who_it_counters || "Enemy team")}</span>
+            </div>
+          </div>
+        </article>`;
+    })
+    .join("");
+}
+
+function renderPhasePlan(container, plan) {
+  const rows = [
+    ["Early / Lane (800–1,600)", plan?.early || []],
+    ["Mid Game (1,600–3,200)", plan?.mid || []],
+    ["Late Game (3,200–6,400)", plan?.late || []],
+  ];
+  container.innerHTML = rows
+    .map(
+      ([label, items]) => `
+        <div class="phase-row">
+          <div class="phase-label">${esc(label)}</div>
+          <div class="phase-items">${items.length ? items.map(esc).join(" &rarr; ") : "No items in this bracket"}</div>
+        </div>`
+    )
+    .join("");
+}
+
+/* ---------- Bootstrap ---------- */
+
+async function loadHealth() {
+  const data = await apiFetch("/api/health");
+  state.health = data;
+  const pill = $("dataSourceBadge");
+  const isLive = data.data_source === "deadlock_api_v2";
+  pill.classList.toggle("pill-live", isLive);
+  pill.innerHTML = `<span class="dot"></span><span>${isLive ? "Live API v2 Synced" : "Verified Baseline"}</span>`;
+  return data;
+}
+
+async function loadCatalog() {
+  const [heroData, itemData, threatData] = await Promise.all([
+    apiFetch("/api/heroes"),
+    apiFetch("/api/items"),
+    apiFetch("/api/threats"),
+  ]);
+  state.heroes = heroData.heroes || [];
+  state.items = itemData.items || [];
+  state.threatLabels = threatData.threats || {};
+  renderDraftPickers();
+  renderLibrary();
+}
+
+/* ---------- Match Analyzer ---------- */
+
+async function analyzeMatch(matchId) {
+  const errorBox = $("matchError");
+  errorBox.classList.add("hidden");
+
+  const enemyTeam = $("matchEnemyTeam").value;
+  const buildFocus = $("matchBuildFocus").value;
+  const maxCost = $("matchMaxCost").value;
+  const params = new URLSearchParams({ enemy_team: enemyTeam, build_focus: buildFocus });
+  if (maxCost) params.set("max_cost", maxCost);
+
+  const btn = $("analyzeMatchBtn");
+  btn.disabled = true;
+  btn.textContent = "Analyzing...";
+
+  try {
+    const data = await apiFetch(`/api/matches/${encodeURIComponent(matchId)}?${params}`);
+    state.currentMatchId = matchId;
+    $("matchIdInput").value = matchId;
+
+    $("matchEmptyState").classList.add("hidden");
+    $("matchResults").classList.remove("hidden");
+
+    const meta = data.match;
+    const banner = $("matchMetaBanner");
+    banner.classList.remove("hidden");
+    const sourceLabel =
+      data.source === "demo_sample"
+        ? "Offline Demo Match"
+        : data.cached
+          ? "Cached Deadlock API Match"
+          : "Live Deadlock API Match";
+    banner.innerHTML = `
+      <div><strong>Match #${esc(meta.match_id)}</strong> &bull; Duration: <strong>${esc(formatDuration(meta.duration_s))}</strong> &bull; Analyzing <strong>${esc(data.enemy_team_name)}</strong></div>
+      <div class="badge ${data.source === "demo_sample" ? "badge-warn" : "badge-ok"}">${esc(sourceLabel)}</div>
+    `;
+
+    const analysis = data.analysis;
+    $("threatCountTag").textContent = `${analysis.threats.length} Active`;
+    $("enemyTeamTag").textContent = data.enemy_team_name;
+    $("matchCandidatesTag").textContent = `${analysis.total_candidates_evaluated} Counters Scored`;
+
+    renderThreatBars($("matchThreatBars"), analysis.threats);
+    renderPhasePlan($("matchPhasePlan"), analysis.phase_plan);
+    renderRecommendations($("matchRecommendations"), analysis.recommendations);
+
+    const enemyPlayers = meta.teams?.[String(data.enemy_team)]?.players || [];
+    $("matchEnemyRoster").innerHTML = enemyPlayers
+      .map((p) => {
+        const itemsHtml = (p.active_items || [])
+          .map((it) => `<span class="item-mini ${esc(it.slot_type)}">${esc(it.name)}</span>`)
+          .join("");
+        return `
+          <div class="roster-card">
+            <div class="roster-top">
+              <div>
+                <div class="roster-hero">${esc(p.hero_name)}</div>
+                <div class="roster-player">${esc(p.player_name)}</div>
+              </div>
+              <div class="roster-stats">
+                <span>${p.kills}/${p.deaths}/${p.assists}</span>
+                <span>${Number(p.net_worth || 0).toLocaleString()}</span>
+              </div>
+            </div>
+            ${itemsHtml ? `<div class="roster-items">${itemsHtml}</div>` : `<div class="sold-note">No active threat items recorded</div>`}
+            ${p.sold_items_count > 0 ? `<div class="sold-note">${p.sold_items_count} sold/upgraded item(s) excluded from analysis</div>` : ""}
+          </div>`;
+      })
+      .join("");
+  } catch (err) {
+    errorBox.textContent = err.message;
+    errorBox.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Analyze";
+  }
+}
+
+/* ---------- Live Draft ---------- */
+
+function renderDraftPickers() {
+  const search = ($("draftHeroSearch").value || "").toLowerCase().trim();
+  const filteredHeroes = state.heroes.filter((h) => h.name.toLowerCase().includes(search));
+
+  $("draftHeroGrid").innerHTML = filteredHeroes
+    .map((h) => {
+      const selected = state.draftHeroes.has(h.class_name);
+      const topTags = Object.keys(h.threat_tags || {})
+        .slice(0, 2)
+        .map((k) => state.threatLabels[k]?.short || k)
+        .join(" · ");
+      return `
+        <button type="button" class="hero-tile ${selected ? "selected" : ""}" data-hero="${esc(h.class_name)}">
+          <div class="hero-tile-name">${esc(h.name)}</div>
+          <div class="hero-tile-tags">${esc(topTags || "General")}</div>
+        </button>`;
+    })
+    .join("");
+
+  $("draftHeroGrid").querySelectorAll("[data-hero]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.hero;
+      if (state.draftHeroes.has(key)) {
+        state.draftHeroes.delete(key);
+      } else {
+        if (state.draftHeroes.size >= 6) {
+          showToast("Deadlock teams have 6 enemy heroes max.");
+          return;
+        }
+        state.draftHeroes.add(key);
+      }
+      renderDraftPickers();
+      runDraftAnalysis();
+    });
+  });
+
+  const threatItems = state.items.filter((it) => Object.keys(it.threat_tags || {}).length > 0);
+  $("draftItemChips").innerHTML = threatItems
+    .map((it) => {
+      const selected = state.draftItems.has(it.class_name);
+      return `<button type="button" class="chip-btn ${selected ? "selected" : ""}" data-item="${esc(it.class_name)}">${esc(it.name)}</button>`;
+    })
+    .join("");
+
+  $("draftItemChips").querySelectorAll("[data-item]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const key = btn.dataset.item;
+      if (state.draftItems.has(key)) state.draftItems.delete(key);
+      else state.draftItems.add(key);
+      renderDraftPickers();
+      runDraftAnalysis();
+    });
+  });
+
+  $("draftHeroCount").textContent = `${state.draftHeroes.size} / 6`;
+  $("draftItemCount").textContent = `${state.draftItems.size} Selected`;
+}
+
+async function runDraftAnalysis() {
+  if (state.draftHeroes.size === 0 && state.draftItems.size === 0) {
+    $("draftThreatTag").textContent = "Pick heroes to analyze";
+    $("draftThreatBars").innerHTML = `<p class="muted" style="margin:0;">Select up to 6 enemy heroes or items on the left.</p>`;
+    renderRecommendations($("draftRecommendations"), []);
+    return;
+  }
+
+  const maxCost = $("draftMaxCost").value;
+  const payload = {
+    enemy_heroes: [...state.draftHeroes],
+    enemy_items: [...state.draftItems],
+    build_focus: $("draftBuildFocus").value,
+    max_cost: maxCost ? Number(maxCost) : null,
+    limit: 8,
+  };
+
+  try {
+    const data = await apiFetch("/api/draft/analyze", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    const analysis = data.analysis;
+    $("draftThreatTag").textContent = `${analysis.threats.length} Active Threats`;
+    renderThreatBars($("draftThreatBars"), analysis.threats);
+    renderRecommendations($("draftRecommendations"), analysis.recommendations);
+  } catch (err) {
+    showToast(err.message);
+  }
+}
+
+async function loadSavedDrafts() {
+  const data = await apiFetch("/api/drafts");
+  const drafts = data.drafts || [];
+  $("savedDraftsCount").textContent = String(drafts.length);
+  if (!drafts.length) {
+    $("savedDraftsList").innerHTML = `<p class="muted" style="margin:0;font-size:12px;">No saved drafts yet.</p>`;
+    return;
+  }
+  $("savedDraftsList").innerHTML = drafts
+    .map(
+      (d) => `
+        <div class="saved-row">
+          <div class="saved-meta">
+            <div class="saved-title">${esc(d.name)}</div>
+            <div class="saved-sub">${d.enemy_heroes.length} heroes &bull; ${d.enemy_items.length} items &bull; ${esc(d.build_focus)}</div>
+          </div>
+          <div class="saved-actions">
+            <button class="btn btn-ghost btn-sm" data-load-draft="${d.id}">Load</button>
+            <button class="btn btn-danger-ghost" data-del-draft="${d.id}">Delete</button>
+          </div>
+        </div>`
+    )
+    .join("");
+
+  $("savedDraftsList").querySelectorAll("[data-load-draft]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = drafts.find((d) => String(d.id) === btn.dataset.loadDraft);
+      if (!target) return;
+      state.draftHeroes = new Set(target.enemy_heroes);
+      state.draftItems = new Set(target.enemy_items);
+      $("draftBuildFocus").value = target.build_focus || "balanced";
+      renderDraftPickers();
+      runDraftAnalysis();
+      showToast(`Loaded draft "${target.name}".`, "ok");
+    });
+  });
+
+  $("savedDraftsList").querySelectorAll("[data-del-draft]").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      try {
+        await apiFetch(`/api/drafts/${btn.dataset.delDraft}`, { method: "DELETE" });
+        await loadSavedDrafts();
+        showToast("Draft deleted.", "ok");
+      } catch (err) {
+        showToast(err.message);
+      }
+    });
+  });
+}
+
+/* ---------- Counter Library ---------- */
+
+function renderLibrary() {
+  const search = ($("librarySearch").value || "").toLowerCase().trim();
+  const slot = $("librarySlotFilter").value;
+  const countersOnly = $("libraryCountersOnly").checked;
+
+  const filtered = state.items.filter((it) => {
+    if (countersOnly && Object.keys(it.counter_tags || {}).length === 0) return false;
+    if (slot && it.slot_type !== slot) return false;
+    if (search) {
+      const hay = `${it.name} ${it.description} ${it.buy_timing}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  if (!filtered.length) {
+    $("libraryGrid").innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><h3>No items match your filters</h3><p>Try clearing the search box or unchecking "Counters Only".</p></div>`;
+    return;
+  }
+
+  $("libraryGrid").innerHTML = filtered
+    .map((it) => {
+      const tags = Object.keys(it.counter_tags || {})
+        .map((k) => `<span class="badge">${esc(state.threatLabels[k]?.short || k)}</span>`)
+        .join("");
+      return `
+        <article class="lib-card">
+          <div>
+            <h3>${esc(it.name)}</h3>
+            <div class="rec-badges">
+              <span class="badge ${slotBadgeClass(it.slot_type)}">${esc(it.slot_type.toUpperCase())}</span>
+              <span class="badge">${it.tier ? `T${it.tier}` : "—"} &bull; ${esc(formatSouls(it.cost))}</span>
+              ${it.is_active ? `<span class="badge badge-active">ACTIVE</span>` : ""}
+            </div>
+          </div>
+          <p class="lib-desc">${esc(it.description)}</p>
+          ${tags ? `<div class="rec-badges">${tags}</div>` : ""}
+          <div class="lib-timing">${esc(it.buy_timing || `Source: ${it.source}`)}</div>
+        </article>`;
+    })
+    .join("");
+}
+
+/* ---------- System & Sync ---------- */
+
+async function loadSystemView() {
+  const [health, matchesData] = await Promise.all([loadHealth(), apiFetch("/api/matches")]);
+  const c = health.counts || {};
+  $("systemStats").innerHTML = [
+    ["Heroes Loaded", c.heroes],
+    ["Shop Upgrades", c.shop_items],
+    ["Counter Rules", c.counter_items],
+    ["Cached Matches", c.cached_matches],
+    ["Data Source", health.data_source === "deadlock_api_v2" ? "Live v2" : "Baseline"],
+  ]
+    .map(
+      ([label, val]) => `
+        <div class="stat-card">
+          <div class="stat-label">${esc(label)}</div>
+          <div class="stat-val">${esc(val ?? 0)}</div>
+        </div>`
+    )
+    .join("");
+
+  $("roadmapList").innerHTML = (health.live_tracking_roadmap || [])
+    .map((item) => {
+      const badgeClass = item.status === "ready" ? "badge-ok" : "badge-warn";
+      return `
+        <div class="roadmap-item">
+          <div class="roadmap-top">
+            <span class="roadmap-name">${esc(item.name)}</span>
+            <span class="badge ${badgeClass}">${esc(item.phase)}</span>
+          </div>
+          <div class="muted" style="font-size:12px;">${esc(item.notes)}</div>
+        </div>`;
+    })
+    .join("");
+
+  const matches = matchesData.matches || [];
+  $("cachedMatchesTag").textContent = String(matches.length);
+  $("cachedMatchesList").innerHTML = matches.length
+    ? matches
+        .map(
+          (m) => `
+            <div class="saved-row">
+              <div class="saved-meta">
+                <div class="saved-title">Match #${esc(m.match_id)}</div>
+                <div class="saved-sub">${esc(formatDuration(m.duration_s))} &bull; ${esc(m.source)}</div>
+              </div>
+              <button class="btn btn-ghost btn-sm" data-open-match="${esc(m.match_id)}">Open</button>
+            </div>`
+        )
+        .join("")
+    : `<p class="muted" style="margin:0;">No matches cached yet.</p>`;
+
+  $("cachedMatchesList").querySelectorAll("[data-open-match]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchTab("match");
+      analyzeMatch(Number(btn.dataset.openMatch));
+    });
+  });
+}
+
+/* ---------- Events ---------- */
+
+function bindEvents() {
+  document.querySelectorAll(".nav-tab").forEach((btn) => {
+    btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+  });
+
+  $("matchForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const raw = $("matchIdInput").value.trim();
+    if (!/^\d+$/.test(raw)) {
+      const err = $("matchError");
+      err.textContent = "Please enter a valid numeric Deadlock Match ID.";
+      err.classList.remove("hidden");
+      return;
+    }
+    analyzeMatch(Number(raw));
+  });
+
+  $("loadDemoBtn").addEventListener("click", () => {
+    if (state.health?.demo_match_id) analyzeMatch(state.health.demo_match_id);
+  });
+
+  ["matchEnemyTeam", "matchBuildFocus", "matchMaxCost"].forEach((id) => {
+    $(id).addEventListener("change", () => {
+      if (state.currentMatchId) analyzeMatch(state.currentMatchId);
+    });
+  });
+
+  $("draftHeroSearch").addEventListener("input", renderDraftPickers);
+  ["draftBuildFocus", "draftMaxCost"].forEach((id) => {
+    $(id).addEventListener("change", runDraftAnalysis);
+  });
+
+  $("clearDraftBtn").addEventListener("click", () => {
+    state.draftHeroes.clear();
+    state.draftItems.clear();
+    renderDraftPickers();
+    runDraftAnalysis();
+  });
+
+  // Save draft modal
+  const openModal = () => {
+    if (state.draftHeroes.size === 0 && state.draftItems.size === 0) {
+      showToast("Pick at least one hero or item before saving.");
+      return;
+    }
+    $("saveDraftModal").classList.remove("hidden");
+    $("draftNameInput").focus();
+  };
+  const closeModal = () => $("saveDraftModal").classList.add("hidden");
+
+  $("saveDraftBtn").addEventListener("click", openModal);
+  $("closeSaveModal").addEventListener("click", closeModal);
+  $("cancelSaveModal").addEventListener("click", closeModal);
+  $("saveDraftForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = $("draftNameInput").value.trim();
+    if (!name) return;
+    try {
+      await apiFetch("/api/drafts", {
+        method: "POST",
+        body: JSON.stringify({
+          name,
+          enemy_heroes: [...state.draftHeroes],
+          enemy_items: [...state.draftItems],
+          build_focus: $("draftBuildFocus").value,
+          notes: $("draftNotesInput").value.trim(),
+        }),
+      });
+      $("draftNameInput").value = "";
+      $("draftNotesInput").value = "";
+      closeModal();
+      await loadSavedDrafts();
+      showToast(`Saved draft "${name}".`, "ok");
+    } catch (err) {
+      showToast(err.message);
+    }
+  });
+
+  // Library filters
+  ["librarySearch", "librarySlotFilter", "libraryCountersOnly"].forEach((id) => {
+    $(id).addEventListener(id === "librarySearch" ? "input" : "change", renderLibrary);
+  });
+
+  // System actions
+  $("checkUpstreamBtn").addEventListener("click", async () => {
+    $("upstreamStatusTag").textContent = "Checking...";
+    try {
+      const res = await apiFetch("/api/upstream-health");
+      $("upstreamStatusTag").textContent = res.reachable ? `Online (${res.latency_ms}ms)` : "Offline";
+      $("upstreamMessage").textContent = res.message;
+      showToast(res.message, res.reachable ? "ok" : "info");
+    } catch (err) {
+      $("upstreamStatusTag").textContent = "Error";
+      $("upstreamMessage").textContent = err.message;
+    }
+  });
+
+  $("syncAssetsBtn").addEventListener("click", async () => {
+    const btn = $("syncAssetsBtn");
+    btn.disabled = true;
+    btn.textContent = "Syncing...";
+    try {
+      const res = await apiFetch("/api/sync", { method: "POST" });
+      showToast(`Synced ${res.heroes_synced} heroes & ${res.items_synced} items from deadlock-api.com!`, "ok");
+      await loadCatalog();
+      await loadSystemView();
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Sync Live Deadlock API";
+    }
+  });
+}
+
+async function init() {
+  bindEvents();
+  try {
+    await loadHealth();
+    await loadCatalog();
+    await loadSavedDrafts();
+    runDraftAnalysis();
+  } catch (err) {
+    showToast(`Startup error: ${err.message}`);
+  }
+}
+
+document.addEventListener("DOMContentLoaded", init);
