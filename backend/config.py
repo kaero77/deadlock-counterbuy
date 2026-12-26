@@ -18,7 +18,8 @@ FRONTEND_DIR = ROOT_DIR / "frontend"
 DB_PATH = Path(os.getenv("DEADLOCK_DB_PATH", str(DATA_DIR / "deadlock_counterbuy.db")))
 
 # Verified community Deadlock API base URLs (no paid key required for basic access)
-ASSETS_API_BASE = os.getenv("DEADLOCK_ASSETS_API_BASE", "https://assets.deadlock-api.com/v2")
+# Note: assets.deadlock-api.com was retired; live assets are served from /v1/assets
+ASSETS_API_BASE = os.getenv("DEADLOCK_ASSETS_API_BASE", "https://api.deadlock-api.com/v1/assets")
 CORE_API_BASE = os.getenv("DEADLOCK_CORE_API_BASE", "https://api.deadlock-api.com/v1")
 
 # Optional API key for higher rate limits on deadlock-api.com (free/optional)

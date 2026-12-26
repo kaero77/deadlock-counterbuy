@@ -117,23 +117,24 @@ class DeadlockClientAndSyncTests(unittest.TestCase):
                     200,
                     json=[
                         {
-                            "id": 5001,
-                            "class_name": "upgrade_knockdown",
+                            "id": 1254091416,
+                            "class_name": "upgrade_target_stun",
                             "name": "Knockdown",
                             "type": "upgrade",
-                            "item_slot_type": "tech",
-                            "item_tier": 3,
+                            "item_slot_type": "spirit",
+                            "item_tier": "3",
                             "cost": 3200,
-                            "activation": "instant_cast",
-                            "description": {"desc": "Drops an anvil that stuns targets and grounds flyers."},
-                            "shop_image_webp": "https://assets.deadlock-api.com/images/knockdown.webp",
+                            "activation": "press",
+                            "shopable": True,
+                            "description": {"desc": "Drops an anvil <svg width=\"16\"><path d=\"M0 0\"/></svg> that stuns targets and grounds flyers."},
+                            "shop_image_webp": "https://assets-bucket.deadlock-api.com/knockdown.webp",
                         },
                         {
                             "id": 9001,
                             "class_name": "ability_haze_smoke",
                             "name": "Smoke Bomb",
                             "type": "ability",
-                            "hero": 13,
+                            "heroes": [13],
                             "description": {"desc": "Fade from sight."},
                         },
                     ],
@@ -146,12 +147,13 @@ class DeadlockClientAndSyncTests(unittest.TestCase):
         self.assertEqual(summary["items_synced"], 2)
 
         with get_db(self.db_path) as conn:
-            kd = row_to_item(conn.execute("SELECT * FROM items WHERE class_name = 'upgrade_knockdown'").fetchone())
+            kd = row_to_item(conn.execute("SELECT * FROM items WHERE class_name = 'upgrade_target_stun'").fetchone())
             haze = row_to_hero(conn.execute("SELECT * FROM heroes WHERE class_name = 'hero_haze'").fetchone())
 
-        self.assertEqual(kd["external_id"], 5001)
-        self.assertEqual(kd["source"], "deadlock_api_v2")
+        self.assertEqual(kd["external_id"], 1254091416)
+        self.assertEqual(kd["source"], "deadlock_api_v1")
         self.assertTrue(kd["is_active"])
+        self.assertNotIn("<svg", kd["description"])
         self.assertIn("airborne", kd["counter_tags"])
         self.assertEqual(haze["external_id"], 13)
         self.assertEqual(len(haze["abilities"]), 1)

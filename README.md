@@ -40,8 +40,8 @@ No paid services or API keys are required for basic use.
 
 | Purpose | Endpoint |
 | :--- | :--- |
-| Heroes asset data | `GET https://assets.deadlock-api.com/v2/heroes` |
-| Items, abilities & upgrades | `GET https://assets.deadlock-api.com/v2/items` |
+| Heroes asset data | `GET https://api.deadlock-api.com/v1/assets/heroes` |
+| Items, abilities & upgrades | `GET https://api.deadlock-api.com/v1/assets/items` |
 | Match metadata | `GET https://api.deadlock-api.com/v1/matches/{match_id}/metadata` |
 | Active matches list | `GET https://api.deadlock-api.com/v1/matches/active` |
 | Hero stats analytics | `GET https://api.deadlock-api.com/v1/analytics/hero-stats` |

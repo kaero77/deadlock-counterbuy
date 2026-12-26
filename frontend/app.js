@@ -198,9 +198,9 @@ async function loadHealth() {
   const data = await apiFetch("/api/health");
   state.health = data;
   const pill = $("dataSourceBadge");
-  const isLive = data.data_source === "deadlock_api_v2";
+  const isLive = data.data_source === "deadlock_api_v1" || data.data_source === "deadlock_api_v2";
   pill.classList.toggle("pill-live", isLive);
-  pill.innerHTML = `<span class="dot"></span><span>${isLive ? "Live API v2 Synced" : "Verified Baseline"}</span>`;
+  pill.innerHTML = `<span class="dot"></span><span>${isLive ? "Live API Synced" : "Verified Baseline"}</span>`;
   return data;
 }
 
@@ -492,7 +492,7 @@ async function loadSystemView() {
     ["Shop Upgrades", c.shop_items],
     ["Counter Rules", c.counter_items],
     ["Cached Matches", c.cached_matches],
-    ["Data Source", health.data_source === "deadlock_api_v2" ? "Live v2" : "Baseline"],
+    ["Data Source", (health.data_source === "deadlock_api_v1" || health.data_source === "deadlock_api_v2") ? "Live API" : "Baseline"],
   ]
     .map(
       ([label, val]) => `

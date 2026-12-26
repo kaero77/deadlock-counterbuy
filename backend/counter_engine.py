@@ -90,7 +90,13 @@ def parse_match_metadata(
         active_items: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
         for entry in active_raw:
-            item_ext_id = entry.get("upgrade_id") if entry.get("upgrade_id") is not None else entry.get("item_id")
+            raw_item_id = entry.get("item_id")
+            raw_upgrade_id = entry.get("upgrade_id")
+            # In real deadlock-api match metadata, `item_id` is the purchased item/ability
+            # while `upgrade_id` is 0 for normal items (or the specific ability-upgrade ID).
+            item_ext_id = raw_item_id if isinstance(raw_item_id, int) and raw_item_id > 0 else (
+                raw_upgrade_id if isinstance(raw_upgrade_id, int) and raw_upgrade_id > 0 else None
+            )
             item_class = entry.get("class_name") or ""
             item = None
             if isinstance(item_ext_id, int):
@@ -99,6 +105,9 @@ def parse_match_metadata(
                 item = items_by_class.get(item_class)
 
             if item:
+                # Exclude hero abilities from the shop-item build list
+                if item.get("item_type") != "upgrade":
+                    continue
                 dedupe_key = item["class_name"]
                 if dedupe_key in seen_ids:
                     continue
@@ -115,8 +124,8 @@ def parse_match_metadata(
                         "threat_tags": item.get("threat_tags") or {},
                     }
                 )
-            elif item_ext_id is not None:
-                # Only keep upgrades/unknown shop items if they have an ID; mark transparently
+            elif item_ext_id is not None and not items_by_external_id:
+                # Only show raw numeric fallback when local catalog has never synced live IDs
                 active_items.append(
                     {
                         "class_name": f"unknown_{item_ext_id}",
@@ -130,11 +139,15 @@ def parse_match_metadata(
                     }
                 )
 
-        # Fallback: some simplified inputs may list sold item count accurately
+        # Fallback: extract latest damage/healing from `stats` timeline when present
+        last_stat = p["stats"][-1] if isinstance(p.get("stats"), list) and p["stats"] else {}
+        hero_damage = p.get("player_damage", p.get("hero_damage", last_stat.get("player_damage", 0)))
+        hero_healing = p.get("hero_healing", last_stat.get("player_healing", last_stat.get("hero_healing", 0)))
+
         team = _normalize_team(p.get("team", idx >= 6))
         net_worth = p.get("net_worth")
         if net_worth is None:
-            net_worth = p.get("souls")
+            net_worth = p.get("souls", last_stat.get("net_worth"))
 
         players.append(
             {
@@ -152,8 +165,8 @@ def parse_match_metadata(
                 "deaths": int(p.get("deaths", 0) or 0),
                 "assists": int(p.get("assists", 0) or 0),
                 "net_worth": int(net_worth or 0),
-                "hero_damage": int(p.get("player_damage", p.get("hero_damage", 0)) or 0),
-                "hero_healing": int(p.get("hero_healing", 0) or 0),
+                "hero_damage": int(hero_damage or 0),
+                "hero_healing": int(hero_healing or 0),
                 "active_items": active_items,
                 "sold_items_count": len(inactive_raw),
             }

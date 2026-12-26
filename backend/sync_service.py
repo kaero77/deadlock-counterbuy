@@ -18,15 +18,25 @@ def _norm_key(value: str) -> str:
     return re.sub(r"[^a-z0-9]", "", (value or "").lower())
 
 
+def _clean_html(text: str) -> str:
+    # Remove inline SVG icons embedded in Valve tooltip descriptions first
+    cleaned = re.sub(r"<svg\b[^>]*>.*?</svg>", " ", text, flags=re.IGNORECASE | re.DOTALL)
+    cleaned = re.sub(r"<br\s*/?>", " ", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"<[^>]+>", "", cleaned)
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
 def _extract_description(raw_desc: Any) -> str:
     if isinstance(raw_desc, str):
-        return re.sub(r"<[^>]+>", "", raw_desc).strip()
+        return _clean_html(raw_desc)
     if isinstance(raw_desc, dict):
         parts: list[str] = []
         for k in ("desc", "passive", "active"):
             val = raw_desc.get(k)
             if isinstance(val, str) and val.strip():
-                parts.append(re.sub(r"<[^>]+>", "", val).strip())
+                text = _clean_html(val)
+                if text:
+                    parts.append(text)
         return " ".join(parts).strip()
     return ""
 
@@ -210,18 +220,25 @@ async def sync_assets_from_api(
     baseline_items_by_class = {i["class_name"]: i for i in BASELINE_ITEMS}
 
     # Index hero abilities from items payload (type == "ability")
+    # Real API v1 uses `heroes: [id, ...]`; also handle legacy `hero: int` cleanly.
     abilities_by_hero_id: dict[int, list[dict[str, Any]]] = {}
     for raw in raw_items:
-        if raw.get("type") == "ability" and isinstance(raw.get("hero"), int):
-            abilities_by_hero_id.setdefault(int(raw["hero"]), []).append(
-                {
-                    "external_id": raw.get("id"),
-                    "class_name": raw.get("class_name") or "",
-                    "name": raw.get("name") or raw.get("class_name") or "Ability",
-                    "description": _extract_description(raw.get("description")),
-                    "icon_url": _extract_icon_url(raw),
-                }
-            )
+        if raw.get("type") != "ability":
+            continue
+        ability_entry = {
+            "external_id": raw.get("id"),
+            "class_name": raw.get("class_name") or "",
+            "name": raw.get("name") or raw.get("class_name") or "Ability",
+            "description": _extract_description(raw.get("description")),
+            "icon_url": _extract_icon_url(raw),
+        }
+        hero_ids = raw.get("heroes")
+        if isinstance(hero_ids, list) and len(hero_ids) <= 4:
+            for hid in hero_ids:
+                if isinstance(hid, int):
+                    abilities_by_hero_id.setdefault(hid, []).append(ability_entry)
+        elif isinstance(raw.get("hero"), int):
+            abilities_by_hero_id.setdefault(int(raw["hero"]), []).append(ability_entry)
 
     heroes_synced = 0
     items_synced = 0
@@ -232,6 +249,11 @@ async def sync_assets_from_api(
             class_name = raw.get("class_name") or f"hero_{ext_id}"
             name = raw.get("name") or class_name
             if not isinstance(ext_id, int):
+                continue
+            # Skip non-selectable or disabled development stubs when flagged
+            if raw.get("disabled") is True:
+                continue
+            if raw.get("player_selectable") is False:
                 continue
 
             matched = baseline_heroes_by_class.get(class_name) or baseline_heroes_by_name.get(_norm_key(name))
@@ -255,7 +277,7 @@ async def sync_assets_from_api(
                 INSERT INTO heroes (
                     external_id, class_name, name, role_summary, icon_url,
                     threat_tags_json, abilities_json, source, raw_json, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'deadlock_api_v2', ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, 'deadlock_api_v1', ?, ?)
                 ON CONFLICT(class_name) DO UPDATE SET
                     external_id = excluded.external_id,
                     name = excluded.name,
@@ -263,7 +285,7 @@ async def sync_assets_from_api(
                     icon_url = excluded.icon_url,
                     threat_tags_json = CASE WHEN excluded.threat_tags_json != '{}' THEN excluded.threat_tags_json ELSE heroes.threat_tags_json END,
                     abilities_json = excluded.abilities_json,
-                    source = 'deadlock_api_v2',
+                    source = 'deadlock_api_v1',
                     raw_json = excluded.raw_json,
                     updated_at = excluded.updated_at
                 """,
@@ -288,13 +310,17 @@ async def sync_assets_from_api(
             item_type = str(raw.get("type") or "upgrade").lower()
             if item_type not in ("upgrade", "weapon", "ability"):
                 continue
+            # Skip retired/disabled duplicate upgrades so match & counter lookups stay clean
+            if item_type == "upgrade" and (raw.get("disabled") is True or raw.get("shopable") is False):
+                continue
 
             class_name = raw.get("class_name") or f"item_{ext_id}"
             name = raw.get("name") or class_name
             slot_type = _normalize_slot(raw.get("item_slot_type") or raw.get("shop_filters"))
-            tier = raw.get("item_tier")
-            tier_int = int(tier) if isinstance(tier, int) else None
+            # Note: `raw_items` may contain renamed items (e.g. Curse -> Cursed Relic) matched by class_name
             cost_raw = raw.get("cost")
+            tier = raw.get("item_tier")
+            tier_int = int(tier) if isinstance(tier, (int, str)) and str(tier).isdigit() else None
             cost_int = int(cost_raw) if isinstance(cost_raw, int) else (TIER_COSTS.get(tier_int) if tier_int else None)
 
             activation = str(raw.get("activation") or "").lower()
@@ -324,7 +350,7 @@ async def sync_assets_from_api(
                     external_id, class_name, name, item_type, slot_type, tier, cost, is_active,
                     description, icon_url, counter_tags_json, threat_tags_json, buy_timing,
                     properties_json, source, raw_json, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'deadlock_api_v2', ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'deadlock_api_v1', ?, ?)
                 ON CONFLICT(class_name) DO UPDATE SET
                     external_id = excluded.external_id,
                     name = excluded.name,
@@ -339,7 +365,7 @@ async def sync_assets_from_api(
                     threat_tags_json = CASE WHEN excluded.threat_tags_json != '{}' THEN excluded.threat_tags_json ELSE items.threat_tags_json END,
                     buy_timing = CASE WHEN excluded.buy_timing != '' THEN excluded.buy_timing ELSE items.buy_timing END,
                     properties_json = excluded.properties_json,
-                    source = 'deadlock_api_v2',
+                    source = 'deadlock_api_v1',
                     raw_json = excluded.raw_json,
                     updated_at = excluded.updated_at
                 """,
@@ -364,12 +390,12 @@ async def sync_assets_from_api(
             )
             items_synced += 1
 
-        set_meta(conn, "data_source", "deadlock_api_v2")
+        set_meta(conn, "data_source", "deadlock_api_v1")
         set_meta(conn, "last_sync_at", now)
 
     return {
         "heroes_synced": heroes_synced,
         "items_synced": items_synced,
         "synced_at": now,
-        "source": "deadlock_api_v2",
+        "source": "deadlock_api_v1",
     }
