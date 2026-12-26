@@ -9,6 +9,9 @@ const state = {
   draftHeroes: new Set(),
   draftItems: new Set(),
   toastTimer: null,
+  liveSocket: null,
+  liveReconnectTimer: null,
+  liveReconnectDelay: 1000,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -32,6 +35,106 @@ function formatDuration(sec) {
   const m = Math.floor(sec / 60);
   const s = sec % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function formatStat(value) {
+  return Number(value || 0).toLocaleString();
+}
+
+function renderLiveDashboard(snapshot) {
+  const connectionText = $("liveConnectionText");
+  const badge = $("liveConnectionBadge");
+  const status = snapshot.connection_status || (snapshot.connected ? "connected" : "waiting_for_overwolf");
+  const statusLabels = {
+    in_match: "Live match connected",
+    connected_waiting_for_game: "Overwolf connected · waiting for match",
+    bridge_connected: "Overwolf connected · waiting for match",
+    gep_ready: "GEP ready · waiting for match",
+    gep_unavailable: "Deadlock GEP unavailable",
+    gep_error: "GEP reported an error",
+    backend_disconnected: "Backend disconnected",
+    overwolf_disconnected: "Overwolf disconnected",
+    waiting_for_overwolf: "Waiting for Overwolf",
+  };
+  connectionText.textContent = statusLabels[status] || status.replaceAll("_", " ");
+  badge.classList.toggle("pill-ok", status === "in_match");
+  badge.classList.toggle("pill-warn", ["gep_unavailable", "gep_error", "backend_disconnected", "overwolf_disconnected"].includes(status));
+  badge.classList.toggle("pill-neutral", !badge.classList.contains("pill-ok") && !badge.classList.contains("pill-warn"));
+
+  const matchTitle = $("liveMatchTitle");
+  const metaDetail = $("liveMetaDetail");
+  if (snapshot.match_id) {
+    matchTitle.textContent = `${status === "in_match" ? "Live match" : "Detected match"} #${snapshot.match_id}`;
+    const mode = typeof snapshot.game_mode === "object"
+      ? `${snapshot.game_mode.match_mode || ""} ${snapshot.game_mode.game_mode || ""}`.trim()
+      : snapshot.game_mode;
+    metaDetail.textContent = `${snapshot.phase || "Unknown phase"}${mode && mode !== "Unknown" ? ` · ${mode}` : ""}${snapshot.match_clock ? ` · ${snapshot.match_clock}` : ""}`;
+  } else {
+    matchTitle.textContent = "No live match detected";
+    metaDetail.textContent = snapshot.bridge_error || "Open Deadlock with the Overwolf companion running.";
+  }
+
+  const players = Array.isArray(snapshot.players) ? snapshot.players : [];
+  $("livePlayerCount").textContent = `${players.length} / 12`;
+  if (!players.length) {
+    $("liveRoster").innerHTML = `<div class="empty-card">The live roster will appear here when a Deadlock match is detected.</div>`;
+  } else {
+    $("liveRoster").innerHTML = players.map((player) => {
+      const teamClass = player.team === 0 ? "amber" : player.team === 1 ? "sapphire" : "unknown";
+      const observedItems = player.observed_items || player.active_items || [];
+      const items = observedItems.map((item) => esc(item.name)).join(" · ");
+      const ult = player.ultimate_ready === true
+        ? "Ready"
+        : player.ultimate_trained === true
+          ? "Cooling"
+          : player.ultimate_trained === false
+            ? "Not trained"
+            : "Unknown";
+      const localTag = player.is_local ? `<span class="live-local-tag">YOU</span>` : "";
+      return `<article class="live-player-card ${teamClass}">
+        <div class="live-player-head">
+          <div><div class="live-hero-name">${esc(player.hero_name || "Unknown hero")}</div><div class="live-player-name">${esc(player.player_name || "Unknown player")} ${localTag}</div></div>
+          <span class="live-team-label">${esc(player.team_name || "Team")}</span>
+        </div>
+        <div class="live-player-stats">
+          <span><b>${formatStat(player.kills)}/${formatStat(player.deaths)}/${formatStat(player.assists)}</b><small>K / D / A</small></span>
+          <span><b>${formatStat(player.souls)}</b><small>Souls</small></span>
+          <span><b>${formatStat(player.hero_damage)}</b><small>Hero dmg</small></span>
+          <span><b>${formatStat(player.hero_healing)}</b><small>Healing</small></span>
+          <span><b>${esc(ult)}</b><small>Ultimate</small></span>
+        </div>
+        <div class="live-player-items">${items ? `Observed items: ${items}` : "Items: waiting for GEP item feed"}</div>
+      </article>`;
+    }).join("");
+  }
+
+  const analysis = snapshot.analysis || {};
+  renderThreatBars($("liveThreatBars"), analysis.threats || []);
+  renderRecommendations($("liveRecommendations"), analysis.recommendations || []);
+  $("liveFeedNote").textContent = snapshot.items_feed_present
+    ? "GEP item data is visible. The provider does not document sale/upgrade state, so these are shown as observed items and are excluded from threat scoring until inventory semantics are confirmed."
+    : "The current Overwolf status feed does not list Deadlock item updates. Item tracking will show when the GEP feed provides it; use Live Draft as a manual fallback.";
+  $("liveFeedNote").classList.remove("hidden");
+}
+
+function connectLiveStream() {
+  if (state.liveSocket && [WebSocket.OPEN, WebSocket.CONNECTING].includes(state.liveSocket.readyState)) return;
+  const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+  const socket = new WebSocket(`${scheme}//${location.host}/ws/live`);
+  state.liveSocket = socket;
+  socket.addEventListener("open", () => {
+    state.liveReconnectDelay = 1000;
+    apiFetch("/api/live").then(renderLiveDashboard).catch(() => {});
+  });
+  socket.addEventListener("message", (event) => {
+    try { renderLiveDashboard(JSON.parse(event.data)); } catch { /* ignore malformed stream frames */ }
+  });
+  socket.addEventListener("close", () => {
+    if (state.liveSocket === socket) state.liveSocket = null;
+    if (state.liveReconnectTimer) clearTimeout(state.liveReconnectTimer);
+    state.liveReconnectTimer = setTimeout(connectLiveStream, state.liveReconnectDelay);
+    state.liveReconnectDelay = Math.min(state.liveReconnectDelay * 2, 15000);
+  });
 }
 
 function showToast(message, kind = "info") {
@@ -820,6 +923,7 @@ async function init() {
     await loadCatalog();
     await loadSavedDrafts();
     runDraftAnalysis();
+    connectLiveStream();
     // Silent non-blocking update check shortly after load
     setTimeout(() => checkForAppUpdates(true), 1200);
   } catch (err) {

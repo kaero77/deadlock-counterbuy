@@ -11,7 +11,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Literal
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -24,7 +24,7 @@ from .config import (
     FRONTEND_DIR,
     THREAT_LABELS,
 )
-from .counter_engine import parse_match_metadata, recommend_counter_items
+from .counter_engine import parse_match_metadata, parse_overwolf_snapshot, recommend_counter_items
 from .database import get_db, get_meta, init_db, row_to_hero, row_to_item, utc_now_iso
 from .deadlock_client import DeadlockAPIClient, DeadlockAPIError
 from .seed_data import DEMO_MATCH_ID
@@ -54,6 +54,27 @@ def create_app(
     api_client: DeadlockAPIClient | None = None,
 ) -> FastAPI:
     client = api_client or DeadlockAPIClient()
+    live_clients: set[WebSocket] = set()
+    live_current: dict[str, Any] = {
+        "connected": False,
+        "connection_status": "waiting_for_overwolf",
+        "phase": "Waiting for Overwolf",
+        "players": [],
+        "enemy_players": [],
+        "players_count": 0,
+        "items_feed_present": False,
+        "analysis": {"threats": [], "recommendations": [], "phase_plan": {"early": [], "mid": [], "late": []}},
+    }
+
+    async def broadcast_live() -> None:
+        stale: list[WebSocket] = []
+        for websocket in list(live_clients):
+            try:
+                await websocket.send_json(live_current)
+            except Exception:
+                stale.append(websocket)
+        for websocket in stale:
+            live_clients.discard(websocket)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -124,9 +145,9 @@ def create_app(
                 },
                 {
                     "phase": "Phase 4B",
-                    "name": "Overwolf Game Events Overlay",
-                    "status": "planned",
-                    "notes": "Real-time roster & item feed via Overwolf GEP (match_info.roster & match_info.items).",
+                    "name": "Overwolf Desktop Companion",
+                    "status": "in_progress",
+                    "notes": "Desktop app shell and live roster bridge are implemented; item-feed availability and in-game runtime still need validation.",
                 },
                 {
                     "phase": "Phase 4C",
@@ -362,6 +383,82 @@ def create_app(
                 status_code=exc.status_code,
                 detail={"error": exc.message, "endpoint": exc.endpoint},
             ) from exc
+
+    # --- Overwolf desktop companion live session ---
+
+    @app.get("/api/live")
+    def api_live_snapshot() -> dict[str, Any]:
+        return live_current
+
+    @app.websocket("/ws/live")
+    async def websocket_live_dashboard(websocket: WebSocket) -> None:
+        await websocket.accept()
+        live_clients.add(websocket)
+        try:
+            await websocket.send_json(live_current)
+            while True:
+                await websocket.receive_text()
+        except WebSocketDisconnect:
+            pass
+        finally:
+            live_clients.discard(websocket)
+
+    @app.websocket("/ws/overwolf")
+    async def websocket_overwolf_bridge(websocket: WebSocket) -> None:
+        origin = websocket.headers.get("origin", "")
+        if origin and not origin.startswith("overwolf-extension://"):
+            await websocket.close(code=1008, reason="Overwolf app origin required")
+            return
+        await websocket.accept()
+        live_current["connected"] = True
+        live_current["connection_status"] = "connected_waiting_for_game"
+        await broadcast_live()
+        try:
+            while True:
+                message = await websocket.receive_json()
+                if not isinstance(message, dict):
+                    continue
+                message_type = message.get("type")
+                if message_type == "status":
+                    live_current["connection_status"] = str(message.get("status") or "connected")
+                    live_current["bridge_error"] = message.get("error")
+                    await broadcast_live()
+                    continue
+
+                raw_snapshot = message.get("snapshot")
+                if not isinstance(raw_snapshot, dict):
+                    continue
+                with get_db(db_path) as conn:
+                    h_ext, h_cls, i_ext, i_cls = load_lookup_maps(conn)
+                    catalog_items = [row_to_item(row) for row in conn.execute("SELECT * FROM items").fetchall()]
+                parsed = parse_overwolf_snapshot(raw_snapshot, h_ext, h_cls, i_ext, i_cls)
+                phase_is_live = parsed.get("phase", "").casefold() == "gameinprogress"
+                analysis = recommend_counter_items(
+                    enemy_players=parsed["enemy_players"],
+                    catalog_items=catalog_items,
+                    build_focus="balanced",
+                    limit=8,
+                )
+                live_current.clear()
+                live_current.update(
+                    {
+                        **parsed,
+                        "connected": True,
+                        "connection_status": "in_match" if phase_is_live else "connected_waiting_for_game",
+                        "source": "overwolf_gep",
+                        "stale": False,
+                        "received_at": utc_now_iso(),
+                        "analysis": analysis,
+                    }
+                )
+                await broadcast_live()
+        except WebSocketDisconnect:
+            pass
+        finally:
+            live_current["connected"] = False
+            live_current["connection_status"] = "overwolf_disconnected"
+            live_current["stale"] = True
+            await broadcast_live()
 
     # --- Manual Live Draft Analyzer ---
 

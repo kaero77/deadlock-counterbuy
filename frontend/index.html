@@ -26,6 +26,7 @@
       </div>
 
       <nav class="nav-tabs" role="tablist" aria-label="Main navigation">
+        <button class="nav-tab" data-tab="live" role="tab" aria-selected="false">Live Companion</button>
         <button class="nav-tab active" data-tab="match" role="tab" aria-selected="true">Match Analyzer</button>
         <button class="nav-tab" data-tab="draft" role="tab" aria-selected="false">Live Draft</button>
         <button class="nav-tab" data-tab="library" role="tab" aria-selected="false">Counter Library</button>
@@ -151,6 +152,45 @@
           <h3>Ready to break down a match</h3>
           <p>Paste any indexed Deadlock Match ID above, or click <strong>Load Demo Match</strong> to preview a full counter-buy analysis offline.</p>
         </div>
+      </section>
+
+      <!-- Desktop companion view populated by the Overwolf GEP bridge. -->
+      <section id="tab-live" class="tab-panel">
+        <div class="hero-bar">
+          <div class="hero-copy">
+            <h1>Live Match Companion</h1>
+            <p>Second-screen match view. Live data comes from Overwolf; manual match analysis remains available in the Match Analyzer tab.</p>
+          </div>
+          <div id="liveConnectionBadge" class="status-pill pill-neutral" role="status">
+            <span class="dot"></span><span id="liveConnectionText">Waiting for Overwolf</span>
+          </div>
+        </div>
+        <div id="liveMetaBanner" class="live-meta-banner">
+          <strong id="liveMatchTitle">No live match detected</strong>
+          <span id="liveMetaDetail">Open Deadlock with the Overwolf companion running.</span>
+        </div>
+        <div class="live-layout">
+          <section class="live-roster-panel">
+            <div class="section-heading">
+              <h2>Player Roster</h2>
+              <span id="livePlayerCount" class="section-count">0 / 12</span>
+            </div>
+            <div id="liveRoster" class="live-roster-grid">
+              <div class="empty-card">The live roster will appear here when a Deadlock match is detected.</div>
+            </div>
+          </section>
+          <aside class="live-analysis-panel">
+            <section class="panel-card">
+              <div class="section-heading"><h2>Live Threats</h2></div>
+              <div id="liveThreatBars" class="threat-bars"><p class="muted">Waiting for enemy roster data.</p></div>
+            </section>
+            <section class="panel-card">
+              <div class="section-heading"><h2>Counter Recommendations</h2></div>
+              <div id="liveRecommendations" class="recommendation-list"><p class="muted">Recommendations update from available enemy data.</p></div>
+            </section>
+          </aside>
+        </div>
+        <p id="liveFeedNote" class="live-feed-note">The current Overwolf status feed does not list Deadlock item updates. Item tracking will show when the GEP feed provides it; use Live Draft as a manual fallback.</p>
       </section>
 
       <!-- TAB 2: LIVE DRAFT -->

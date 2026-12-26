@@ -6,11 +6,12 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.1.0)
+## What It Does Right Now (v0.2.0)
 
 - **Match ID Analyzer** — Fetches completed match metadata from `deadlock-api.com`, caches it in SQLite, filters out sold/upgraded items (`sold_time_s`), profiles enemy threats, and ranks the best counter-items by build focus and Soul budget.
 - **Offline Demo Match** — Click **Load Demo Match** anytime to test the full analysis experience even without internet access.
 - **Live Draft Counter Builder** — Pick up to 6 enemy heroes (and toggle enemy threat items you see them buy in-game) for instant counter-buy recommendations. Save, reload, and delete drafts locally in SQLite.
+- **Overwolf Desktop Companion** — Opens a second-screen desktop window, detects Deadlock through GEP, streams roster stats to the live dashboard, and recalculates recommendations with the existing counter engine. The in-game overlay is intentionally not part of this app pass.
 - **Verified Counter Library** — Searchable catalog of synced/baseline shop upgrades with category badges (Weapon, Vitality, Spirit), tiers, Soul costs, and buy timings.
 - **One-Click Live API Sync** — Syncs the latest heroes, abilities, items, icons, costs, and stats directly from `api.deadlock-api.com/v1/assets` while keeping curated counter relationships intact.
 - **Built-In GitHub Auto-Updater** — Checks `kaero77/deadlock-counterbuy` for new commits, shows incoming changes, safely applies fast-forward updates (`git pull --ff-only`) without touching your SQLite database, and offers a one-click **Restart & Reload**.
@@ -27,6 +28,16 @@ Double-click **`start.bat`** — it installs any missing Python packages and ope
 python -m pip install -r requirements.txt
 python run.py
 ```
+
+### Overwolf desktop companion (development)
+
+The Overwolf package in `overwolf/` opens a normal desktop window for a second monitor. It does not create an in-game overlay. The existing browser dashboard and manual Match Analyzer remain available.
+
+1. Start the FastAPI service with `start.bat` or `python run.py`.
+2. In Overwolf, enable Developer Options and load the `overwolf/` app folder as an unpacked app.
+3. Launch Deadlock. The companion opens its desktop window and the background GEP listener connects to the local FastAPI service.
+
+The desktop app targets Deadlock Game ID `24482` and requires an Overwolf GEP provider version of `314.2.4` or newer. The manifest requires Overwolf client `0.311.0.6` or newer. The backend must be running at `127.0.0.1:8000`. The current Overwolf event-health listing does not expose Deadlock's documented `items` key, so enemy item data may remain unavailable until Overwolf publishes it to the live provider. Use the existing Live Draft tab to enter observed items manually in the meantime.
 
 ### Run Automated Tests
 ```powershell
@@ -62,7 +73,7 @@ Optional environment variables:
 - **Baseline vs. Live API data:** A verified offline baseline is bundled so the app works immediately. Click **Sync Live Deadlock API** inside the **Sync & Roadmap** tab whenever you want the latest patch numbers.
 - **Future Phases:**
   - *Phase 4A:* Active match polling via `GET /v1/matches/active`.
-  - *Phase 4B:* Real-time overlay integration via **Overwolf Game Events Provider** (`match_info.roster` and `match_info.items`).
+  - *Phase 4B:* **Overwolf desktop companion** via GEP (`match_info.roster` and, when exposed, `match_info.items`). The desktop window and live roster bridge are implemented; live-runtime validation remains.
   - *Phase 4C:* Passive, second-monitor screen capture/OCR research (strictly no code injection, no memory reading, no gameplay automation).
 
 ---
@@ -84,6 +95,10 @@ deadlock-counterbuy/
 │   ├── index.html          # Dashboard markup (no Node.js required)
 │   ├── styles.css          # Dark charcoal + crimson esports theme
 │   └── app.js              # Interactive frontend logic
+├── overwolf/
+│   ├── manifest.json       # Deadlock targeting and desktop-only app window
+│   ├── background.js       # GEP listener and local WebSocket bridge
+│   └── desktop.html        # Second-screen desktop app host
 ├── tests/
 │   └── test_counterbuy.py  # Unit & API integration tests
 ├── run.py                  # Single-command launcher
