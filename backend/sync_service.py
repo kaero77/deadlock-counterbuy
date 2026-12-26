@@ -390,6 +390,12 @@ async def sync_assets_from_api(
             )
             items_synced += 1
 
+        # Remove any stale offline baseline placeholders left behind by item/hero renames
+        if heroes_synced > 0:
+            conn.execute("DELETE FROM heroes WHERE source = 'verified_baseline' AND external_id IS NULL")
+        if items_synced > 0:
+            conn.execute("DELETE FROM items WHERE source = 'verified_baseline' AND external_id IS NULL")
+
         set_meta(conn, "data_source", "deadlock_api_v1")
         set_meta(conn, "last_sync_at", now)
 
