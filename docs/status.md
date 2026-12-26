@@ -1,8 +1,14 @@
-# Deadlock Counterbuy | Windows v0.4.4 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.4.5 | Made by Kayvee
 
-[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.4) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.5) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Custom matches in v0.4.5
+
+If you know the match ID, enter it directly. Track Match now saves a supplied account ID even if you did not click Save first. It switches off automatic Watch searches. If you only know the numeric party ID, expand Custom game and choose Find match. This uses the Deadlock API custom party lookup on demand. It does not join the lobby. Confirm the returned match ID before tracking.
+
+A second solo custom game was listed in the broadcast directory but missing from the Watch index. Querying the existing broadcast returned an HTTP 200 event stream followed by a 502 relay error. No controller data arrived. You can now open Live Draft while waiting. The party lookup was tested with simulated responses. It cannot make the relay publish data.
 
 ## Overlay, automatic tracking and recording
 
@@ -46,18 +52,18 @@ Enemy priority sums the existing engine's threat signals for each enemy and name
 | Items and counters | In the v0.3.3 check, the tracked roster changed from 98 to 99 upgrades. The engine returned eight ranked recommendations. Sample IDs matched the public shop catalog. This does not establish that every patch or every upgrade has a curated counter. |
 | Public match 161193450 | Fresh and cached analysis returned 12 player names, 12 distinct heroes, 12 accessible portraits and zero unknown items. Recent history returned 20 matches. Mock tests also covered profile service failure, repeated abilities and direct component pricing. |
 | Update package | The x64 setup built successfully. Its installer signature and signed version verified with the v0.3.2 public key. |
-| Regression checks | 28 Python tests passed, including simulated launch, exit, manual tracking and roster confirmation, covering existing engine rules, web API, drafts, caching, Git updates, live inventory decoding, spectator filtering, partial updates, roster changes, timeline clearing results on stop, ranking, inventory exclusion and wallet updates. Three JavaScript files passed syntax checks. |
+| Regression checks | 30 Python tests passed, including simulated launch, exit, manual tracking and roster confirmation, covering existing engine rules, web API, drafts, caching, Git updates, live inventory decoding, spectator filtering, partial updates, roster changes, timeline clearing results on stop, ranking, inventory exclusion and wallet updates. Three JavaScript files passed syntax checks. |
 
 ## Implemented with limited validation
 
 - Live Companion opens first on desktop. Select the opposing team manually or save a numeric Steam account ID. Automatic discovery only sees public indexed matches. A second broadcast returned relay waiting messages. Match ID cannot force a private or unavailable broadcast to stream.
 - Health, level, available souls, net worth and ultimate training use controller fields. The timeline records changes observed after connection. Removal can mean a sale or an upgrade. Timestamps describe local observations, not exact game time.
 - WebSocket connections receive an initial snapshot and then changed players and sections. Delivery batches changes over 150 ms. Scoring follows hero, inventory and existing kill and healing thresholds. The overlay ignores roster-only updates. Performance, Balanced and Detailed modes show 5, 15 and 60 recent changes.
-- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.4 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
+- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.5 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
 
 ## Performance and next work
 
-No v0.4.4 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
+No v0.4.5 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
 
 | Build and state | Normalized CPU | Private MiB | Summed working sets MiB |
 | --- | ---: | ---: | ---: |

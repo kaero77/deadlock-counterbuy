@@ -6,9 +6,10 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.4.4 desktop release)
+## What It Does Right Now (v0.4.5 desktop release)
 
 - **Made by Kayvee** | [Build status and remaining checks](docs/status.md)
+- **Custom games** - Enter a match ID directly or look it up by numeric party ID. Track Match saves a supplied account ID. Live stats still require a working Valve relay.
 - **Live tracking** - Use Steam account, review your ID and save to auto-track indexed matches. Optional Record stats exports observed changes as JSONL before closing.
 - **Game detection** - Steam launch status, broadcast connection and your presence in the roster appear separately. Auto-detection pauses when Steam reports Deadlock closed. If the relay never starts, the app checks once for a Watch roster snapshot and offers Live Draft for manual counters.
 - **Roster and history** - View player names where available, local hero portraits, named upgrades and separate abilities. Load up to 20 recent matches for your saved account on demand.

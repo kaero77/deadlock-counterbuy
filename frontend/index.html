@@ -177,7 +177,7 @@
             <label for="liveAccountId">SteamID3 / account ID</label>
             <input id="liveAccountId" type="number" min="1" max="4294967295" inputmode="numeric" placeholder="Required for auto detection" />
             <button id="steamAccount" type="button" class="btn btn-ghost btn-sm hidden">Use Steam account</button>
-            <label class="live-auto-toggle"><input id="autoDetectEnabled" type="checkbox" /> Auto-detect (20s while searching)</label>
+            <label class="live-auto-toggle"><input id="autoDetectEnabled" type="checkbox" /> Auto-detect Watch matches (20s)</label>
             <label for="liveFocus">Build</label>
             <select id="liveFocus">
               <option value="balanced">Balanced</option>
@@ -198,7 +198,7 @@
             <input id="liveMatchIdInput" type="number" min="1" inputmode="numeric" placeholder="Enter current match ID" />
             <label for="liveEnemy">Enemy team</label>
             <select id="liveEnemy">
-              <option value="">From saved account</option>
+              <option value="">From account ID</option>
               <option value="0">Amber Hand</option>
               <option value="1">Sapphire Flame</option>
             </select>
@@ -206,6 +206,16 @@
             <button id="stopLiveTrackingBtn" type="button" class="btn btn-ghost btn-sm">Stop</button>
           </form>
         </div>
+        <div class="muted" style="font-size:12px">Track Match saves the entered account ID and turns off Watch auto-detection. A spectator can appear before player data is available.</div>
+        <details class="custom-lookup">
+          <summary>Custom game · Find a match by party ID</summary>
+          <form id="partyForm" class="live-control-form">
+            <label for="partyId">Numeric party ID</label>
+            <input id="partyId" type="text" inputmode="numeric" pattern="[0-9]{1,19}" maxlength="19" required />
+            <button id="findParty" class="btn btn-ghost btn-sm" type="submit">Find match</button>
+            <span class="muted" id="partyResult" role="status">Use the party ID only if you need to find the match ID.</span>
+          </form>
+        </details>
         <div id="liveMetaBanner" class="live-meta-banner">
           <strong id="liveMatchTitle">No live match detected</strong>
           <span id="liveMetaDetail">Manual match analysis and Live Draft remain available.</span>

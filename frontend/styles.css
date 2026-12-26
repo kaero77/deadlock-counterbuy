@@ -1411,3 +1411,7 @@ code {
 .live-status-stack { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 
 .record-controls { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:12px 0; font-size:12px; }
+
+.custom-lookup { margin: 10px 0; font-size: 12px; color: var(--text-muted); }
+.custom-lookup summary { cursor: pointer; padding: 5px 0; }
+#partyId { background: #19191f; border: 1px solid #373740; color: #fff; padding: 8px; border-radius: 6px; }

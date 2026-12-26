@@ -94,7 +94,7 @@ function renderLiveDashboard(snapshot) {
     auto_detection_game_closed: "Discovery paused",
     source_unavailable: "Live source not configured",
     backend_disconnected: "Backend disconnected",
-    connecting: "Connecting to live broadcast",
+    connecting: snapshot.waiting_for_relay ? "Waiting for Valve relay" : "Connecting to live broadcast",
     auto_detection_waiting: "Waiting for your match",
     auto_detection_error: "Match discovery unavailable",
     source_error: "Live stream error",
@@ -122,7 +122,7 @@ function renderLiveDashboard(snapshot) {
 
   const failed = status === "source_error" || status === "relay_unavailable";
   const rosterOnly = snapshot.source === "watch_snapshot";
-  $("liveFallback").style.display = failed ? "inline-flex" : "none";
+  $("liveFallback").style.display = failed || (status === "connecting" && snapshot.waiting_for_relay) ? "inline-flex" : "none";
   if (failed && snapshot.source_note) metaDetail.textContent = snapshot.source_note;
   const players = Array.isArray(snapshot.players) ? snapshot.players : [];
   const running = status === "backend_disconnected" ? null : snapshot.game_running;
@@ -1076,15 +1076,40 @@ function bindEvents() {
       showToast("Live settings saved.", "ok");
     } catch (error) { showToast(error.message); }
   });
+  $("partyForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    const party = $("partyId").value.trim();
+    const result = $("partyResult");
+    if (!/^[0-9]{1,19}$/.test(party) || BigInt(party) < 1n || BigInt(party) > 9223372036854775807n) {
+      result.textContent = "Enter a valid numeric party ID.";
+      return;
+    }
+    const original = field.value;
+    $("findParty").disabled = true;
+    result.textContent = "Looking up the party...";
+    try {
+      const {match_id} = await apiFetch("/api/live/custom-match?party_id=" + party, {cache: "no-store"});
+      if (party !== $("partyId").value.trim() || original !== field.value || field === document.activeElement) {
+        result.textContent = "Inputs changed. Look up the party again.";
+        return;
+      }
+      field.dataset.editing = "1";
+      field.value = String(match_id);
+      result.textContent = "Found match #" + match_id + ". Choose Track Match. A spectator slot alone does not guarantee player data.";
+    } catch (error) { result.textContent = error.message; }
+    finally { $("findParty").disabled = false; }
+  });
   $("manualLiveForm").addEventListener("submit", async (event) => {
     event.preventDefault();
+    const account = $("liveAccountId");
+    if (!account.reportValidity()) return;
     const matchId = Number($("liveMatchIdInput").value);
     if (!Number.isSafeInteger(matchId) || matchId <= 0) { showToast("Enter a valid live match ID."); return; }
     try {
-      await apiFetch("/api/live/connect", { method: "POST", body: JSON.stringify({ match_id: matchId, enemy_team: $("liveEnemy").value === "" ? null : Number($("liveEnemy").value) }) });
+      await apiFetch("/api/live/connect", { method: "POST", body: JSON.stringify({ match_id: matchId, account_id: account.value ? Number(account.value) : undefined, enemy_team: $("liveEnemy").value === "" ? null : Number($("liveEnemy").value) }) });
       $("autoDetectEnabled").checked = false;
       delete field.dataset.editing;
-      showToast(`Connecting to live match ${matchId}.`, "ok");
+      showToast(`Manual tracking started for ${matchId}. Auto-detect is off.`, "ok");
     } catch (error) { showToast(error.message); }
   });
   $("stopLiveTrackingBtn").addEventListener("click", async () => {

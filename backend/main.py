@@ -60,6 +60,7 @@ class SaveDraftRequest(BaseModel):
 
 class LiveConnectRequest(BaseModel):
     match_id: int = Field(..., gt=0)
+    account_id: int | None = Field(default=None, ge=1, le=4_294_967_295)
     enemy_team: Literal[0, 1] | None = None
 
 
@@ -249,7 +250,7 @@ def create_app(
                         enemies, catalog, owned, focus))
                     signature = key
                 live_current["purchase"] = purchase_options(ranked, buyer)
-                live_current.update(connected=True, connection_status="in_match", phase="Spectator broadcast",
+                live_current.update(connected=True, waiting_for_relay=False, connection_status="in_match", phase="Spectator broadcast",
                                     local_team=local_team, enemy_team=target, players=[dict(p) for p in players],
                                     enemy_players=[dict(p) for p in enemies], players_count=len(players),
                                     items_feed_present=any("active_items" in p for p in players),
@@ -293,7 +294,8 @@ def create_app(
                 async for row in stream_live_table(match_id):
                     if "relay_status" in row:
                         if not roster:
-                            live_current["phase"] = "Waiting for the public broadcast relay"
+                            live_current["phase"] = "Spectator request pending. Waiting for Valve to send player data."
+                            live_current["waiting_for_relay"] = True
                             await publish_live()
                         continue
                     measure("event_processing", lambda: ingest(row))
@@ -817,6 +819,16 @@ def create_app(
             await publish_live()
         return dict(live_settings)
 
+    @app.get("/api/live/custom-match")
+    async def custom_match(party_id: int = Query(..., gt=0, le=9223372036854775807)):
+        try:
+            match_id = await asyncio.wait_for(client.custom_match_id(party_id), timeout=8)
+        except (DeadlockAPIError, asyncio.TimeoutError) as exc:
+            raise HTTPException(502, detail={"error": "Party lookup unavailable. Enter the live match ID directly."}) from exc
+        if not match_id:
+            raise HTTPException(404, detail={"error": "No match found for this party. Check that the game has started."})
+        return {"match_id": match_id}
+
     @app.post("/api/live/connect")
     async def api_connect_live_match(payload: LiveConnectRequest) -> dict[str, Any]:
         nonlocal live_task, auto_detection_task
@@ -827,6 +839,8 @@ def create_app(
             auto_detection_task.cancel()
             await asyncio.gather(auto_detection_task, return_exceptions=True)
         live_settings["auto_detect"] = False
+        if "account_id" in payload.model_fields_set:
+            live_settings["account_id"] = payload.account_id
         with get_db(db_path) as conn:
             set_meta(conn, "live_settings_json", json.dumps(live_settings))
         auto_detection_task = None

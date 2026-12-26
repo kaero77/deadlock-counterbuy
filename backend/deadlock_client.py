@@ -193,6 +193,11 @@ class DeadlockAPIClient:
             raise DeadlockAPIError("Unexpected match metadata payload format.", status_code=502)
         return data
 
+    async def custom_match_id(self, party_id: int) -> int | None:
+        data = await self._get_json(f"{self.core_base}/matches/custom/{party_id}/match-id")
+        value = data.get("match_id") if isinstance(data, dict) else None
+        return value if type(value) is int and 0 < value <= 9007199254740991 else None
+
     async def fetch_active_matches(self, account_id: int | None = None) -> list[dict[str, Any]]:
         url = f"{self.core_base}/matches/active"
         if account_id is not None:
