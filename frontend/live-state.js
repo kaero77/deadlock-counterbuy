@@ -12,7 +12,7 @@ function mergeLiveFrame(previous, frame) {
 }
 
 function syncMatchField(input, snapshot, focused) {
-  if (focused || input.dataset.editing || !snapshot.match_id || snapshot.stale) return;
+  if (focused || input.dataset.editing || !snapshot.match_id || (snapshot.stale && !snapshot.local_log)) return;
   input.value = String(snapshot.match_id);
 }
 

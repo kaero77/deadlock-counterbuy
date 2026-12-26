@@ -28,3 +28,6 @@ assert.deepEqual(JSON.parse(log.lines[1]).changes, [{slot:1, kills:1, items:["Ra
 log.append([{...player, kills: 1}]);
 assert.deepEqual(JSON.parse(log.lines[2]).changes, [{slot:1, items:[]}]);
 assert.equal(context.createStatLog(1, 1).append([player]), false);
+
+context.syncMatchField(field, {match_id: 456, local_log:true, stale:true}, false);
+assert.equal(field.value, "456");

@@ -1,8 +1,16 @@
-# Deadlock Counterbuy | Windows v0.4.6 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.4.7 | Made by Kayvee
 
-[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.6) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.7) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Local match ID detection
+
+Before joining a new game, choose Use Steam account, enable Auto-detect and Save. With Deadlock closed, use Launch Deadlock with logging. This requests a Steam launch with -condebug for this session. Alternatively add -condebug to Deadlock's Steam launch options for future sessions. Steam may ask you to confirm launch arguments. The game writes console.log to disk. It can grow and contain private information. Do not share the raw log.
+
+The Windows watcher listens for changes in the game directory using one waiting thread during automatic discovery. It ignores existing lines and reads only newly appended data. It looks for a [reported lobby creation line](https://github.com/deadlock-mod-manager/deadlock-mod-manager/issues/580), extracts a numeric match ID and passes it to normal tracking. Raw lines are neither stored by Counterbuy nor transmitted. The match ID goes to the Deadlock API. Stop disables discovery. A manual connection suspends it.
+
+Verified the installed paths and the Windows notification path using a temporary log and simulated broadcast. A real launch and match announcement in each mode remain unverified. This cannot restore a past match, start a missing broadcast, guarantee the current log format or bypass service limits.
 
 ## Watch search and live request limits
 
@@ -58,18 +66,18 @@ Enemy priority sums the existing engine's threat signals for each enemy and name
 | Items and counters | In the v0.3.3 check, the tracked roster changed from 98 to 99 upgrades. The engine returned eight ranked recommendations. Sample IDs matched the public shop catalog. This does not establish that every patch or every upgrade has a curated counter. |
 | Public match 161193450 | Fresh and cached analysis returned 12 player names, 12 distinct heroes, 12 accessible portraits and zero unknown items. Recent history returned 20 matches. Mock tests also covered profile service failure, repeated abilities and direct component pricing. |
 | Update package | The x64 setup built successfully. Its installer signature and signed version verified with the v0.3.2 public key. |
-| Regression checks | 32 Python tests passed, including simulated launch, exit, manual tracking and roster confirmation, covering existing engine rules, web API, drafts, caching, Git updates, live inventory decoding, spectator filtering, partial updates, roster changes, timeline clearing results on stop, ranking, inventory exclusion and wallet updates. Three JavaScript files passed syntax checks. |
+| Regression checks | 34 Python tests passed, including simulated launch, exit, manual tracking and roster confirmation, covering existing engine rules, web API, drafts, caching, Git updates, live inventory decoding, spectator filtering, partial updates, roster changes, timeline clearing results on stop, ranking, inventory exclusion and wallet updates. Three JavaScript files passed syntax checks. |
 
 ## Implemented with limited validation
 
 - Live Companion opens first on desktop. Select the opposing team manually or save a numeric Steam account ID. Automatic discovery only sees public indexed matches. A second broadcast returned relay waiting messages. Match ID cannot force a private or unavailable broadcast to stream.
 - Health, level, available souls, net worth and ultimate training use controller fields. The timeline records changes observed after connection. Removal can mean a sale or an upgrade. Timestamps describe local observations, not exact game time.
 - WebSocket connections receive an initial snapshot and then changed players and sections. Delivery batches changes over 150 ms. Scoring follows hero, inventory and existing kill and healing thresholds. The overlay ignores roster-only updates. Performance, Balanced and Detailed modes show 5, 15 and 60 recent changes.
-- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.6 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
+- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.7 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
 
 ## Performance and next work
 
-No v0.4.6 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
+No v0.4.7 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
 
 | Build and state | Normalized CPU | Private MiB | Summed working sets MiB |
 | --- | ---: | ---: | ---: |

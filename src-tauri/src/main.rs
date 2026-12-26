@@ -189,6 +189,42 @@ fn overlay_passthrough(app: tauri::AppHandle, enabled: bool) -> Result<(), Strin
 }
 
 #[tauri::command]
+fn launch_logged() -> Result<(), String> {
+    #[cfg(windows)]
+    {
+        use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+        let steam = RegKey::predef(HKEY_CURRENT_USER);
+        if steam
+            .open_subkey(r"Software\Valve\Steam\Apps\1422450")
+            .and_then(|k| k.get_value::<u32, _>("Running"))
+            .unwrap_or(0)
+            != 0
+        {
+            return Err("Exit Deadlock before using the logging launcher.".into());
+        }
+        let path: String = steam
+            .open_subkey(r"Software\Valve\Steam")
+            .and_then(|k| k.get_value("SteamExe"))
+            .map_err(|_| "Steam installation not found.")?;
+        let exe = std::path::PathBuf::from(path);
+        if !exe.is_absolute()
+            || !exe
+                .file_name()
+                .is_some_and(|s| s.eq_ignore_ascii_case("steam.exe"))
+        {
+            return Err("Steam executable unavailable.".into());
+        }
+        Command::new(exe)
+            .args(["-applaunch", "1422450", "-condebug"])
+            .spawn()
+            .map_err(|_| "Could not launch Steam.")?;
+        Ok(())
+    }
+    #[cfg(not(windows))]
+    Err("Steam launcher requires Windows.".into())
+}
+
+#[tauri::command]
 fn steam_account() -> Option<u32> {
     #[cfg(windows)]
     {
@@ -276,6 +312,7 @@ fn main() {
             focus_main,
             desktop_update,
             steam_account,
+            launch_logged,
             overlay_passthrough,
             toggle_overlay
         ])

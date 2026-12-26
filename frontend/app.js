@@ -108,6 +108,9 @@ function renderLiveDashboard(snapshot) {
   badge.classList.toggle("pill-warn", ["source_unavailable", "backend_disconnected", "auto_detection_error", "source_error", "relay_unavailable", "rate_limited"].includes(status));
   badge.classList.toggle("pill-neutral", !badge.classList.contains("pill-ok") && !badge.classList.contains("pill-warn"));
 
+  $("logStatus").textContent = snapshot.local_log ? "Match ID from Deadlock log" :
+    snapshot.log_ready ? "Listening for new lobby lines" : snapshot.auto_detect ? "Local log watcher inactive" : "Local detection off";
+  $("launchLogged").disabled = snapshot.game_running === true;
   const searching = snapshot.auto_detect && !["connecting", "in_match", "auto_detection_game_closed", "backend_disconnected"].includes(status);
   $("watchStatus").textContent = !snapshot.auto_detect ? "Watch search off" :
     status === "auto_detection_game_closed" ? "Watch paused until Deadlock opens" :
@@ -1030,6 +1033,13 @@ function bindEvents() {
   });
 
   if (DESKTOP_MODE) {
+    $("launchLogged").classList.remove("hidden");
+    $("launchLogged").addEventListener("click", async () => {
+      try {
+        await window.__TAURI__.core.invoke("launch_logged");
+        showToast("Steam launch requested with -condebug.", "ok");
+      } catch (error) { showToast(String(error)); }
+    });
     $("steamAccount").classList.remove("hidden");
     $("steamAccount").addEventListener("click", async () => {
       const id = await window.__TAURI__.core.invoke("steam_account").catch(() => null);

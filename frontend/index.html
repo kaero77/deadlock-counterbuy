@@ -177,7 +177,7 @@
             <label for="liveAccountId">SteamID3 / account ID</label>
             <input id="liveAccountId" type="number" min="1" max="4294967295" inputmode="numeric" placeholder="Required for auto detection" />
             <button id="steamAccount" type="button" class="btn btn-ghost btn-sm hidden">Use Steam account</button>
-            <label class="live-auto-toggle"><input id="autoDetectEnabled" type="checkbox" /> Auto-detect Watch matches (20s)</label>
+            <label class="live-auto-toggle"><input id="autoDetectEnabled" type="checkbox" /> Auto-detect (local log + Watch)</label>
             <label for="liveFocus">Build</label>
             <select id="liveFocus">
               <option value="balanced">Balanced</option>
@@ -207,6 +207,11 @@
           </form>
         </div>
         <div class="muted" style="font-size:12px"><strong id="watchStatus">Checking settings...</strong> · Track Match saves the account ID and checkbox. Watch searches resume after manual tracking if enabled. Stop turns them off.</div>
+        <div class="record-controls">
+          <button class="btn btn-ghost btn-sm hidden" type="button" id="launchLogged">Launch Deadlock with logging</button>
+          <strong id="logStatus">Local detection off</strong>
+          <span class="muted">Enable Auto-detect and Save before joining. Launch with -condebug to write console.log. Only detected match IDs are used.</span>
+        </div>
         <details class="custom-lookup">
           <summary>Custom game · Find a match by party ID</summary>
           <form id="partyForm" class="live-control-form">

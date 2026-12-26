@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sys
 from .game_presence import watch_deadlock
+from .match_log import watch_log
 import json
 from time import monotonic
 import asyncio
@@ -114,12 +115,13 @@ def create_app(
     refresh_advice = None
     limited_until = 0.0
     watch_checked = None
+    log_ready = False
     game_running = None
     game_events = asyncio.Queue()
     launch_changed = asyncio.Event()
 
     def snapshot():
-        return {**live_current, "watch_checked": watch_checked, "game_running": game_running, "auto_detect": live_settings["auto_detect"],
+        return {**live_current, "log_ready": log_ready, "watch_checked": watch_checked, "game_running": game_running, "auto_detect": live_settings["auto_detect"],
                 "account_saved": bool(live_settings.get("account_id"))}
 
     async def game_monitor():
@@ -166,7 +168,7 @@ def create_app(
                     except RuntimeError:
                         pass
 
-    async def run_live_match(match_id: int, local_account_id: int | None, enemy_team: int | None = None, *, discovered=False) -> None:
+    async def run_live_match(match_id: int, local_account_id: int | None, enemy_team: int | None = None, *, discovered=False, local_log=False) -> None:
         nonlocal refresh_advice, limited_until
         live_current.clear()
         live_current.update({
@@ -175,6 +177,7 @@ def create_app(
             "phase": "Connecting to live match",
             "match_id": match_id,
             "discovered": discovered,
+            "local_log": local_log,
             "source": "deadlock_api_live_demo_sse",
             "source_note": "Opening a live broadcast stream. Public spectator data can lag the game.",
             "players": [],
@@ -369,12 +372,28 @@ def create_app(
             await publish_live(force=True)
 
     async def auto_detect_loop(manual=None, last_match_id=None) -> None:
-        nonlocal live_task, watch_checked
+        nonlocal log_ready
         if manual is not None:
             await asyncio.shield(manual)
+        pending = []
+
+        def found(match_id):
+            pending[:] = [match_id]
+            launch_changed.set()
+
+        try:
+            with watch_log(found) as ready:
+                log_ready = ready
+                await discover(pending, last_match_id)
+        finally:
+            log_ready = False
+
+    async def discover(pending, last_match_id):
+        nonlocal live_task, watch_checked
         while live_settings.get("auto_detect") and live_settings.get("account_id"):
             launch_changed.clear()
             if game_running is False:
+                pending.clear()
                 live_current.clear()
                 live_current.update(connected=False, connection_status="auto_detection_game_closed",
                                     source_note="Launch Deadlock to resume automatic match discovery.",
@@ -384,18 +403,25 @@ def create_app(
                 continue
             account_id = int(live_settings["account_id"])
             try:
-                active = await client.fetch_active_matches(account_id=account_id)
-                watch_checked = utc_now_iso()
-                if game_running is False:
+                if not pending:
+                    active = await client.fetch_active_matches(account_id=account_id)
+                    watch_checked = utc_now_iso()
+                    if game_running is False:
+                        continue
+                local_log = bool(pending)
+                match = {"match_id": pending[-1]} if local_log else next((
+                    candidate for candidate in active if any(
+                        int(player.get("account_id", -1) or -1) == account_id
+                        for player in candidate.get("players", [])
+                    )), None)
+                if local_log and pending[-1] == last_match_id:
+                    pending.clear()
                     continue
-                match = next((candidate for candidate in active if any(
-                    int(player.get("account_id", -1) or -1) == account_id for player in candidate.get("players", [])
-                )), None)
                 if match and match.get("match_id") and int(match["match_id"]) != last_match_id:
                     if monotonic() < limited_until:
                         live_current.clear()
                         live_current.update(connection_status="rate_limited", connected=False, stale=True,
-                                            source_note="Watch found a match. Waiting for the live API cooldown.",
+                                            source_note="Match found. Waiting for the live API cooldown.", local_log=local_log,
                                             match_id=int(match["match_id"]), players=[], enemy_players=[],
                                             players_count=0, analysis={}, source="watch", discovered=True)
                         await publish_live()
@@ -405,8 +431,11 @@ def create_app(
                             pass
                         continue
                     last_match_id = int(match["match_id"])
-                    live_task = asyncio.create_task(run_live_match(last_match_id, account_id, discovered=True))
+                    pending.clear()
+                    live_task = asyncio.create_task(run_live_match(last_match_id, account_id, discovered=True, local_log=local_log))
                     await asyncio.shield(live_task)
+                    if pending:
+                        continue
                 elif live_current.get("connection_status") in ("source_error", "relay_unavailable", "rate_limited"):
                     await publish_live()  # Retain the last error while looking for a different match.
                 elif match and match.get("match_id"):
