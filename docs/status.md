@@ -1,10 +1,18 @@
-# Deadlock Counterbuy | Windows v0.4.1 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.4.2 | Made by Kayvee
 
-[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.1) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.2) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
 
-## Changes in this build
+## Game and account detection
+
+Steam reports whether Deadlock is running. Counterbuy listens to Windows registry notifications for the Steam app's Running flag. One waiting thread starts and stops with the backend. No process memory, screen capture or game injection is used. This reflects Steam's state, which may lag the game. If the flag is unavailable, discovery continues normally.
+
+Save your numeric account ID and enable Auto-detect. While searching, the app checks the public Watch index every 20 seconds. It pauses searches when Steam reports Deadlock closed. Manual tracking stays available. The broadcast badge confirms live player data. Only a matching account in the current live roster confirms participation.
+
+For a custom game, enter the live match ID in Live Match Companion and choose Track Match. The [Deadlock API](https://api.deadlock-api.com/openapi.json) must be able to spectate the lobby. Automatic discovery sees only the top 200 Watch matches. Manual tracking disables automatic discovery until re-enabled. Custom-lobby coverage remains unverified.
+
+## Roster and history from v0.4.1
 
 The roster uses a local catalog before the first sync and on cached matches. Vindicta’s repeated ability upgrades now appear once per ability, separate from purchased gear. The app uses broadcast names when available and requests missing public names in batches from Deadlock API using account IDs. Missing names display as “Name unavailable”. The in-memory cache lasts one hour for successful lookups and one minute for missing profiles. Hero artwork belongs to Valve and is sourced via [Deadlock API](https://api.deadlock-api.com/v1/assets/heroes). The project license does not cover game artwork. The bundle includes 62 portraits with initials as fallback.
 
@@ -24,18 +32,18 @@ Enemy priority sums the existing engine's threat signals for each enemy and name
 | Items and counters | In the v0.3.3 check, the tracked roster changed from 98 to 99 upgrades. The engine returned eight ranked recommendations. Sample IDs matched the public shop catalog. This does not establish that every patch or every upgrade has a curated counter. |
 | Public match 161193450 | Fresh and cached analysis returned 12 player names, 12 distinct heroes, 12 accessible portraits and zero unknown items. Recent history returned 20 matches. Mock tests also covered profile service failure, repeated abilities and direct component pricing. |
 | Update package | The x64 setup built successfully. Its installer signature and signed version verified with the v0.3.2 public key. |
-| Regression checks | 23 tests passed, covering existing engine rules, web API, drafts, caching, Git updates, live inventory decoding, spectator filtering, partial updates, roster changes, timeline clearing results on stop, ranking, inventory exclusion and wallet updates. Three JavaScript files passed syntax checks. |
+| Regression checks | 25 tests passed, including simulated launch, exit, manual tracking and roster confirmation, covering existing engine rules, web API, drafts, caching, Git updates, live inventory decoding, spectator filtering, partial updates, roster changes, timeline clearing results on stop, ranking, inventory exclusion and wallet updates. Three JavaScript files passed syntax checks. |
 
 ## Implemented with limited validation
 
 - Live Companion opens first on desktop. Select the opposing team manually or save a numeric Steam account ID. Automatic discovery only sees public indexed matches. A second broadcast returned relay waiting messages. Match ID cannot force a private or unavailable broadcast to stream.
 - Health, level, available souls, net worth and ultimate training use controller fields. The timeline records changes observed after connection. Removal can mean a sale or an upgrade. Timestamps describe local observations, not exact game time.
 - WebSocket connections receive an initial snapshot and then changed players and sections. Delivery batches changes over 150 ms. Scoring follows hero, inventory and existing kill and healing thresholds. The overlay ignores roster-only updates. Performance, Balanced and Detailed modes show 5, 15 and 60 recent changes.
-- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.1 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
+- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.2 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
 
 ## Performance and next work
 
-No v0.4.1 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
+No v0.4.2 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
 
 | Build and state | Normalized CPU | Private MiB | Summed working sets MiB |
 | --- | ---: | ---: | ---: |

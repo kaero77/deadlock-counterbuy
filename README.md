@@ -6,9 +6,10 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.4.1 desktop release)
+## What It Does Right Now (v0.4.2 desktop release)
 
 - **Made by Kayvee** | [Build status and remaining checks](docs/status.md)
+- **Game detection** - Steam launch status, broadcast connection and your presence in the roster appear separately. Auto-detection pauses when Steam reports Deadlock closed. Custom games require a spectatable broadcast.
 - **Roster and history** - View player names where available, local hero portraits, named upgrades and separate abilities. Load up to 20 recent matches for your saved account on demand.
 - **Match ID Analyzer** — Fetches completed match metadata from `deadlock-api.com`, caches it in SQLite, filters out sold/upgraded items (`sold_time_s`), profiles enemy threats, and ranks the best counter-items by build focus and Soul budget.
 - **Offline Demo Match** — Click **Load Demo Match** anytime to test the full analysis experience even without internet access.

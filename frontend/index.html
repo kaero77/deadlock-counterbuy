@@ -162,17 +162,21 @@
         <div class="hero-bar">
           <div class="hero-copy">
             <h1>Live Match Companion</h1>
-            <p>Live broadcast data streams through the Deadlock API. Public spectator data may lag behind the game.</p>
+            <p>Broadcasts can lag. For a custom game, enter its live match ID. The API must be able to spectate the lobby.</p>
           </div>
-          <div id="liveConnectionBadge" class="status-pill pill-neutral" role="status">
+          <div class="live-status-stack">
+            <div id="gamePresence" class="status-pill pill-neutral" role="status">Checking Steam...</div>
+            <div id="liveConnectionBadge" class="status-pill pill-neutral" role="status">
             <span class="dot"></span><span id="liveConnectionText">Enter a live match ID</span>
+            </div>
+            <div id="accountPresence" class="status-pill pill-neutral" role="status">Waiting for roster</div>
           </div>
         </div>
         <div class="live-controls">
           <form id="autoDetectForm" class="live-control-form">
             <label for="liveAccountId">SteamID3 / account ID</label>
             <input id="liveAccountId" type="number" min="1" max="4294967295" inputmode="numeric" placeholder="Required for auto detection" />
-            <label class="live-auto-toggle"><input id="autoDetectEnabled" type="checkbox" /> Auto-detect (checks every 20 seconds)</label>
+            <label class="live-auto-toggle"><input id="autoDetectEnabled" type="checkbox" /> Auto-detect (20s while searching)</label>
             <label for="liveFocus">Build</label>
             <select id="liveFocus">
               <option value="balanced">Balanced</option>

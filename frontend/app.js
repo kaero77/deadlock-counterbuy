@@ -67,7 +67,8 @@ function renderLiveDashboard(snapshot) {
   const badge = $("liveConnectionBadge");
   const status = snapshot.connection_status || (snapshot.connected ? "connected" : "source_unavailable");
   const statusLabels = {
-    in_match: "Live match connected",
+    in_match: "Broadcast connected",
+    auto_detection_game_closed: "Discovery paused",
     source_unavailable: "Live source not configured",
     backend_disconnected: "Backend disconnected",
     connecting: "Connecting to live broadcast",
@@ -85,7 +86,7 @@ function renderLiveDashboard(snapshot) {
   const matchTitle = $("liveMatchTitle");
   const metaDetail = $("liveMetaDetail");
   if (snapshot.match_id) {
-    matchTitle.textContent = `${status === "in_match" ? "Live match" : "Detected match"} #${snapshot.match_id}`;
+    matchTitle.textContent = `${status === "in_match" ? "Live match" : "Match"} #${snapshot.match_id}`;
     const mode = typeof snapshot.game_mode === "object"
       ? `${snapshot.game_mode.match_mode || ""} ${snapshot.game_mode.game_mode || ""}`.trim()
       : snapshot.game_mode;
@@ -97,6 +98,20 @@ function renderLiveDashboard(snapshot) {
 
   if (snapshot.stale && snapshot.source_note && status === "source_error") metaDetail.textContent = snapshot.source_note;
   const players = Array.isArray(snapshot.players) ? snapshot.players : [];
+  const running = status === "backend_disconnected" ? null : snapshot.game_running;
+  const game = $("gamePresence");
+  game.textContent = running === true ? "Deadlock running" :
+    running === false ? "Deadlock closed" : "Steam status unavailable";
+  game.classList.toggle("pill-ok", running === true);
+  game.classList.toggle("pill-neutral", running !== true);
+  const confirmed = status === "in_match" && !snapshot.stale && snapshot.account_saved &&
+    players.some(player => player.is_local);
+  const account = $("accountPresence");
+  account.textContent = !snapshot.account_saved ? "Save account ID to verify" :
+    confirmed ? "Your account is in this match" :
+    status === "in_match" ? "Account not seen in roster" : "Waiting for roster";
+  account.classList.toggle("pill-ok", Boolean(confirmed));
+  account.classList.toggle("pill-neutral", !confirmed);
   $("livePlayerCount").textContent = `${players.length} / 12`;
   if (!players.length) {
     $("liveRoster").innerHTML = `<div class="empty-card">The live roster will appear here when a Deadlock match is detected.</div>`;

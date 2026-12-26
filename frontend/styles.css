@@ -1407,3 +1407,5 @@ code {
 .history-row strong { flex:1; text-align:left; }
 .history-row:hover, .history-row:focus-visible { background:#30232b; }
 .history-row span:last-child { color:#ffaaaa; }
+
+.live-status-stack { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }

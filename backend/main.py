@@ -7,6 +7,7 @@ Serves both the verified JSON API (`/api/*`) and the dark esports web dashboard
 from __future__ import annotations
 
 import sys
+from .game_presence import watch_deadlock
 import json
 from time import monotonic
 import asyncio
@@ -109,13 +110,30 @@ def create_app(
     live_task: asyncio.Task[None] | None = None
     auto_detection_task: asyncio.Task[None] | None = None
     refresh_advice = None
+    game_running = None
+    game_events = asyncio.Queue()
+    launch_changed = asyncio.Event()
+
+    def snapshot():
+        return {**live_current, "game_running": game_running,
+                "account_saved": bool(live_settings.get("account_id"))}
+
+    async def game_monitor():
+        nonlocal game_running
+        while True:
+            value = await game_events.get()
+            if game_running != value:
+                game_running = value
+                launch_changed.set()
+                await publish_live()
+
     previous = {}
     publish_lock = asyncio.Lock()
 
     async def publish_live(force: bool = False) -> None:
         nonlocal previous
         async with publish_lock:
-            current = live_current.copy()
+            current = snapshot()
             if current == previous and not force:
                 return
             if force or previous.keys() - current.keys():
@@ -306,9 +324,20 @@ def create_app(
         nonlocal live_task
         last_match_id: int | None = None
         while live_settings.get("auto_detect") and live_settings.get("account_id"):
+            launch_changed.clear()
+            if game_running is False:
+                live_current.clear()
+                live_current.update(connected=False, connection_status="auto_detection_game_closed",
+                                    source_note="Launch Deadlock to resume automatic match discovery.",
+                                    players=[], enemy_players=[], players_count=0, analysis={})
+                await publish_live(force=True)
+                await launch_changed.wait()
+                continue
             account_id = int(live_settings["account_id"])
             try:
                 active = await client.fetch_active_matches(account_id=account_id)
+                if game_running is False:
+                    continue
                 match = next((candidate for candidate in active if any(
                     int(player.get("account_id", -1) or -1) == account_id for player in candidate.get("players", [])
                 )), None)
@@ -325,7 +354,9 @@ def create_app(
                     })
                     await publish_live()
                 else:
+                    live_current.clear()
                     live_current.update({
+                        "players": [], "enemy_players": [], "players_count": 0, "analysis": {},
                         "connected": False,
                         "connection_status": "auto_detection_waiting",
                         "phase": "Waiting for active match",
@@ -337,11 +368,14 @@ def create_app(
             except (DeadlockAPIError, ValueError, TypeError) as exc:
                 live_current.update({"connection_status": "auto_detection_error", "source_note": f"Match discovery failed: {exc}"})
                 await publish_live()
-            await asyncio.sleep(20)
+            try:
+                await asyncio.wait_for(launch_changed.wait(), timeout=20)
+            except asyncio.TimeoutError:
+                pass
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        nonlocal auto_detection_task
+        nonlocal auto_detection_task, game_running
         init_db(db_path)
         seed_baseline_data(db_path)
         with get_db(db_path) as conn:
@@ -355,15 +389,21 @@ def create_app(
             "build_focus": saved.get("build_focus", "balanced"),
             "performance_mode": saved.get("performance_mode", "balanced"),
         })
-        if live_settings["auto_detect"] and live_settings["account_id"]:
-            auto_detection_task = asyncio.create_task(auto_detect_loop())
-        try:
-            yield
-        finally:
-            for task in (auto_detection_task, live_task):
-                if task and not task.done():
+        with watch_deadlock(game_events.put_nowait):
+            try:
+                game_running = await asyncio.wait_for(game_events.get(), timeout=2)
+            except asyncio.TimeoutError:
+                game_running = None
+            monitor = asyncio.create_task(game_monitor())
+            if live_settings["auto_detect"] and live_settings["account_id"]:
+                auto_detection_task = asyncio.create_task(auto_detect_loop())
+            try:
+                yield
+            finally:
+                tasks = [task for task in (monitor, auto_detection_task, live_task) if task]
+                for task in tasks:
                     task.cancel()
-            await asyncio.gather(*(task for task in (auto_detection_task, live_task) if task), return_exceptions=True)
+                await asyncio.gather(*tasks, return_exceptions=True)
 
     app = FastAPI(
         title=APP_NAME,
@@ -700,7 +740,7 @@ def create_app(
 
     @app.get("/api/live")
     def api_live_snapshot() -> dict[str, Any]:
-        return live_current
+        return snapshot()
 
     @app.get("/api/live/settings")
     def api_get_live_settings() -> dict[str, Any]:
@@ -723,6 +763,7 @@ def create_app(
         if refresh_advice:
             refresh_advice()
         if not restart_discovery:
+            await publish_live()
             return dict(live_settings)
         if auto_detection_task and not auto_detection_task.done():
             auto_detection_task.cancel()
@@ -796,7 +837,7 @@ def create_app(
         await websocket.accept()
         try:
             async with publish_lock:
-                await websocket.send_json(live_current)
+                await websocket.send_json(snapshot())
                 live_clients.add(websocket)
             record_websocket_send()
             while True:

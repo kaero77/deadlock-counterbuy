@@ -49,8 +49,9 @@ class BroadcastTests(unittest.TestCase):
             with TestClient(create_app(Path(tmp) / "live.db")) as client, client.websocket_connect("/ws/live") as ws:
                 ws.receive_json()
                 client.post("/api/live/settings", json={"account_id": 10, "build_focus": "weapon"})
+                self.assertTrue(ws.receive_json()["delta"]["account_saved"])
                 client.post("/api/live/connect", json={"match_id": 1})
-                ws.receive_json()
+                self.assertEqual(ws.receive_json()["connection_status"], "connecting")
                 first = ws.receive_json()["delta"]
                 self.assertEqual(first["enemy_team"], 1)
                 self.assertEqual(first["analysis"]["build_focus"], "weapon")
