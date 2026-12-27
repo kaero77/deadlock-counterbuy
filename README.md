@@ -6,9 +6,10 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.4.12 desktop release)
+## What It Does Right Now (v0.4.13 desktop release)
 
 - **Made by Kayvee** | [Build status and remaining checks](docs/status.md)
+- **Purchased items** - 173 offline shop icons, names and purchase counts. The purple dashboard and overlay share the same item artwork.
 - **Hero abilities** - Offline icons and labels for 52 base kits. The screenshot reader accounts for respawn timers.
 - **My Game** - Choose the enemy side and Watch Steam screenshots. Hold Tab and press the Steam screenshot key (default F12). You can also import a scoreboard. Local recommendations refresh with newly recognized items. Manual correction and optional Buy Plan lineup support remain available. [Instructions and limitations](docs/status.md).
 - **No broadcast** - Import a full game screenshot locally for portrait recognition. Confirm the draft and optionally display it on the overlay. Experimental, no stat or item recognition.

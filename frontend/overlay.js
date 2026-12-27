@@ -69,7 +69,7 @@ function render() {
       : "No live threat data.";
     const recommendations = analysis?.recommendations || [];
     document.getElementById("recommendations").innerHTML = recommendations.length
-      ? recommendations.slice(0, 3).map((item) => `<div class="item">${escapeHtml(item.name || "Counter item")}<span class="score">${escapeHtml(item.priority || "")}</span></div>`).join("")
+      ? recommendations.slice(0, 3).map((item) => `<div class="item">${shopIcon(item)}${escapeHtml(item.name || "Counter item")}<span class="score">${escapeHtml(item.priority || "")}</span></div>`).join("")
       : "No live recommendations.";
 
 }

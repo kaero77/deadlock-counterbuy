@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="shop/mark.svg" type="image/svg+xml">
   <title>Deadlock Counterbuy | Made by Kayvee</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -13,12 +14,7 @@
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
-            <path d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M12 7L16.5 12L12 17L7.5 12L12 7Z" fill="currentColor"/>
-          </svg>
-        </div>
+        <img class="brand-mark" src="shop/mark.svg" width="40" height="40" alt="">
         <div>
           <div class="brand-title">DEADLOCK <span class="accent">COUNTERBUY</span></div>
           <div class="brand-sub">Made by Kayvee</div>
@@ -189,9 +185,9 @@
                 <input type="file" hidden id="boardFile" accept="image/jpeg,image/png,image/webp">
                 <span id="tabStatus" role="status">Hold Tab and press F12 with the Steam overlay enabled.</span>
               </div>
-              <p class="muted">Steam saves each screenshot. Counterbuy checks all 72 enemy slots locally. Clear observations between matches.</p>
+              <p class="muted"><kbd>Tab</kbd> + <kbd>F12</kbd> saves a Steam screenshot. Clear observations between matches.</p>
             </div>
-            <details id="manualTools"><summary>Manual scans, corrections &amp; logging</summary>
+            <details id="manualTools"><summary>Manual scans &amp; settings</summary>
             <p class="muted">If Buy Plan is installed, launch with logging before joining for enemy lineup updates. Otherwise scan heroes below. Choose a screenshot below to correct one inventory.</p>
             <div class="record-controls">
               <label>Enemy <select id="observedHero"><option value="0">Unassigned items</option></select></label>
@@ -296,7 +292,7 @@
         <div class="live-layout">
           <section class="live-roster-panel">
             <div class="section-heading">
-              <h2>Player Roster</h2>
+              <h2>Player roster</h2>
               <span id="livePlayerCount" class="section-count">0 / 12</span>
             </div>
             <div id="liveRoster" class="live-roster-grid">
@@ -318,7 +314,7 @@
               <div id="liveThreatBars" class="threat-bars"><p class="muted">Waiting for enemy roster data.</p></div>
             </section>
             <section class="panel-card">
-              <div class="section-heading"><h2>Counter Recommendations</h2></div>
+              <div class="section-heading"><h2>Counter recommendations</h2></div>
               <div id="liveRecommendations" class="recommendation-list"><p class="muted">Recommendations update from available enemy data.</p></div>
             </section>
           </aside>
@@ -550,6 +546,7 @@
     </div>
   </div>
 
+  <script src="shop/icons.js"></script>
   <script src="live-state.js"></script>
   <script src="inventory.js"></script>
   <script src="hud.js"></script>

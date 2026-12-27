@@ -1,12 +1,18 @@
-# Deadlock Counterbuy | Windows v0.4.12 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.4.13 | Made by Kayvee
 
-[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.12) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.4.13) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
 
 ## My Game
 
 Choose **Live Companion > Use My Game**. This stops public match discovery and spectating. This preference persists until you exit the mode. Observations stay in memory and reset on a new logged lobby or game exit. Use Clear observations between matches if logging is off. New observations use the existing local scoring engine and overlay. No account or match ID is required.
+
+### Shop icons and purple interface in v0.4.13
+
+The roster pairs purchase names with icons and shows item counts. Hover over the four ability icons for names. The same shop art appears on recommendations, the overlay, Match Analyzer, Live Draft and Counter Library. Icons for all 173 items in the recognition catalog are bundled locally. Items outside the catalog still display their names. The Windows icon, header and overlay use a violet shield.
+
+The scanner now checks square edges and compares the top part of active items when a badge covers the bottom. In a browser replay of the supplied 1920×1080 screenshot it detected 21 purchases across six enemy columns, including Shiv's Cold Front and Holliday's Healing Rite. All 21 item icons and 24 ability icons loaded. This is a single replay. Live game accuracy and performance remain unverified. Clear observations before rescanning if a prior version added false matches.
 
 ### Respawn portraits and ability icons in v0.4.12
 
@@ -115,11 +121,11 @@ Enemy priority sums the existing engine's threat signals for each enemy and name
 - Live Companion opens first on desktop. Select the opposing team manually or save a numeric Steam account ID. Automatic discovery only sees public indexed matches. A second broadcast returned relay waiting messages. Match ID cannot force a private or unavailable broadcast to stream.
 - Health, level, available souls, net worth and ultimate training use controller fields. The timeline records changes observed after connection. Removal can mean a sale or an upgrade. Timestamps describe local observations, not exact game time.
 - WebSocket connections receive an initial snapshot and then changed players and sections. Delivery batches changes over 150 ms. Scoring follows hero, inventory and existing kill and healing thresholds. The overlay ignores roster-only updates. Performance, Balanced and Detailed modes show 5, 15 and 60 recent changes.
-- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.12 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
+- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.13 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
 
 ## Performance and next work
 
-No v0.4.12 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
+No v0.4.13 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
 
 | Build and state | Normalized CPU | Private MiB | Summed working sets MiB |
 | --- | ---: | ---: | ---: |

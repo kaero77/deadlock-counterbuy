@@ -1257,6 +1257,7 @@ def create_app(
     # --- Static Frontend ---
 
     if FRONTEND_DIR.exists():
+        app.mount("/shop", StaticFiles(directory=str(FRONTEND_DIR / "shop")), name="shop")
         app.mount("/abilities", StaticFiles(directory=str(FRONTEND_DIR / "abilities")), name="abilities")
         app.mount("/portraits", StaticFiles(directory=str(FRONTEND_DIR / "portraits")), name="portraits")
         app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")

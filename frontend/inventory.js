@@ -1,20 +1,20 @@
 // Compare the center of each visible icon, ignoring borders and tier trim.
-function itemVector(rgb, stride) {
-  const v = new Float32Array(300);
+function itemVector(rgb, stride, rows=10) {
+  const v = new Float32Array(rows*30);
   const mean = [0, 0, 0];
   let n = 0, energy = 0;
-  for (let y=1; y<11; y++) for (let x=1; x<11; x++) {
+  for (let y=1; y<=rows; y++) for (let x=1; x<11; x++) {
     for (let c=0; c<3; c++) {
       const value = rgb[(12*y+x)*stride+c];
       v[n++] = value;
-      mean[c] += value/100;
+      mean[c] += value/(10*rows);
     }
   }
   for (let i=0; i<v.length; i++) {
     v[i] -= mean[i%3];
     energy += v[i] * v[i];
   }
-  if (energy < 300*14*14) return null;
+  if (energy < v.length*14*14) return null;
   const length = Math.sqrt(energy);
   const feature = v.map(value => value/length);
   feature.mean = mean;
@@ -320,20 +320,42 @@ function tabHero(frame,center,portraits) {
   return best && best[1]>=minimum && best[1]-(ranked[1]?.[1]||0)>(countdown ? .085 : .055) ? best[0] : 0;
 }
 
-function tabInventory(frame,center,templates) {
+// A translucent scoreboard also shows the map underneath empty slots.
+// Require edges on at least three sides before accepting a texture match.
+function hasItemEdges(frame,cx,cy) {
+  const origin=(Math.round(cy)*1920+Math.round(cx))*4;
+  let edges=0;
+  for(const normal of [4,-4,7680,-7680]) {
+    const tangent=Math.abs(normal)===4 ? 7680 : 4;
+    for(let d=9;d<=16;d++) {
+      let sum=0;
+      for(let q=-10;q<=10;q+=2) {
+        const pos=origin+normal*d+tangent*q;
+        for(let k=0;k<3;k++) sum+=Math.abs(frame[pos+k]-frame[pos+k+2*normal]);
+      }
+      if(sum>11*3*12) { edges++; break; }
+    }
+  }
+  return edges>=3;
+}
+
+function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=center) {
   const keys=new Set(), rgb=new Uint8Array(432);
   for(let row=0;row<6;row++) for(let col=0;col<2;col++) {
     const cx=center+(col?17.6:-17.6), cy=346.6+row*35.2;
+    const alignedX=gridCenter+(col?17.6:-17.6);
+    const alignedY=349.5+row*35;
+    if(!hasItemEdges(frame,alignedX,alignedY)) continue;
     const vectors=[];
-    function sample(size,dx,dy) {
+    function sample(size,dx,dy,active=false) {
       let i=0;
       for(let y=0;y<12;y++) for(let x=0;x<12;x++) {
-        const px=Math.floor(cx+dx+(x-5.5)*size/12-.5);
-        const py=Math.floor(cy+dy+(y-5.5)*size/12-.5);
+        const px=Math.floor((active?alignedX:cx)+dx+(x-5.5)*size/12-.5);
+        const py=Math.floor((active?alignedY:cy)+dy+(y-5.5)*size/12-.5);
         const pos=(py*1920+px)*4;
         for(let k=2;k>=0;k--) rgb[i++]=(frame[pos+k]+frame[pos+k+4]+frame[pos+k+7680]+frame[pos+k+7684])/4;
       }
-      vectors.push(itemVector(rgb,3));
+      vectors.push(itemVector(rgb,3,active?8:10));
     }
     for(const size of [26,28,30]) for(const dx of [-2,0,2]) for(const dy of [-2,0,2]) sample(size,dx,dy);
     let item=identifyItem(vectors,templates,true);
@@ -341,6 +363,12 @@ function tabInventory(frame,center,templates) {
       // Retry only uncertain icons at intermediate offsets.
       for(const size of [26,28,30]) for(const dx of [-1,1]) for(const dy of [-1,1]) sample(size,dx,dy);
       item=identifyItem(vectors,templates,true);
+    }
+    if(!item && activeTemplates.length) {
+      // The ACTIVE badge obscures the bottom of the art.
+      vectors.length=0;
+      for(const size of [26,28,30]) for(const dx of [-2,-1,0,1,2]) for(const dy of [-2,-1,0,1,2]) sample(size,dx,dy,true);
+      item=identifyItem(vectors,activeTemplates,true);
     }
     if(item) keys.add(item.key);
   }
@@ -353,9 +381,11 @@ function readScoreboard(frame,refs,templates,left) {
     id,portraitFeatures(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),14,0,0,1,false)
   ]));
   const scans=[], seen=new Set();
+  const activeTemplates=templates.filter(t=>t.activeVector).map(t=>({...t,vector:t.activeVector}));
   for(let slot=0;slot<6;slot++) {
     const center=960+(left?-1:1)*(146+slot*88.75);
-    const items=tabInventory(frame,center,templates);
+    const gridCenter=960+(left?-1:1)*(146+slot*88);
+    const items=tabInventory(frame,center,templates,activeTemplates,gridCenter);
     let hero=tabHero(frame,center,portraits);
     if(seen.has(hero)) hero=0;
     if(!hero && !items.length) continue;
@@ -498,9 +528,10 @@ if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) 
   self.onmessage=async({data})=>{
     if(data.refs) {
       heroes=data.refs;
-      items=data.items.map(([key,name,raw])=>({
-        key,name,vector:itemVector(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),3)
-      }));
+      items=data.items.map(([key,name,raw,active])=>{
+        const pixels=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));
+        return {key,name,vector:itemVector(pixels,3),activeVector:active ? itemVector(pixels,3,8) : null};
+      });
       self.postMessage({ready:true});
       return;
     }

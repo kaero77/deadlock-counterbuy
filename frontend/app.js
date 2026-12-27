@@ -39,6 +39,12 @@ function portrait(id, name) {
   const valid = Number.isInteger(id) && id > 0 && ![56, 57, 82].includes(id);
   return `<span class="portrait" aria-hidden="true">${label}${valid ? `<img src="portraits/${id}.webp" alt="" loading="lazy">` : ""}</span>`;
 }
+function purchases(items) {
+  if (!items?.length) return "";
+  const cells=items.map(item=>`<li>${shopIcon(item)}<span>${esc(item.name || "Unknown item")}</span></li>`);
+  return `<ul class="purchases" aria-label="Purchased items">${cells.join("")}</ul>`;
+}
+
 let baseKits = {};
 function abilityRow(player, observedOnly=false) {
   const id=player.hero_id;
@@ -48,12 +54,15 @@ function abilityRow(player, observedOnly=false) {
   const entries=names.map(name=>{
     const slot=kit.indexOf(name);
     const icon=slot<0 ? "" : `<img src="abilities/${id}-${slot}.webp" width="24" height="24" alt="" loading="lazy">`;
-    return `<span class="kit-ability" title="${esc(name)}">${icon}<span>${esc(name)}</span></span>`;
+    return `<span class="kit-ability${icon ? "" : " no-icon"}" title="${esc(name)}" aria-label="${esc(name)}">${icon}<span>${esc(name)}</span></span>`;
   });
   return `<div class="kit-abilities" role="group" aria-label="${observedOnly?"Observed abilities":"Base abilities"}">${entries.join("")}</div>`;
 }
 document.addEventListener("error", event => {
-  if (event.target.matches?.(".kit-ability img")) event.target.remove();
+  if (event.target.matches?.(".kit-ability img")) {
+    event.target.parentElement.classList.add("no-icon");
+    event.target.remove();
+  }
   if (event.target.matches?.(".portrait img")) event.target.remove();
 }, true);
 
@@ -174,7 +183,7 @@ function renderLiveDashboard(snapshot) {
     $("liveRoster").innerHTML = players.map((player) => {
       const teamClass = player.team === 0 ? "amber" : player.team === 1 ? "sapphire" : "unknown";
       const observedItems = player.active_items || [];
-      const items = observedItems.map((item) => esc(item.name)).join(" · ");
+      const items = purchases(observedItems);
       const ult = player.ultimate_ready === true
         ? "Ready"
         : player.ultimate_trained === true
@@ -186,10 +195,11 @@ function renderLiveDashboard(snapshot) {
       return `<article class="live-player-card ${teamClass}">
         <div class="live-player-head">
           ${portrait(player.hero_id, player.hero_name)}<div class="roster-identity"><div class="live-hero-name">${esc(player.hero_name || "Unknown hero")}</div><div class="live-player-name">${esc(player.player_name || "Name unavailable")} ${localTag}</div></div>
+          ${local ? abilityRow(player) : ""}
           <span class="live-team-label">${esc(player.team_name || "Team")}</span>
         </div>
-        ${abilityRow(player)}
-        ${local ? `<div class="live-player-items">${items || "No items detected"}</div>` : ""}
+        ${local ? "" : abilityRow(player)}
+        ${local ? `<div class="live-player-items"><div class="inventory-label">Purchased items <b>${observedItems.length}</b></div>${items || "No items detected"}</div>` : ""}
         ${rosterOnly ? "" : `<div class="live-player-stats">
           <span><b>${formatStat(player.kills)}/${formatStat(player.deaths)}/${formatStat(player.assists)}</b><small>K / D / A</small></span>
           <span><b>${formatStat(player.souls)}</b><small>Net worth</small></span>
@@ -198,7 +208,7 @@ function renderLiveDashboard(snapshot) {
           <span><b>${esc(ult)}</b><small>Ultimate</small></span>
         </div>
         <div class="live-player-items">Lv ${formatStat(player.level)} &middot; HP ${formatStat(player.health)}/${formatStat(player.max_health)} &middot; ${formatStat(player.wallet)} souls available</div>
-        <div class="live-player-items">${items ? `Observed items: ${items}` : "No items reported"}</div>`}
+        <div class="live-player-items">${items || "No items reported"}</div>`}
       </article>`;
     }).join("");
   }
@@ -433,7 +443,7 @@ function renderRecommendations(container, recs) {
             <div class="rec-title-group">
               <div class="rec-rank">${idx + 1}</div>
               <div>
-                <div class="rec-name">${esc(rec.name)}</div>
+                <div class="rec-name">${shopIcon(rec)}${esc(rec.name)}</div>
                 <div class="rec-badges">
                   <span class="badge ${slotBadgeClass(slot)}">${esc(slot.toUpperCase())}</span>
                   <span class="badge">${esc(tierText)} &bull; ${esc(costText)}</span>
@@ -448,6 +458,9 @@ function renderRecommendations(container, recs) {
             </div>
           </div>
 
+          <div class="rec-targets"><span>Counters</span> ${esc(ex.who_it_counters || "Enemy team")}</div>
+          <details class="rec-reasons" ${idx===0 || container.id!=="liveRecommendations" ? "open" : ""}>
+          <summary>Why &amp; when to buy</summary>
           <div class="rec-explain">
             <div class="explain-row">
               <span class="explain-key">Why Buy</span>
@@ -457,11 +470,8 @@ function renderRecommendations(container, recs) {
               <span class="explain-key">When To Buy</span>
               <span class="explain-val">${esc(ex.when || "")}</span>
             </div>
-            <div class="explain-row">
-              <span class="explain-key">Counters</span>
-              <span class="explain-val">${esc(ex.who_it_counters || "Enemy team")}</span>
-            </div>
           </div>
+          </details>
         </article>`;
     })
     .join("");
@@ -740,9 +750,7 @@ async function analyzeMatch(matchId) {
     const enemyPlayers = meta.teams?.[String(data.enemy_team)]?.players || [];
     $("matchEnemyRoster").innerHTML = enemyPlayers
       .map((p) => {
-        const itemsHtml = (p.active_items || [])
-          .map((it) => `<span class="item-mini ${esc(it.slot_type)}">${esc(it.name)}</span>`)
-          .join("");
+        const itemsHtml = purchases(p.active_items);
         return `
           <div class="roster-card">
             <div class="roster-top">
@@ -814,7 +822,7 @@ function renderDraftPickers() {
   $("draftItemChips").innerHTML = threatItems
     .map((it) => {
       const selected = state.draftItems.has(it.class_name);
-      return `<button type="button" class="chip-btn ${selected ? "selected" : ""}" data-item="${esc(it.class_name)}">${esc(it.name)}</button>`;
+      return `<button type="button" class="chip-btn ${selected ? "selected" : ""}" data-item="${esc(it.class_name)}">${shopIcon(it)}${esc(it.name)}</button>`;
     })
     .join("");
 
@@ -955,7 +963,7 @@ function renderLibrary() {
       return `
         <article class="lib-card">
           <div>
-            <h3>${esc(it.name)}</h3>
+            <h3>${shopIcon(it)}${esc(it.name)}</h3>
             <div class="rec-badges">
               <span class="badge ${slotBadgeClass(it.slot_type)}">${esc(it.slot_type.toUpperCase())}</span>
               <span class="badge">${it.tier ? `T${it.tier}` : "—"} &bull; ${esc(formatSouls(it.cost))}</span>
