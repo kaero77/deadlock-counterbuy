@@ -1069,6 +1069,9 @@ def create_app(
         if local_builds == new:
             return {"updated": False}
         local_builds.clear()
+        # Preserve the visual scoreboard order when resolving a previously unnamed slot.
+        ordered = [slot_heroes.get(i,-i) for i in range(1,7)]
+        local_builds.update((i,new[i]) for i in ordered if i in new)
         local_builds.update(new)
         await publish_local()
         return {"updated": True}
@@ -1254,6 +1257,7 @@ def create_app(
     # --- Static Frontend ---
 
     if FRONTEND_DIR.exists():
+        app.mount("/abilities", StaticFiles(directory=str(FRONTEND_DIR / "abilities")), name="abilities")
         app.mount("/portraits", StaticFiles(directory=str(FRONTEND_DIR / "portraits")), name="portraits")
         app.mount("/static", StaticFiles(directory=str(FRONTEND_DIR)), name="static")
 

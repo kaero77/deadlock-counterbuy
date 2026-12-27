@@ -1451,3 +1451,31 @@ code {
 .my-game-active .hud-panel { margin:0 0 10px; }
 .my-game-active .live-analysis-panel { display:flex; flex-direction:column; }
 .my-game-active .panel-card:has(#liveRecommendations) { order:-1; }
+
+.kit-abilities {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:5px 10px;
+  margin:9px 0;
+  padding:8px 0;
+  border-block:1px solid #ffffff10;
+}
+.kit-ability {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  color:#e4e2ea;
+  font-size:12px;
+  line-height:1.25;
+  overflow-wrap:anywhere;
+}
+.kit-ability img {
+  width:26px;
+  height:26px;
+  flex:none;
+  object-fit:contain;
+  background:#242530;
+  border:1px solid #40414f;
+  padding:2px;
+  border-radius:6px;
+}

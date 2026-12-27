@@ -266,50 +266,58 @@ function setupInventory() {
 // The standard Tab view places six columns on either side of the clock.
 // All coordinates are in the centered 1920-wide game HUD, independent of DPI.
 function portraitFeatures(data,stride,x,y,step,bgr) {
-  const luma=[],redBlue=[],green=[];
+  const luma=[],redBlue=[],green=[],alpha=[];
   for(let j=2;j<17;j++) for(let i=2;i<12;i++) {
     const k=(Math.floor((j+.5)*step+y)*stride+Math.floor((i+.5)*step+x))*4;
     const r=data[k+(bgr?2:0)], g=data[k+1], b=data[k+(bgr?0:2)];
+    if(!bgr) alpha.push(data[k+3]);
     luma.push(r+2*g+b);
     redBlue.push(r-b);
     green.push(g-(r+b)/2);
   }
-  return [luma,redBlue,green];
+  return [luma,redBlue,green,alpha];
 }
 
-function correlation(x,y,mask) {
+function correlation(x,y,mask,alpha) {
   let n=0,sx=0,sy=0,sxx=0,syy=0,sxy=0;
   for(let i=0;i<x.length;i++) {
-    if(mask[i]) continue;
+    if(mask[i] || (alpha && alpha[i]<180)) continue;
     n++; sx+=x[i]; sy+=y[i]; sxx+=x[i]*x[i]; syy+=y[i]*y[i]; sxy+=x[i]*y[i];
   }
+  if(n<52) return 0;
   return (n*sxy-sx*sy)/Math.sqrt((n*sxx-sx*sx)*(n*syy-sy*sy)) || 0;
 }
 
 function tabHero(frame,center,portraits) {
-  // Respawn digits replace the portrait, so retain the slot instead.
+  // A countdown dims the portrait and covers the lower face.
   let red=0;
   for(let y=35;y<69;y+=2) for(let x=Math.round(center)-22;x<center+22;x+=2) {
     const k=(1920*y+x)*4;
     if(frame[k+2]>150 && frame[k+1]<85 && frame[k]<85) red++;
   }
-  const minimum=red>12 ? .72 : .39;
+  const countdown=red>12;
+  const minimum=countdown ? .72 : .39;
   const scores=new Map();
-  for(let dx=-3;dx<=4;dx++) for(let y=0;y<=10;y+=2) for(let width=56;width<=68;width+=2) {
+  const range=countdown ? 6 : 4;
+  for(let dx=-range;dx<=range;dx++) for(let y=countdown?-6:0;y<=12;y+=2) for(let width=56;width<=(countdown?74:68);width+=2) {
     const a=portraitFeatures(frame,1920,center+dx-width/2,y,width/14,true);
-    // Suppress bright streaks and green combat effects over the portrait.
-    const mask=a[0].map((value,i)=>value>520 || a[2][i]>12);
-    if(mask.filter(Boolean).length>55) mask.fill(false);
+    // Ignore the digits and their outline. Transparent parts of the reference
+    // reveal the scoreboard background, so exclude those from the retry too.
+    const mask=a[0].map((value,i)=>countdown
+      ? Math.abs((Math.floor(i/10)+2.5)*width/14+y-59)<14 &&
+        Math.abs((i%10-4.5)*width/14+dx)<(red>50?19:11)
+      : value>520 || a[2][i]>12);
+    if(!countdown && mask.filter(Boolean).length>55) mask.fill(false);
     for(const [id,b] of portraits) {
-      const luma=correlation(a[0],b[0],mask);
+      const luma=correlation(a[0],b[0],mask,countdown ? b[3] : null);
       if(luma<.35) continue;
-      const score=.62*luma+.26*correlation(a[1],b[1],mask)+.12*correlation(a[2],b[2],mask);
+      const score=countdown ? luma : .62*luma+.26*correlation(a[1],b[1],mask)+.12*correlation(a[2],b[2],mask);
       if(score>(scores.get(id)||0)) scores.set(id,score);
     }
   }
   const ranked=[...scores].sort((a,b)=>b[1]-a[1]);
   const best=ranked[0];
-  return best && best[1]>=minimum && best[1]-(ranked[1]?.[1]||0)>.055 ? best[0] : 0;
+  return best && best[1]>=minimum && best[1]-(ranked[1]?.[1]||0)>(countdown ? .085 : .055) ? best[0] : 0;
 }
 
 function tabInventory(frame,center,templates) {

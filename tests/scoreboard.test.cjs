@@ -47,3 +47,26 @@ assert.equal(full.length,6);
 for(const card of full) {
   assert.deepEqual(Array.from(card.items),icons.slice((card.slot-1)*12,card.slot*12).map(t=>t[0]));
 }
+
+// A dimmed Shiv behind a red countdown must retain his fourth slot.
+frame.fill(0);
+const shiv=refs.find(t=>t[2]==="Shiv");
+const center=1372;
+draw(shiv[3].at(-1),14,19,center-32,0,64,87,4);
+for(let y=0;y<88;y++) for(let x=center-32;x<center+32;x++) {
+  const index=(y*1920+x)*4;
+  const gray=(frame[index]+2*frame[index+1]+frame[index+2])/8;
+  frame[index]=frame[index+1]=frame[index+2]=gray;
+  if(y>=49 && y<68 && Math.abs(x-center)<7) frame.set([0,45,255,255],index);
+}
+const countdown=ctx.readScoreboard(frame,refs,templates,false);
+assert.deepEqual(Array.from(countdown,c=>[c.slot,c.hero]),[[4,19]]);
+
+const kits=require("../frontend/abilities/kits.json");
+assert.deepEqual(kits,require("../backend/live_ids.json").kits);
+for(const [id,names] of Object.entries(kits)) {
+  names.forEach((name,i)=>{
+    const data=fs.readFileSync(`frontend/abilities/${id}-${i}.webp`);
+    assert.equal(data.toString("ascii",8,12),"WEBP",name);
+  });
+}

@@ -39,7 +39,21 @@ function portrait(id, name) {
   const valid = Number.isInteger(id) && id > 0 && ![56, 57, 82].includes(id);
   return `<span class="portrait" aria-hidden="true">${label}${valid ? `<img src="portraits/${id}.webp" alt="" loading="lazy">` : ""}</span>`;
 }
+let baseKits = {};
+function abilityRow(player, observedOnly=false) {
+  const id=player.hero_id;
+  const kit=Number.isInteger(id) ? baseKits[id] || [] : [];
+  const names=observedOnly ? player.abilities : (kit.length ? kit : player.abilities);
+  if(!names?.length) return "";
+  const entries=names.map(name=>{
+    const slot=kit.indexOf(name);
+    const icon=slot<0 ? "" : `<img src="abilities/${id}-${slot}.webp" width="24" height="24" alt="" loading="lazy">`;
+    return `<span class="kit-ability" title="${esc(name)}">${icon}<span>${esc(name)}</span></span>`;
+  });
+  return `<div class="kit-abilities" role="group" aria-label="${observedOnly?"Observed abilities":"Base abilities"}">${entries.join("")}</div>`;
+}
 document.addEventListener("error", event => {
+  if (event.target.matches?.(".kit-ability img")) event.target.remove();
   if (event.target.matches?.(".portrait img")) event.target.remove();
 }, true);
 
@@ -174,7 +188,7 @@ function renderLiveDashboard(snapshot) {
           ${portrait(player.hero_id, player.hero_name)}<div class="roster-identity"><div class="live-hero-name">${esc(player.hero_name || "Unknown hero")}</div><div class="live-player-name">${esc(player.player_name || "Name unavailable")} ${localTag}</div></div>
           <span class="live-team-label">${esc(player.team_name || "Team")}</span>
         </div>
-        ${local && player.abilities?.length ? `<div class="live-player-items">Kit · ${player.abilities.map(esc).join(" · ")}</div>` : ""}
+        ${abilityRow(player)}
         ${local ? `<div class="live-player-items">${items || "No items detected"}</div>` : ""}
         ${rosterOnly ? "" : `<div class="live-player-stats">
           <span><b>${formatStat(player.kills)}/${formatStat(player.deaths)}/${formatStat(player.assists)}</b><small>K / D / A</small></span>
@@ -743,7 +757,7 @@ async function analyzeMatch(matchId) {
               </div>
             </div>
             ${itemsHtml ? `<div class="roster-items">${itemsHtml}</div>` : `<div class="sold-note">No active threat items recorded</div>`}
-            ${p.abilities?.length ? `<div class="sold-note"><strong>Abilities</strong> &middot; ${p.abilities.map(esc).join(" &middot; ")}</div>` : ""}
+            ${abilityRow(p,true)}
             ${p.unknown_count ? `<div class="sold-note">${p.unknown_count} unlisted entries. Sync assets to refresh.</div>` : ""}
             ${p.sold_items_count > 0 ? `<div class="sold-note">${p.sold_items_count} sold/upgraded item(s) excluded from analysis</div>` : ""}
           </div>`;
@@ -1310,6 +1324,7 @@ async function init() {
     await loadHealth();
     const activeTab = document.querySelector(".nav-tab.active")?.dataset.tab;
     if (["library", "draft"].includes(activeTab)) switchTab(activeTab);
+    baseKits = await fetch("abilities/kits.json").then(r=>r.json()).catch(()=>({}));
     await loadLiveSettings();
     runDraftAnalysis();
     connectLiveStream();
