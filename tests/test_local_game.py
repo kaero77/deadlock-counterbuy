@@ -26,6 +26,25 @@ class LocalTests(unittest.TestCase):
             self.assertIsNone(tail.read(events.append))
             self.assertEqual(events, [(3, 1)])
 
+    def test_my_build_and_match_boundary(self):
+        with tempfile.TemporaryDirectory() as tmp, TestClient(create_app(Path(tmp)/"db", AsyncMock())) as c:
+            c.post("/api/live/local")
+            url = "/api/live/scoreboard"
+            board = {"side":"left", "team":0, "scans":[{"hero":3, "slot":1, "items":["upgrade_metal_skin"]}]}
+            self.assertTrue(c.post(url,json=board).json()["updated"])
+            first = c.get("/api/live").json()
+            self.assertEqual(first["enemy_team"], 0)
+            best = first["analysis"]["recommendations"][0]["class_name"]
+            board["mine"] = {"hero":1, "items":[best]}
+            self.assertTrue(c.post(url,json=board).json()["updated"])
+            current = c.get("/api/live").json()
+            self.assertTrue(current["prices"])
+            self.assertNotIn(best, [r["class_name"] for r in current["analysis"]["recommendations"]])
+            self.assertFalse(c.post(url,json=board).json()["updated"])
+            self.assertEqual(c.post(url,json=dict(board,side="right")).status_code, 409)
+            c.post("/api/live/observe",json={"roster":[]})
+            self.assertEqual(c.get("/api/live").json()["local_context"], {})
+
     def test_full_scoreboard_and_replacement(self):
         import json
         templates = json.loads((Path(__file__).parents[1] / "frontend/item-templates.json").read_text("utf8"))

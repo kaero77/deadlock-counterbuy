@@ -132,7 +132,7 @@ def player_patch(row, heroes, items):
               "m_iszPlayerName": "player_name"}
     patch = {alias: data[key] for key, alias in fields.items() if key in data}
     if team:
-        patch.update(team=team - 2, team_name="Amber Hand" if team == 2 else "Sapphire Flame")
+        patch.update(team=team - 2, team_name="Hidden King" if team == 2 else "Archmother")
     hero_id = data.get("m_nHeroID")
     if hero_id:
         hero = heroes.get(hero_id, {})

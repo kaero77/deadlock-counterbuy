@@ -1550,3 +1550,8 @@ kbd { padding:1px 5px; color:#d9c6ff; border:1px solid #493760; background:#2018
   .brand-title { font-size:12px; }
   .my-game-active .kit-ability img { width:23px; height:23px; }
 }
+
+#myWallet { width:105px; }
+#budgetAdvice { color:#d4baff; }
+.purchases button { cursor:pointer; color:#b8adc9; background:transparent; border:0; padding:3px; }
+.purchases button:hover, .purchases button:focus-visible { color:white; background:#662f79; }

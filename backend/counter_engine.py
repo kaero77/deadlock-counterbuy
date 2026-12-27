@@ -179,8 +179,8 @@ def parse_match_metadata(
         "winning_team": info.get("winning_team"),
         "start_time": info.get("start_time"),
         "teams": {
-            "0": {"name": "Amber Hand", "players": team_0},
-            "1": {"name": "Sapphire Flame", "players": team_1},
+            "0": {"name": "Hidden King", "players": team_0},
+            "1": {"name": "Archmother", "players": team_1},
         },
         "players_count": len(players),
     }

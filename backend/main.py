@@ -72,7 +72,15 @@ class ScannedCard(BaseModel):
     items: list[str] = Field(default_factory=list, max_length=12)
 
 
+class MyBuild(BaseModel):
+    hero: int = Field(gt=0)
+    items: list[str] = Field(default_factory=list, max_length=12)
+
+
 class Scoreboard(BaseModel):
+    team: Literal[0, 1] | None = None
+    side: Literal["left", "right"] | None = None
+    mine: MyBuild | None = None
     scans: list[ScannedCard] = Field(min_length=1, max_length=6)
 
 
@@ -132,6 +140,8 @@ def create_app(
     refresh_advice = None
     local_builds = {}
     slot_heroes = {}
+    local_context = {}
+    local_changes = {}
     local_clear = asyncio.Event()
     limited_until = 0.0
     watch_checked = None
@@ -395,12 +405,18 @@ def create_app(
 
     async def publish_local():
         with get_db(db_path) as conn:
-            players, analysis = analyze_local(conn, local_builds, live_settings["build_focus"])
+            team = local_context.get("team", 1)
+            players, analysis, ranked = measure("local_recommendation", lambda: analyze_local(
+                conn, local_builds, live_settings["build_focus"], local_context.get("owned", ()), team))
+        for player in players:
+            player["new_items"] = local_changes.get(player["hero_id"], [])
         live_current.clear()
         live_current.update(connection_status="local_game", connected=False, source="local_game",
-                            players=players, players_count=len(players), enemy_team=1, enemy_players=players,
-                            analysis=analysis, source_note="Local observations only. No spectator or Watch requests.")
-        await publish_live(force=True)
+                            players=players, players_count=len(players), enemy_team=team, enemy_players=players,
+                            local_context=dict(local_context), analysis=analysis,
+                            prices=[{"name":i["name"], "cost":i["cost"]} for i in ranked if i.get("cost")],
+                            source_note="Local observations only. No spectator or Watch requests.")
+        await publish_live()
 
     async def local_loop():
         nonlocal log_ready
@@ -431,7 +447,10 @@ def create_app(
                         last_team = None
                     slot_heroes.clear()
                     new = {hero: local_builds.get(hero, []) for hero in team}
-                    if new != local_builds:
+                    if new != local_builds or (not team and local_context):
+                        if not team:
+                            local_context.clear()
+                        local_changes.clear()
                         local_builds.clear()
                         local_builds.update(new)
                         await publish_local()
@@ -1001,6 +1020,8 @@ def create_app(
         live_settings["local_only"] = False
         local_builds.clear()
         slot_heroes.clear()
+        local_context.clear()
+        local_changes.clear()
         with get_db(db_path) as conn:
             set_meta(conn, "live_settings_json", json.dumps(live_settings))
         live_current.clear()
@@ -1041,6 +1062,27 @@ def create_app(
         known = {v[0] for v in index["items"].values() if v[2] == "upgrade"}
         new = dict(local_builds)
         slots = dict(slot_heroes)
+        context = dict(local_context)
+        if payload.side:
+            if local_builds and context.get("side", payload.side) != payload.side:
+                raise HTTPException(409, "Enemy side changed. Clear observations before scanning the other side.")
+            context["side"] = payload.side
+            if payload.team is not None:
+                context["team"] = payload.team
+            if payload.mine is None:
+                context.pop("hero", None)
+                context.pop("owned", None)
+        if payload.mine:
+            mine = payload.mine
+            if str(mine.hero) not in index["heroes"] or not set(mine.items) <= known or any(
+                    card.hero == mine.hero for card in payload.scans):
+                raise HTTPException(400, "Check your hero and enemy side.")
+            if context.get("hero", mine.hero) != mine.hero and local_builds:
+                raise HTTPException(409, "Your hero changed. Clear observations before starting a new match.")
+            context.update(hero=mine.hero, owned=sorted(set(mine.items)))
+        conflicts = sum(bool(card.hero and slots.get(card.slot, card.hero) != card.hero) for card in payload.scans)
+        if conflicts >= 3:
+            raise HTTPException(409, "This looks like a different match. Clear observations to start fresh.")
         seen = set()
         for card in payload.scans:
             if card.slot in seen or (card.hero and str(card.hero) not in index["heroes"]) or any(k not in known for k in card.items):
@@ -1066,8 +1108,16 @@ def create_app(
             merged = current + keep[:12-len(current)]
             new[hero] = old if set(merged) == set(old) else merged
         slot_heroes.update(slots)
-        if local_builds == new:
+        if local_builds == new and context == local_context:
             return {"updated": False}
+        local_context.clear()
+        local_context.update(context)
+        if local_builds != new:
+            local_changes.clear()
+            for hero, keys in new.items():
+                previous_items = local_builds.get(hero)
+                if previous_items is not None:
+                    local_changes[hero] = [k for k in keys if k not in previous_items]
         local_builds.clear()
         # Preserve the visual scoreboard order when resolving a previously unnamed slot.
         ordered = [slot_heroes.get(i,-i) for i in range(1,7)]
@@ -1099,7 +1149,10 @@ def create_app(
                 new[payload.hero] = list(dict.fromkeys(payload.items))
             if len([i for i in new if i]) > 6:
                 raise HTTPException(400, "Clear old enemies before adding a seventh hero.")
-        if new != local_builds:
+        if new != local_builds or (payload.roster == [] and local_context):
+            if payload.roster == []:
+                local_context.clear()
+            local_changes.clear()
             local_builds.clear()
             local_builds.update(new)
             await publish_local()

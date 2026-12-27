@@ -18,6 +18,7 @@ function itemVector(rgb, stride, rows=10) {
   const length = Math.sqrt(energy);
   const feature = v.map(value => value/length);
   feature.mean = mean;
+  feature.brightness = (mean[0]+mean[1]+mean[2])/3;
   return feature;
 }
 
@@ -30,7 +31,7 @@ function identifyItem(features, templates, translucent=false) {
       if (!v) continue;
       // Reject locks, empty backgrounds and differently colored lookalikes.
       // The Tab panel darkens icons. Preserve relative channel colors.
-      const dim=translucent ? Math.min(0,Math.max(-65,v.mean.reduce((sum,x,c)=>sum+x-t.vector.mean[c],0)/3)) : 0;
+      const dim=translucent ? Math.min(0,Math.max(-65,v.brightness-t.vector.brightness)) : 0;
       if (v.mean.some((level,c) => Math.abs(level - dim - t.vector.mean[c]) > 29)) continue;
       let score = 0;
       for (let j=0; j<v.length; j++) score += v[j]*t.vector[j];
@@ -75,6 +76,11 @@ function renderLocalControls(local, snapshot) {
     if (p.hero_id) dropdown.add(new Option(p.hero_name, String(p.hero_id)));
   }
   if (localHeroes.length) {
+    const mine=$("myHero");
+    if(mine.options.length===1) {
+      for(const hero of localHeroes) mine.add(new Option(hero.name,String(hero.id)));
+      mine.value=String(snapshot.local_context?.hero || "");
+    }
     const group = document.createElement("optgroup");
     group.label = "Other heroes";
     for (const hero of localHeroes) {
@@ -238,6 +244,14 @@ function setupInventory() {
       status.textContent = "Observations updated. Only supported threat signals affect recommendations.";
     } catch (e) { status.textContent = e.message; }
   }
+  $("liveRoster").addEventListener("click",event=>{
+    const button=event.target.closest("[data-remove-item]");
+    if(!button || !previousLocal) return;
+    const hero=Number(button.dataset.hero);
+    const player=latestLiveSnapshot.players.find(p=>p.hero_id===hero);
+    if(player) send({hero,items:player.active_items.map(i=>i.class_name).filter(k=>k!==button.dataset.removeItem)});
+  });
+  $("myWallet").oninput=()=>renderBudget(latestLiveSnapshot);
   apply.onclick = () => {
     const items = [...matches.querySelectorAll("input:checked")].map(c=>c.value);
     if (items.length) send({hero:Number($("observedHero").value),items});
@@ -260,7 +274,7 @@ function setupInventory() {
     const hero = Number($("observedHero").value);
     if (latestLiveSnapshot.players.some(p => p.hero_id === hero)) send({hero, items:[]});
   };
-  $("localClear").onclick = () => { tabGeneration++; $("tabStatus").textContent=tabEnabled ? "Ready · Hold Tab and press F12." : "Steam watcher off."; lastArea = null; send({roster:[]}); };
+  $("localClear").onclick = () => { tabGeneration++; $("myWallet").value=""; $("tabStatus").textContent=tabEnabled ? "Ready · Hold Tab and press F12." : "Steam watcher off."; lastArea = null; send({roster:[]}); };
 }
 
 // The standard Tab view places six columns on either side of the clock.
@@ -375,11 +389,36 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
   return [...keys];
 }
 
+const portraitCache=new WeakMap();
+function scanTeams(frame,refs,templates,left,hero) {
+  let scans=readScoreboard(frame,refs,templates,left), mine=null;
+  if(hero) {
+    const other=readScoreboard(frame,refs,templates,!left);
+    const here=scans.find(p=>p.hero===hero), there=other.find(p=>p.hero===hero);
+    if(Boolean(here)===Boolean(there)) throw Error("Couldn’t locate your hero reliably. Try another screenshot or choose Manual side.");
+    if(here) { left=!left; scans=other; }
+    mine={hero, items:(here || there).items};
+  }
+  // Match the two score banners together so an obscured header stays unlabelled.
+  function banner(x) {
+    let votes=0;
+    for(let y=60;y<=72;y+=2) for(let i=x;i<x+44;i+=2) {
+      const k=4*(1920*y+i), diff=frame[k+2]-frame[k];
+      votes+=diff>55 ? 1 : diff< -55 ? -1 : 0;
+    }
+    return Math.abs(votes)>78 ? Math.sign(votes) : 0;
+  }
+  const a=banner(880), b=banner(998);
+  const team=a*b===-1 ? Number((left?a:b)<0) : null;
+  return {scans,side:left?"left":"right",mine,team};
+}
+
 function readScoreboard(frame,refs,templates,left) {
   if(frame.length!==1920*576*4) throw Error("Unexpected scoreboard resolution.");
-  const portraits=refs.flatMap(([id,,,images])=>images.map(raw=>[
+  const portraits=portraitCache.get(refs) || refs.flatMap(([id,,,images])=>images.map(raw=>[
     id,portraitFeatures(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),14,0,0,1,false)
   ]));
+  portraitCache.set(refs,portraits);
   const scans=[], seen=new Set();
   const activeTemplates=templates.filter(t=>t.activeVector).map(t=>({...t,vector:t.activeVector}));
   for(let slot=0;slot<6;slot++) {
@@ -418,15 +457,16 @@ async function setupTabScan() {
     rejectPending?.(Error("Scan cancelled."));
     rejectPending=null;
   }
+  $("myHero").onchange=()=>{side.disabled=tabEnabled || !!$("myHero").value;};
   function processFrame(buffer,left) {
     return new Promise((resolve,reject)=>{
       rejectPending=reject;
       worker.onmessage=({data})=>{
         rejectPending=null;
         if(data.error) reject(Error(data.error));
-        else resolve(data.scans);
+        else resolve(data);
       };
-      worker.postMessage({buffer,left},[buffer]);
+      worker.postMessage({buffer,left,hero:Number($("myHero").value)},[buffer]);
     });
   }
   side.onchange=()=>{
@@ -458,24 +498,27 @@ async function setupTabScan() {
     if(busy) { if(!file) queued=true; return; }
     const generation=tabGeneration;
     busy=toggle.disabled=$("importBoard").disabled=true;
-    side.disabled=true;
+    $("myHero").disabled=side.disabled=true;
     try {
       if(!worker) await prepare(generation);
       const data=file ? await file.arrayBuffer() : await core.invoke("read_screenshot");
       if(generation!==tabGeneration) return;
       status.textContent="Checking 72 enemy slots…";
-      const scans=await processFrame(data instanceof ArrayBuffer ? data : new Uint8Array(data).buffer,side.value==="left");
+      const board=await processFrame(data instanceof ArrayBuffer ? data : new Uint8Array(data).buffer,side.value==="left");
+      const {scans}=board;
       if(!scans.length) throw Error("No clear scoreboard. Check the enemy side and capture while the items are visible.");
       if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") return;
-      const result=await apiFetch("/api/live/scoreboard",{method:"POST",body:JSON.stringify({scans})});
+      const result=await apiFetch("/api/live/scoreboard",{method:"POST",body:JSON.stringify(board)});
       if(generation!==tabGeneration) return;
+      side.value=board.side;
       const total=scans.reduce((count,s)=>count+s.items.length,0);
       status.textContent=new Date().toLocaleTimeString()+" · "+scans.length+"/6 enemies · "+total+" items matched · "+
         (result.updated?"Counters updated":"No new observations");
     } catch(e) { if(generation===tabGeneration) status.textContent=String(e.message||e); }
     finally {
       busy=toggle.disabled=$("importBoard").disabled=false;
-      side.disabled=tabEnabled;
+      $("myHero").disabled=false;
+      side.disabled=tabEnabled || !!$("myHero").value;
       if(!tabEnabled) releaseWorker();
       if(tabEnabled && latestLiveSnapshot?.connection_status!=="local_game") toggle.click();
       if(queued) { queued=false; if(tabEnabled) readBoard(); }
@@ -511,7 +554,8 @@ async function setupTabScan() {
     } catch(e) {status.textContent=String(e.message||e);}
     finally {
       if(!tabEnabled) releaseWorker();
-      side.disabled=tabEnabled;
+      $("myHero").disabled=false;
+      side.disabled=tabEnabled || !!$("myHero").value;
       report();
       toggle.disabled=$("importBoard").disabled=false;
       toggle.textContent=tabEnabled ? "Stop watching" : "Watch Steam screenshots";
@@ -549,7 +593,7 @@ if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) 
       for(let i=0;i<frame.length;i+=4) {
         const r=frame[i]; frame[i]=frame[i+2]; frame[i+2]=r;
       }
-      self.postMessage({scans:readScoreboard(frame,heroes,items,data.left)});
+      self.postMessage(scanTeams(frame,heroes,items,data.left,data.hero));
     } catch(e) { self.postMessage({error:e.message}); }
   };
 }

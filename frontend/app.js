@@ -39,9 +39,25 @@ function portrait(id, name) {
   const valid = Number.isInteger(id) && id > 0 && ![56, 57, 82].includes(id);
   return `<span class="portrait" aria-hidden="true">${label}${valid ? `<img src="portraits/${id}.webp" alt="" loading="lazy">` : ""}</span>`;
 }
-function purchases(items) {
+function renderBudget(snapshot) {
+  const wallet=$("myWallet").valueAsNumber;
+  const choices=snapshot.prices || [], top=choices[0];
+  const affordable=choices.find(i=>i.cost<=wallet);
+  const count=snapshot.local_context?.owned?.length;
+  let text=count==null ? "" : count+" of your items recognized. ";
+  if(top && Number.isInteger(wallet) && wallet>=0) {
+    if(affordable) text+="Buy now · "+affordable.name+" ("+affordable.cost+"). ";
+    if(top.cost>wallet) text+="Save "+(top.cost-wallet)+" more for "+top.name+".";
+  }
+  $("budgetAdvice").textContent=text;
+}
+function purchases(items, player=null) {
   if (!items?.length) return "";
-  const cells=items.map(item=>`<li>${shopIcon(item)}<span>${esc(item.name || "Unknown item")}</span></li>`);
+  const cells=items.map(item=>{
+    const fresh=player?.new_items?.includes(item.class_name);
+    const remove=player ? `<button type="button" data-hero="${player.hero_id}" data-remove-item="${esc(item.class_name)}" aria-label="Remove ${esc(item.name)}" title="Remove sold or incorrect item">×</button>` : "";
+    return `<li title="${Number(item.cost)||"Unknown"} souls">${shopIcon(item)}<span>${esc(item.name || "Unknown item")}${fresh ? " · NEW" : ""}</span>${remove}</li>`;
+  });
   return `<ul class="purchases" aria-label="Purchased items">${cells.join("")}</ul>`;
 }
 
@@ -177,13 +193,18 @@ function renderLiveDashboard(snapshot) {
   account.classList.toggle("pill-ok", Boolean(confirmed));
   account.classList.toggle("pill-neutral", !confirmed);
   $("livePlayerCount").textContent = rosterOnly ? `${players.length} listed` : failed && !players.length ? "Unavailable" : `${players.length} observed`;
+  if(local) {
+    renderBudget(snapshot);
+    const team=snapshot.local_context?.team;
+    if(team!=null) $("livePlayerCount").textContent+=" · "+(team===0?"Hidden King":"Archmother");
+  }
   if (!players.length) {
     $("liveRoster").innerHTML = `<div class="empty-card">${local ? "Waiting for your local lineup or an inventory scan." : failed ? "No live player data. Use Live Draft to enter enemy heroes and items manually." : "Waiting for broadcast player data."}</div>`;
   } else {
     $("liveRoster").innerHTML = players.map((player) => {
-      const teamClass = player.team === 0 ? "amber" : player.team === 1 ? "sapphire" : "unknown";
+      const teamClass = local && snapshot.local_context?.team==null ? "unknown" : player.team === 0 ? "amber" : player.team === 1 ? "sapphire" : "unknown";
       const observedItems = player.active_items || [];
-      const items = purchases(observedItems);
+      const items = purchases(observedItems,local ? player : null);
       const ult = player.ultimate_ready === true
         ? "Ready"
         : player.ultimate_trained === true

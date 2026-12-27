@@ -70,3 +70,14 @@ for(const [id,names] of Object.entries(kits)) {
     assert.equal(data.toString("ascii",8,12),"WEBP",name);
   });
 }
+
+assert.throws(()=>ctx.scanTeams(frame,refs,templates,true,9999), /locate your hero/);
+for(let y=60;y<=72;y++) for(let i=0;i<44;i++) {
+  frame.set([0,130,210,255],(y*1920+880+i)*4);
+  frame.set([210,120,60,255],(y*1920+998+i)*4);
+}
+const auto=ctx.scanTeams(frame,refs,templates,false,19);
+assert.equal(auto.mine.hero,19);
+assert.equal(auto.side,"left");
+assert.equal(auto.team,0);
+assert.equal(ctx.scanTeams(frame,refs,templates,false,0).team,1);

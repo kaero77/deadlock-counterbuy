@@ -75,8 +75,8 @@
               <div class="inline-control">
                 <label for="matchEnemyTeam">Enemy Team</label>
                 <select id="matchEnemyTeam">
-                  <option value="1">Sapphire Flame</option>
-                  <option value="0">Amber Hand</option>
+                  <option value="1">Archmother</option>
+                  <option value="0">Hidden King</option>
                 </select>
               </div>
               <div class="inline-control">
@@ -119,7 +119,7 @@
             <div class="card">
               <div class="card-header">
                 <h2>Enemy Team Roster</h2>
-                <span class="card-tag" id="enemyTeamTag">Sapphire Flame</span>
+                <span class="card-tag" id="enemyTeamTag">Archmother</span>
               </div>
               <div id="matchEnemyRoster" class="roster-list"></div>
             </div>
@@ -180,12 +180,14 @@
             <div id="tabTools" class="hidden">
               <div class="record-controls">
                 <button class="btn btn-primary" type="button" id="tabToggle" aria-pressed="false">Watch Steam screenshots</button>
+                <label>My hero <select id="myHero"><option value="">Manual side</option></select></label>
                 <label>Enemies <select id="tabSide"><option value="right">Right side</option><option value="left">Left side</option></select></label>
                 <button type="button" class="btn btn-ghost btn-sm" id="importBoard">Import scoreboard</button>
                 <input type="file" hidden id="boardFile" accept="image/jpeg,image/png,image/webp">
                 <span id="tabStatus" role="status">Hold Tab and press F12 with the Steam overlay enabled.</span>
               </div>
-              <p class="muted"><kbd>Tab</kbd> + <kbd>F12</kbd> saves a Steam screenshot. Clear observations between matches.</p>
+              <div class="record-controls"><label>Souls <input type="number" min="0" id="myWallet" placeholder="Optional"></label><span id="budgetAdvice" role="status"></span></div>
+              <p class="muted">Choose your hero to find enemies and check your purchases automatically. <kbd>Tab</kbd> + <kbd>F12</kbd> saves a Steam screenshot. Clear observations between matches.</p>
             </div>
             <details id="manualTools"><summary>Manual scans &amp; settings</summary>
             <p class="muted">If Buy Plan is installed, launch with logging before joining for enemy lineup updates. Otherwise scan heroes below. Choose a screenshot below to correct one inventory.</p>
@@ -243,8 +245,8 @@
             <label for="liveEnemy">Enemy team</label>
             <select id="liveEnemy">
               <option value="">From account ID</option>
-              <option value="0">Amber Hand</option>
-              <option value="1">Sapphire Flame</option>
+              <option value="0">Hidden King</option>
+              <option value="1">Archmother</option>
             </select>
             <button type="submit" class="btn btn-primary btn-sm">Track Match</button>
             <button id="stopLiveTrackingBtn" type="button" class="btn btn-ghost btn-sm">Stop</button>

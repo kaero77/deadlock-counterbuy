@@ -1,14 +1,15 @@
 # Deadlock Counterbuy
 
-A free, open-source Deadlock counter-buying companion built with **Python + FastAPI + SQLite** and a dark charcoal/crimson esports web dashboard (zero Node.js required).
+A free, open-source Deadlock counter-buying companion built with **Python + FastAPI + SQLite** and a purple and black esports web dashboard (zero Node.js required).
 
 > **Core Principle:** Recommendations are chosen deterministically from verified Deadlock item effects and enemy threat signals—never invented by AI. The built-in explanation layer turns those verified facts into clear **Why**, **When**, and **Who** guidance.
 
 ---
 
-## What It Does Right Now (v0.4.13 desktop release)
+## What It Does Right Now (v0.5.0 desktop release)
 
 - **Made by Kayvee** | [Build status and remaining checks](docs/status.md)
+- **My Game** - Select your hero, then hold Tab and press F12 with Steam screenshot watching enabled. Check owned upgrades, enter available souls and remove incorrect observations.
 - **Purchased items** - 173 offline shop icons, names and purchase counts. The purple dashboard and overlay share the same item artwork.
 - **Hero abilities** - Offline icons and labels for 52 base kits. The screenshot reader accounts for respawn timers.
 - **My Game** - Choose the enemy side and Watch Steam screenshots. Hold Tab and press the Steam screenshot key (default F12). You can also import a scoreboard. Local recommendations refresh with newly recognized items. Manual correction and optional Buy Plan lineup support remain available. [Instructions and limitations](docs/status.md).
@@ -102,7 +103,7 @@ Optional environment variables:
 - **Broadcast coverage:** One controller stream supplies both teams, current upgrades, KDA, net worth, wallet, damage, healing and ultimate training. The timeline compares snapshots and labels observation time. It cannot identify why an item disappeared. Readiness and exact cooldowns remain unknown. The compact fallback ID index comes from the public /v1/assets heroes and items endpoints. Synced SQLite entries take precedence.
 - **Rate limits & indexing delays:** Brand-new matches may take a short while to appear in community indexing. High traffic can return HTTP `503` with `Retry-After`; the backend handles retries and caches matches in SQLite.
 - **Baseline vs. Live API data:** A verified offline baseline is bundled so the app works immediately. Click **Sync Live Deadlock API** inside the **Sync & Roadmap** tab whenever you want the latest patch numbers.
-- **Performance targets are not measured yet:** RAM, CPU, and GPU require repeatable Windows measurements against the same Deadlock session without Counterbuy.
+- **Performance** - See [measurements](docs/status.md#performance-and-next-work). Gameplay impact still needs a matched Deadlock session.
 - The on-demand `/api/performance` endpoint reports FastAPI working set, CPU samples, backend event processing, recommendation duration, and WebSocket send counts without a sampling thread. Whole-app and GPU figures still require Windows measurements.
 - **Performance acceptance criteria:** One backend process, no aggressive polling, changed-state WebSocket delivery, minimized rendering suppression, and event-triggered recommendation calculation. See [docs/performance-plan.md](docs/performance-plan.md).
 - [Current implementation and verification report](docs/status.md)

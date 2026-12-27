@@ -68,7 +68,7 @@ def local_tags(code):
     return tags
 
 
-def analyze_local(conn, builds, focus):
+def analyze_local(conn, builds, focus, owned=(), team=1):
     heroes, hero_classes, items, item_classes = load_lookup_maps(conn)
     fill_live_ids(heroes, hero_classes, items, item_classes)
     by_code = {v["class_name"]: v for v in items.values() if v["item_type"] == "upgrade"}
@@ -79,13 +79,13 @@ def analyze_local(conn, builds, focus):
         for key in keys:
             item = by_code.get(key)
             if item:
-                inventory.append({"name": item["name"], "class_name": key,
+                inventory.append({"name": item["name"], "class_name": key, "cost": item.get("cost"),
                                   "threat_tags": item.get("threat_tags") or local_tags(key)})
         players.append({"account_id": f"local-{ident}", "hero_id": ident, "hero_name": hero.get("name", f"Enemy slot {-ident}" if ident < 0 else "Enemy items"),
                         "abilities": asset_index().get("kits", {}).get(str(ident), []),
                         "hero_threat_tags": hero.get("threat_tags") or {}, "team_name": "Enemy",
-                        "team": 1, "active_items": inventory, "player_name": "Local observation"})
+                        "team": team, "active_items": inventory, "player_name": "Local observation"})
     if not players:
-        return [], {}
-    analysis, _ = score_live(players, list(item_classes.values()), set(), focus)
-    return players, analysis
+        return [], {}, []
+    analysis, ranked = score_live(players, list(item_classes.values()), set(owned), focus)
+    return players, analysis, ranked

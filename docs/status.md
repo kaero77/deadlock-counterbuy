@@ -1,12 +1,22 @@
-# Deadlock Counterbuy | Windows v0.4.13 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.5.0 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.4.13) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.5.0) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
 
 ## My Game
 
 Choose **Live Companion > Use My Game**. This stops public match discovery and spectating. This preference persists until you exit the mode. Observations stay in memory and reset on a new logged lobby or game exit. Use Clear observations between matches if logging is off. New observations use the existing local scoring engine and overlay. No account or match ID is required.
+
+### Personalized scoreboard scans in v0.5.0
+
+Select **My hero** before scanning to find the opposite side and read your purchases. If the scanner cannot locate your hero reliably, retake the screenshot or use **Manual side**. Manual side scans only the enemy half and clear your personal inventory from scoring. Team names follow the orange Hidden King and blue Archmother banners when both colors are clear.
+
+Recognized purchases on your hero exclude owned counters and reduce matching direct upgrade prices. Enter available souls manually to compare the best affordable option with the highest priority priced counter. Changing this field uses the existing ranking locally. Hero-specific synergies and automatic wallet reading remain future work.
+
+Later scans mark new enemy purchases. Remove a sold or misread purchase with **×**. A missed icon alone does not confirm a sale. Clear observations between matches. A changed enemy side, changed selected hero or three conflicting identified slots trigger a reset prompt.
+
+The supplied Wraith screenshot passed the browser test with the manual side initially set incorrectly. The scan selected the right side, identified Archmother and all six enemy heroes including Shiv, and rendered 21 item icons and 24 ability icons. A repeat scan skipped scoring. The budget, item correction, overlay rendering, Live Draft and catalog checks passed. The browser test simulated Steam file delivery.
 
 ### Shop icons and purple interface in v0.4.13
 
@@ -24,7 +34,7 @@ The app bundles 208 ability icons for 52 base kits from the [Deadlock API asset 
 
 v0.4.11 removed the game window capture code and keyboard listener after a reported Deadlock crash. Its cause is unconfirmed. Counterbuy no longer needs a particular window mode.
 
-1. Select your enemy side and choose **Watch Steam screenshots**. Use **Import scoreboard** to test an existing file without starting the game.
+1. Select your hero or choose the enemy side manually and choose **Watch Steam screenshots**. Use **Import scoreboard** to test an existing file without starting the game.
 2. With the [Steam overlay](https://help.steampowered.com/en/faqs/view/3978-072C-18DF-FBF9) enabled, hold Tab until the scoreboard is visible and tap the Steam screenshot key (default F12). Steam saves an image each time. Repeat to refresh. Tab alone does nothing in Counterbuy.
 3. Check the roster and counter panel. In **Manual scans, corrections & logging**, assign unclear slots starting from the clock. Clear observations between matches or when switching sides. Direct recipe components are removed when an upgrade is seen. Sales and unreadable icons may leave stale items.
 
@@ -121,11 +131,26 @@ Enemy priority sums the existing engine's threat signals for each enemy and name
 - Live Companion opens first on desktop. Select the opposing team manually or save a numeric Steam account ID. Automatic discovery only sees public indexed matches. A second broadcast returned relay waiting messages. Match ID cannot force a private or unavailable broadcast to stream.
 - Health, level, available souls, net worth and ultimate training use controller fields. The timeline records changes observed after connection. Removal can mean a sale or an upgrade. Timestamps describe local observations, not exact game time.
 - WebSocket connections receive an initial snapshot and then changed players and sections. Delivery batches changes over 150 ms. Scoring follows hero, inventory and existing kill and healing thresholds. The overlay ignores roster-only updates. Performance, Balanced and Detailed modes show 5, 15 and 60 recent changes.
-- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.13 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
+- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.5.0 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
 
 ## Performance and next work
 
-No v0.4.13 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
+### v0.5.0 idle measurements
+
+On this Windows PC with Deadlock closed, the release EXE used one bundled backend and six WebView2 processes. Each sample used 12 seconds of process CPU time normalized across all logical processors and an end-of-interval memory reading. The dashboard was in My Game, with no scan running and no overlay. A zero CPU reading means the counter registered no increase during that interval.
+
+| Dashboard | CPU | Private resident MiB | Summed working sets MiB | Private committed MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Open | 0.000% | 147.9 | 453.1 | 290.8 |
+| Minimized | 0.024% | 149.4 | 465.1 | 290.6 |
+
+Private resident memory excludes shared pages. It reached 155.1 MB open and 156.7 MB minimized, above the 150 MB goal. WebView2 accounted for 83.5 and 84.9 MiB respectively, with 57.1 MiB for Python and 7.4 MiB for the shell. Minimizing did not measurably reduce resident memory. The previously running v0.4.13 instance used 168.6 MiB and 0.54% CPU, but its uptime and prior activity differed. This comparison cannot establish a sustained improvement.
+
+The idle CPU samples were below 1%. GPU, FPS, overlay, repeated scans, live matches and full scoring need a same-session game baseline. The app caches portrait features and item brightness in the scan worker. Identical accepted observations skip scoring, and the wallet control makes no backend requests.
+
+### Earlier measurements
+
+Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
 
 | Build and state | Normalized CPU | Private MiB | Summed working sets MiB |
 | --- | ---: | ---: | ---: |
