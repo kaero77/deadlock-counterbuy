@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import sys
 from .game_presence import watch_deadlock
+from .local_game import analyze_local
 from .match_log import watch_log
 import json
 from time import monotonic
@@ -57,6 +58,12 @@ class SaveDraftRequest(BaseModel):
     ally_hero: str = Field(default="", max_length=60)
     build_focus: Literal["balanced", "weapon", "vitality", "spirit"] = "balanced"
     notes: str = Field(default="", max_length=500)
+
+
+class Observation(BaseModel):
+    hero: int = Field(default=0, ge=0)
+    items: list[str] = Field(default_factory=list, max_length=16)
+    roster: list[int] | None = Field(default=None, max_length=6)
 
 
 class LiveConnectRequest(BaseModel):
@@ -113,6 +120,8 @@ def create_app(
     live_task: asyncio.Task[None] | None = None
     auto_detection_task: asyncio.Task[None] | None = None
     refresh_advice = None
+    local_builds = {}
+    local_clear = asyncio.Event()
     limited_until = 0.0
     watch_checked = None
     log_ready = False
@@ -130,6 +139,8 @@ def create_app(
             value = await game_events.get()
             if game_running != value:
                 game_running = value
+                if value is False and live_settings.get("local_only"):
+                    local_clear.set()
                 launch_changed.set()
                 await publish_live()
 
@@ -371,6 +382,50 @@ def create_app(
             })
             await publish_live(force=True)
 
+    async def publish_local():
+        with get_db(db_path) as conn:
+            players, analysis = analyze_local(conn, local_builds, live_settings["build_focus"])
+        live_current.clear()
+        live_current.update(connection_status="local_game", connected=False, source="local_game",
+                            players=players, players_count=len(players), enemy_team=1, enemy_players=players,
+                            analysis=analysis, source_note="Local observations only. No spectator or Watch requests.")
+        await publish_live(force=True)
+
+    async def local_loop():
+        nonlocal log_ready
+        queue = asyncio.Queue()
+        last_team = None
+        def receive(team):
+            nonlocal last_team
+            if team != last_team or not team:
+                last_team = team
+                queue.put_nowait(team)
+        try:
+            with watch_log(lambda _: None, on_lineup=receive) as ready:
+                log_ready = ready
+                local_clear.clear()
+                await publish_live()
+                while True:
+                    reset = asyncio.create_task(local_clear.wait())
+                    update = asyncio.create_task(queue.get())
+                    try:
+                        await asyncio.wait((reset, update), return_when=asyncio.FIRST_COMPLETED)
+                        team = () if reset.done() else update.result()
+                    finally:
+                        reset.cancel()
+                        update.cancel()
+                        await asyncio.gather(reset, update, return_exceptions=True)
+                    if local_clear.is_set():
+                        local_clear.clear()
+                        last_team = None
+                    new = {hero: local_builds.get(hero, []) for hero in team}
+                    if new != local_builds:
+                        local_builds.clear()
+                        local_builds.update(new)
+                        await publish_local()
+        finally:
+            log_ready = False
+
     async def auto_detect_loop(manual=None, last_match_id=None) -> None:
         nonlocal log_ready
         if manual is not None:
@@ -475,6 +530,7 @@ def create_app(
             except (TypeError, ValueError):
                 saved = {}
         live_settings.update({
+            "local_only": bool(saved.get("local_only")),
             "auto_detect": bool(saved.get("auto_detect")),
             "account_id": saved.get("account_id"),
             "build_focus": saved.get("build_focus", "balanced"),
@@ -486,7 +542,10 @@ def create_app(
             except asyncio.TimeoutError:
                 game_running = None
             monitor = asyncio.create_task(game_monitor())
-            if live_settings["auto_detect"] and live_settings["account_id"]:
+            if live_settings.get("local_only"):
+                await publish_local()
+                auto_detection_task = asyncio.create_task(local_loop())
+            elif live_settings["auto_detect"] and live_settings["account_id"]:
                 auto_detection_task = asyncio.create_task(auto_detect_loop())
             try:
                 yield
@@ -842,6 +901,8 @@ def create_app(
         nonlocal auto_detection_task, live_task
         if payload.auto_detect and payload.account_id is None:
             raise HTTPException(status_code=400, detail={"error": "Enter your SteamID3/account ID to enable automatic match discovery."})
+        if live_settings.get("local_only") and payload.auto_detect:
+            await api_stop_live_tracking()
         restart_discovery = payload.auto_detect != live_settings["auto_detect"] or (payload.auto_detect and payload.account_id != live_settings["account_id"])
         live_settings.update({
             "auto_detect": payload.auto_detect,
@@ -851,6 +912,9 @@ def create_app(
         })
         with get_db(db_path) as conn:
             set_meta(conn, "live_settings_json", json.dumps(live_settings))
+        if live_settings.get("local_only"):
+            await publish_local()
+            return dict(live_settings)
         if refresh_advice:
             refresh_advice()
         if not restart_discovery:
@@ -897,6 +961,7 @@ def create_app(
         if auto_detection_task and not auto_detection_task.done():
             auto_detection_task.cancel()
             await asyncio.gather(auto_detection_task, return_exceptions=True)
+        live_settings["local_only"] = False
         live_settings["auto_detect"] = enabled
         if "account_id" in payload.model_fields_set:
             live_settings["account_id"] = payload.account_id
@@ -921,6 +986,8 @@ def create_app(
         live_task = None
         auto_detection_task = None
         live_settings["auto_detect"] = False
+        live_settings["local_only"] = False
+        local_builds.clear()
         with get_db(db_path) as conn:
             set_meta(conn, "live_settings_json", json.dumps(live_settings))
         live_current.clear()
@@ -936,6 +1003,48 @@ def create_app(
         })
         await publish_live(force=True)
         return {"stopped": True}
+
+    @app.get("/api/live/local/heroes")
+    def local_heroes():
+        return [{"id": int(key), "name": pair[1]} for key, pair in asset_index()["heroes"].items()
+                if key in asset_index().get("kits", {})]
+
+    @app.post("/api/live/local")
+    async def local_start():
+        nonlocal auto_detection_task
+        await api_stop_live_tracking()
+        live_settings["local_only"] = True
+        with get_db(db_path) as conn:
+            set_meta(conn, "live_settings_json", json.dumps(live_settings))
+        await publish_local()
+        auto_detection_task = asyncio.create_task(local_loop())
+        return {"local_only": True}
+
+    @app.post("/api/live/observe")
+    async def observe(payload: Observation):
+        if not live_settings.get("local_only"):
+            raise HTTPException(409, "Start My Game before applying a scan.")
+        index = asset_index()
+        if any(str(i) not in index["heroes"] for i in (payload.roster if payload.roster is not None else [payload.hero]) if i):
+            raise HTTPException(400, "Unknown hero")
+        if payload.roster is not None:
+            new = {i: local_builds.get(i, []) for i in payload.roster if i}
+        else:
+            known = {v[0] for v in index["items"].values() if v[2] == "upgrade"}
+            if any(key not in known for key in payload.items):
+                raise HTTPException(400, "Unknown upgrade")
+            new = dict(local_builds)
+            if not payload.hero and not payload.items:
+                new.pop(0, None)
+            else:
+                new[payload.hero] = list(dict.fromkeys(payload.items))
+            if len([i for i in new if i]) > 6:
+                raise HTTPException(400, "Clear old enemies before adding a seventh hero.")
+        if new != local_builds:
+            local_builds.clear()
+            local_builds.update(new)
+            await publish_local()
+        return {"updated": True}
 
     @app.get("/api/performance")
     def api_performance_snapshot() -> dict[str, Any]:
@@ -1101,7 +1210,7 @@ def create_app(
                 return FileResponse(str(FRONTEND_DIR / asset_name))
             return serve_asset
 
-        for asset_name in ("hud.js", "hud-templates.json", "live-state.js", "styles.css", "app.js", "overlay.html", "overlay.css", "overlay.js"):
+        for asset_name in ("inventory.js", "item-templates.json", "hud.js", "hud-templates.json", "live-state.js", "styles.css", "app.js", "overlay.html", "overlay.css", "overlay.js"):
             app.add_api_route(
                 f"/{asset_name}",
                 asset_handler(asset_name),

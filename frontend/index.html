@@ -172,6 +172,37 @@
             <div id="accountPresence" class="status-pill pill-neutral" role="status">Waiting for roster</div>
           </div>
         </div>
+        <section id="myGame" class="card">
+          <div class="record-controls">
+            <button class="btn btn-primary btn-sm" type="button" id="localStart">Use My Game</button>
+            <button class="btn btn-ghost btn-sm hidden" type="button" id="localExit">Exit My Game</button>
+            <strong id="localLabel">Local only · No spectator needed</strong>
+            <span class="muted">Stops public tracking. Exit My Game to return to Watch or manual match IDs.</span>
+          </div>
+          <div class="hidden" id="localTools">
+            <p class="muted">If Buy Plan is installed, launch with logging before joining for enemy lineup updates. Otherwise scan heroes below. To read items, show one enemy's inventory during the countdown.</p>
+            <div class="record-controls">
+              <label>Enemy <select id="observedHero"><option value="0">Unassigned items</option></select></label>
+              <button type="button" class="btn btn-ghost btn-sm" id="addObserved">Add hero</button>
+              <button class="btn btn-ghost btn-sm hidden" type="button" id="scanItems">Scan items in 5s</button>
+              <label>Or load screenshot <input type="file" accept="image/png,image/jpeg,image/webp" id="itemImage"></label>
+              <button type="button" id="clearEnemy" class="btn btn-ghost btn-sm">Clear this inventory</button>
+              <button type="button" id="localClear" class="btn btn-ghost btn-sm">Clear observations</button>
+            </div>
+            <span class="muted" id="itemStatus" role="status">One frame of Deadlock only, processed locally. No automatic recording.</span>
+            <div class="hidden" id="itemPreview">
+              <div class="record-controls">
+                <label>Columns <input type="number" min="1" max="12" value="6" id="itemCols"></label>
+                <label>Rows <input type="number" min="1" max="4" value="2" id="itemRows"></label>
+                <button type="button" id="discardImage" class="btn btn-ghost btn-sm">Discard image</button>
+              </div>
+              <canvas id="itemCanvas" aria-label="Drag from top left to bottom right around enemy item slots"></canvas>
+              <div class="record-controls" id="itemMatches"></div>
+              <button class="btn btn-primary btn-sm" type="button" id="applyItems" disabled>Replace this enemy's items</button>
+            </div>
+          </div>
+        </section>
+        <div id="broadcastControls">
         <div class="live-controls">
           <form id="autoDetectForm" class="live-control-form">
             <label for="liveAccountId">SteamID3 / account ID</label>
@@ -207,12 +238,13 @@
           </form>
         </div>
         <div class="muted" style="font-size:12px"><strong id="watchStatus">Checking settings...</strong> · Track Match saves the account ID and checkbox. Watch searches resume after manual tracking if enabled. Stop turns them off.</div>
+        </div>
         <div class="record-controls">
           <button class="btn btn-ghost btn-sm hidden" type="button" id="launchLogged">Launch Deadlock with logging</button>
           <strong id="logStatus">Local detection off</strong>
-          <span class="muted">Enable Auto-detect and Save before joining. Launch with -condebug to write console.log. Only detected match IDs are used.</span>
+          <span class="muted"><span id="autoHelp">Enable Auto-detect and Save before joining.</span> Launch with -condebug to write console.log. My Game also reads Buy Plan lineup messages.</span>
         </div>
-        <details class="custom-lookup">
+        <details class="custom-lookup" id="publicParty">
           <summary>Custom game · Find a match by party ID</summary>
           <form id="partyForm" class="live-control-form">
             <label for="partyId">Numeric party ID</label>
@@ -501,6 +533,7 @@
   </div>
 
   <script src="live-state.js"></script>
+  <script src="inventory.js"></script>
   <script src="hud.js"></script>
   <script src="app.js"></script>
 </body>

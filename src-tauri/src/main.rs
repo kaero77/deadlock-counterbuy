@@ -227,11 +227,14 @@ fn launch_logged() -> Result<(), String> {
 }
 
 #[tauri::command]
-fn scan_hud(window: tauri::WebviewWindow) -> Result<tauri::ipc::Response, String> {
+fn scan_hud(
+    window: tauri::WebviewWindow,
+    inventory: Option<bool>,
+) -> Result<tauri::ipc::Response, String> {
     if window.label() != "main" {
         return Err("Use the main companion to start a scan.".into());
     }
-    hud::strip().map(tauri::ipc::Response::new)
+    hud::strip(inventory.unwrap_or(false)).map(tauri::ipc::Response::new)
 }
 
 #[tauri::command]

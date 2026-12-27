@@ -1,0 +1,65 @@
+import tempfile
+import unittest
+from contextlib import contextmanager
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+from fastapi.testclient import TestClient
+
+from backend.local_game import buy_plan_event
+from backend.main import create_app
+from backend.match_log import LobbyTail
+
+
+class LocalTests(unittest.TestCase):
+    def test_buy_plan_team_only(self):
+        text = "[Panorama] [BuyPlan] план: Kelvin vs Vindicta, Infernus | куплено 2 | дальше: Ricochet"
+        self.assertEqual(buy_plan_event(text.encode()), (3, 1))
+        self.assertIsNone(buy_plan_event(("[Chat] "+text).encode()))
+        self.assertIsNone(buy_plan_event(b"[BuyPlan] purchased: Ricochet"))
+        self.assertEqual(buy_plan_event("[BuyPlan] новый матч — сброс".encode()), ())
+        with tempfile.TemporaryDirectory() as tmp:
+            log = Path(tmp) / "console.log"
+            tail = LobbyTail(log)
+            log.write_text(text+"\n", encoding="utf8")
+            events = []
+            self.assertIsNone(tail.read(events.append))
+            self.assertEqual(events, [(3, 1)])
+
+    def test_local_items_no_network_and_persistence(self):
+        api = AsyncMock()
+
+        @contextmanager
+        def watch(on_match, on_lineup):
+            on_lineup((1, 3))
+            yield True
+
+        with tempfile.TemporaryDirectory() as tmp, patch("backend.main.watch_log", watch):
+            db = Path(tmp) / "test.db"
+            with TestClient(create_app(db,api)) as c:
+                self.assertEqual(c.post("/api/live/observe", json={"hero": 3}).status_code, 409)
+                self.assertTrue(c.post("/api/live/local").json()["local_only"])
+                for _ in range(10):
+                    state = c.get("/api/live").json()
+                    if state.get("players_count") == 2:
+                        break
+                self.assertEqual(state["players_count"], 2)
+                self.assertEqual(state["connection_status"], "local_game")
+                self.assertFalse(state["connected"])
+                self.assertFalse(state["auto_detect"])
+                self.assertIn("Stake",state["players"][1]["abilities"])
+                for key in ["upgrade_blitz_bullets","upgrade_health_stealing_magic"]:
+                    data = {"hero": 3, "items": [key,key]}
+                    self.assertTrue(c.post("/api/live/observe",json=data).json()["updated"])
+                    state = c.get("/api/live").json()
+                    self.assertEqual(state["players"][0]["active_items"], [])
+                    self.assertEqual([i["class_name"] for i in state["players"][1]["active_items"]], [key])
+                    self.assertTrue(state["analysis"]["recommendations"])
+                self.assertEqual(c.post("/api/live/observe",json={"items":["invalid"]}).status_code,400)
+                c.post("/api/live/observe",json={"roster":[]})
+                self.assertFalse(c.get("/api/live").json()["players"])
+            with TestClient(create_app(db,api)) as c:
+                self.assertTrue(c.get("/api/live/settings").json()["local_only"])
+                c.delete("/api/live")
+                self.assertFalse(c.get("/api/live/settings").json()["local_only"])
+            self.assertFalse(api.method_calls)

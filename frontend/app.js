@@ -89,7 +89,10 @@ function renderLiveDashboard(snapshot) {
   const connectionText = $("liveConnectionText");
   const badge = $("liveConnectionBadge");
   const status = snapshot.connection_status || (snapshot.connected ? "connected" : "source_unavailable");
+  const local = status === "local_game";
+  renderLocalControls(local, snapshot);
   const statusLabels = {
+    local_game: "My Game · local",
     in_match: snapshot.discovered ? "Auto-detected · connected" : "Broadcast connected",
     auto_detection_game_closed: "Discovery paused",
     source_unavailable: "Live source not configured",
@@ -108,7 +111,7 @@ function renderLiveDashboard(snapshot) {
   badge.classList.toggle("pill-warn", ["source_unavailable", "backend_disconnected", "auto_detection_error", "source_error", "relay_unavailable", "rate_limited"].includes(status));
   badge.classList.toggle("pill-neutral", !badge.classList.contains("pill-ok") && !badge.classList.contains("pill-warn"));
 
-  $("logStatus").textContent = snapshot.local_log ? "Match ID from Deadlock log" :
+  $("logStatus").textContent = local ? (snapshot.log_ready ? "Listening for Buy Plan" : "Manual local scans available") : snapshot.local_log ? "Match ID from Deadlock log" :
     snapshot.log_ready ? "Listening for new lobby lines" : snapshot.auto_detect ? "Local log watcher inactive" : "Local detection off";
   $("launchLogged").disabled = snapshot.game_running === true;
   const searching = snapshot.auto_detect && !["connecting", "in_match", "auto_detection_game_closed", "backend_disconnected"].includes(status);
@@ -127,12 +130,12 @@ function renderLiveDashboard(snapshot) {
       : snapshot.game_mode;
     metaDetail.textContent = `${snapshot.phase || "Unknown phase"}${mode && mode !== "Unknown" ? ` · ${mode}` : ""}${snapshot.match_clock ? ` · ${snapshot.match_clock}` : ""}`;
   } else {
-    matchTitle.textContent = "No live match detected";
+    matchTitle.textContent = local ? "My Game" : "No live match detected";
     metaDetail.textContent = snapshot.source_note || "Enter a current match ID, or enable automatic discovery with your SteamID3.";
   }
 
   const failed = status === "rate_limited" || status === "source_error" || status === "relay_unavailable";
-  const rosterOnly = snapshot.source === "watch_snapshot";
+  const rosterOnly = local || snapshot.source === "watch_snapshot";
   $("liveFallback").style.display = failed || (status === "connecting" && snapshot.waiting_for_relay) ? "inline-flex" : "none";
   if (failed && snapshot.source_note) metaDetail.textContent = snapshot.source_note;
   const players = Array.isArray(snapshot.players) ? snapshot.players : [];
@@ -145,14 +148,14 @@ function renderLiveDashboard(snapshot) {
   const confirmed = status === "in_match" && !snapshot.stale && snapshot.account_saved &&
     players.some(player => player.is_local);
   const account = $("accountPresence");
-  account.textContent = !snapshot.account_saved ? "Save account ID to verify" :
+  account.textContent = local ? "Local observations" : !snapshot.account_saved ? "Save account ID to verify" :
     confirmed ? "Your account is in this match" :
     status === "in_match" ? "Account not seen in roster" : "Waiting for roster";
   account.classList.toggle("pill-ok", Boolean(confirmed));
   account.classList.toggle("pill-neutral", !confirmed);
   $("livePlayerCount").textContent = rosterOnly ? `${players.length} listed` : failed && !players.length ? "Unavailable" : `${players.length} observed`;
   if (!players.length) {
-    $("liveRoster").innerHTML = `<div class="empty-card">${failed ? "No live player data. Use Live Draft to enter enemy heroes and items manually." : "Waiting for broadcast player data."}</div>`;
+    $("liveRoster").innerHTML = `<div class="empty-card">${local ? "Waiting for your local lineup or an inventory scan." : failed ? "No live player data. Use Live Draft to enter enemy heroes and items manually." : "Waiting for broadcast player data."}</div>`;
   } else {
     $("liveRoster").innerHTML = players.map((player) => {
       const teamClass = player.team === 0 ? "amber" : player.team === 1 ? "sapphire" : "unknown";
@@ -171,6 +174,8 @@ function renderLiveDashboard(snapshot) {
           ${portrait(player.hero_id, player.hero_name)}<div class="roster-identity"><div class="live-hero-name">${esc(player.hero_name || "Unknown hero")}</div><div class="live-player-name">${esc(player.player_name || "Name unavailable")} ${localTag}</div></div>
           <span class="live-team-label">${esc(player.team_name || "Team")}</span>
         </div>
+        ${local && player.abilities?.length ? `<div class="live-player-items">Kit · ${player.abilities.map(esc).join(" · ")}</div>` : ""}
+        ${local ? `<div class="live-player-items">${items || "No items confirmed"}</div>` : ""}
         ${rosterOnly ? "" : `<div class="live-player-stats">
           <span><b>${formatStat(player.kills)}/${formatStat(player.deaths)}/${formatStat(player.assists)}</b><small>K / D / A</small></span>
           <span><b>${formatStat(player.souls)}</b><small>Net worth</small></span>
@@ -189,7 +194,8 @@ function renderLiveDashboard(snapshot) {
   const pick = purchase?.affordable;
   const best = purchase?.best;
   let advice = "Save your numeric account ID for personalized counters.";
-  if (failed) advice = "Use Live Draft for manual recommendations.";
+  if (local) advice = snapshot.analysis?.recommendations?.[0]?.name || "Add enemy observations for counter advice.";
+  else if (failed) advice = "Use Live Draft for manual recommendations.";
   else if (snapshot.stale || !snapshot.connected) advice = "Waiting for live data.";
   else if (buyer && snapshot.enemy_team === buyer.team) advice = "Your team is selected as the enemy. Change the team and track again.";
   else if (buyer && !purchase) advice = "Waiting for your wallet and inventory.";
@@ -218,7 +224,7 @@ function renderLiveDashboard(snapshot) {
     renderedTimeline = events;
     state.timelineLimit = limit;
   }
-  $("liveFeedNote").textContent = snapshot.stale ? (players.length ? "Tracking paused or ended. Roster shows the last observation." : "No live data received. Live Draft is available.") :
+  $("liveFeedNote").textContent = local ? "Confirmed local selections. Item observations replace previous selections for that enemy. No live stats." : snapshot.stale ? (players.length ? "Tracking paused or ended. Roster shows the last observation." : "No live data received. Live Draft is available.") :
     players.length && snapshot.enemy_team == null ? "Select the enemy team and track again, or save your account ID to enable recommendations." :
     "Spectator data can lag. Ultimate training does not indicate readiness. Sync assets for updated item mappings.";
   $("liveFeedNote").classList.remove("hidden");
@@ -1012,6 +1018,7 @@ async function loadSystemView() {
 
 function bindEvents() {
   setupHud();
+  setupInventory();
   if (DESKTOP_MODE) {
     $("draftOverlayLabel").classList.remove("hidden");
     $("draftOverlay").addEventListener("change", broadcastDraft);

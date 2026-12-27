@@ -44,7 +44,7 @@ class LobbyTail:
         except FileNotFoundError:
             self.identity, self.position = None, 0
 
-    def read(self):
+    def read(self, on_lineup=None):
         try:
             info = self.path.stat()
         except FileNotFoundError:
@@ -65,6 +65,11 @@ class LobbyTail:
                 lines = (self.partial + block).split(b"\n")
                 self.partial = lines.pop()[-512:]
                 for line in lines:
+                    if on_lineup and b"[BuyPlan] " in line:
+                        from .local_game import buy_plan_event
+                        team = buy_plan_event(line)
+                        if team is not None:
+                            on_lineup(team)
                     match = LOBBY.search(line)
                     if not match:
                         continue
@@ -73,12 +78,14 @@ class LobbyTail:
                         continue
                     value = int(match[1])
                     if self.last != value:
+                        if on_lineup:
+                            on_lineup(())
                         result = self.last = value
             return result
 
 
 @contextmanager
-def watch_log(on_match, path=None):
+def watch_log(on_match, path=None, on_lineup=None):
     """Wait for Windows directory notifications while discovery is enabled."""
     path = path or game_log()
     if not path or sys.platform != "win32":
@@ -111,7 +118,9 @@ def watch_log(on_match, path=None):
     def listen():
         while True:
             try:
-                match = tail.read()
+                def emit(team):
+                    loop.call_soon_threadsafe(on_lineup, team)
+                match = tail.read(emit if on_lineup else None)
                 if match:
                     loop.call_soon_threadsafe(on_match, match)
             except OSError:

@@ -1,14 +1,26 @@
-# Deadlock Counterbuy | Windows v0.4.8 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.4.9 | Made by Kayvee
 
-[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.8) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.9) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## My Game
+
+Choose **Live Companion > Use My Game**. This stops public match discovery and spectating. This preference persists until you exit the mode. Observations stay in memory and reset on a new logged lobby or game exit. Use Clear observations between matches if logging is off. New observations use the existing local scoring engine and overlay. No account or match ID is required.
+
+1. Choose an enemy and Add hero, or use the local portrait scan. The kit lists base abilities from the [game catalog](https://api.deadlock-api.com/v1/assets/heroes) for 52 heroes. Ability levels, live cooldowns and hidden purchases are unknown.
+2. Select the enemy. Click **Scan items in 5s**, focus Deadlock and make that enemy's items visible. Alternatively choose an inventory screenshot. The Windows scan verifies the foreground title and executable path and reads one client frame. No injection, process memory reads, background captures or uploaded images. The preview stays in memory until applied, discarded or replaced.
+3. Drag around the visible item grid, including empty slots. Set rows and columns to match. The previous box is reused for equal-sized images in the session. Confirm the enemy and item names before replacing their inventory. A partial scan replaces the prior set for that enemy.
+4. Unrecognized items are skipped. Correct errors by unchecking items or scanning again. 173 templates use downsampled Valve shop images from the [Deadlock API](https://api.deadlock-api.com/v1/assets/items). The engine prefers curated item tags. For some otherwise unscored purchases, local mode uses heuristic threat weights from catalog stats like fire rate, power and slow. It cannot determine unseen purchases or model every Street Brawl offer.
+5. **Optional Buy Plan support** reads new lineup summaries from [Buy Plan](https://gamebanana.com/mods/738073) when installed separately and logging is enabled. Use Launch Deadlock with logging before joining. Counterbuy does not install or modify that mod. It may alter quick-buy and conflict with other HUD layouts. Diagnostic formats may change. Enemy purchases are not present in those summaries.
+
+Testing used six [public inventory examples](https://github.com/Dakraid/deadlock-blueprint-linux/tree/main/tests/vision). One matched all ten occupied slots and produced eight ranked recommendations for a manually selected hero. Others had missing matches and a false positive. The frames depict visible inventory grids, not a verified enemy inspection layout. Headless browser testing verified import, scoring, clearing and exiting. Tests used simulated Buy Plan lines. Native in-game capture, real mod output and performance remain unverified.
 
 ## Local portrait scan without a broadcast
 
 Open Live Companion and expand **Scan enemy heroes locally**. Choose the enemy side. On Windows, choose **Scan once in 5s** and focus the Deadlock window with the portrait bar visible. Alternatively import a full game screenshot. Check suggestions, remove errors and choose **Use checked heroes in Live Draft**. This replaces draft heroes and clears old items. Add missing heroes and enemy items manually. Enable **Show draft on overlay** to show those results in the compact window. Uncheck it to return to live recommendations.
 
-The optional one-shot Windows reader checks that the foreground window is titled Deadlock. It reads a small top strip of the client area. The app does not save or send the image. There is no continuous scan, game memory access, injection or extra service. A blocked or blank capture can occur with some graphics modes. A screenshot file can be used instead. Only the local hero catalog and the existing recommendation engine are used for scoring. Heroes without threat profiles are labeled and skipped. No live stats, purchases or player identities are inferred. The existing shop recommendations do not model Street Brawl's round-specific offers.
+The optional one-shot Windows reader checks that the foreground window is titled Deadlock. It reads a small top strip of the client area. The app does not save or send the image. There is no continuous scan, game memory access, injection or extra service. A blocked or blank capture can occur with some graphics modes. A screenshot file can be used instead. Only the local hero catalog and the existing recommendation engine are used for scoring. Live Draft skips unprofiled heroes. My Game can still associate their items. No live stats, purchases or player identities are inferred. The existing shop recommendations do not model Street Brawl's round-specific offers.
 
 The matcher uses small templates derived from Valve hero artwork via the [Deadlock API](https://api.deadlock-api.com/v1/assets/heroes). On 15 [public development frames](https://github.com/Dakraid/deadlock-blueprint-linux/tree/main/tests/vision) used during tuning, it proposed 36 of 59 labeled enemy portraits, all matching the labels after normalizing hero names. Frames overlap. This is not an independent accuracy estimate. One imported fixture passed the browser check through draft scoring, including four profiled heroes and one unsupported hero. Actual Windows game capture, skins, Street Brawl and custom games remain unverified.
 
@@ -74,18 +86,18 @@ Enemy priority sums the existing engine's threat signals for each enemy and name
 | Items and counters | In the v0.3.3 check, the tracked roster changed from 98 to 99 upgrades. The engine returned eight ranked recommendations. Sample IDs matched the public shop catalog. This does not establish that every patch or every upgrade has a curated counter. |
 | Public match 161193450 | Fresh and cached analysis returned 12 player names, 12 distinct heroes, 12 accessible portraits and zero unknown items. Recent history returned 20 matches. Mock tests also covered profile service failure, repeated abilities and direct component pricing. |
 | Update package | The x64 setup built successfully. Its installer signature and signed version verified with the v0.3.2 public key. |
-| Regression checks | 34 Python tests passed, including simulated launch, exit, manual tracking and roster confirmation, covering existing engine rules, web API, drafts, caching, Git updates, live inventory decoding, spectator filtering, partial updates, roster changes, timeline clearing results on stop, ranking, inventory exclusion and wallet updates. Three JavaScript files passed syntax checks. |
+| Regression checks | 36 Python tests passed, including simulated launch, exit, manual tracking and roster confirmation, covering existing engine rules, web API, drafts, caching, Git updates, live inventory decoding, spectator filtering, partial updates, roster changes, timeline clearing results on stop, ranking, inventory exclusion and wallet updates. Three JavaScript files passed syntax checks. |
 
 ## Implemented with limited validation
 
 - Live Companion opens first on desktop. Select the opposing team manually or save a numeric Steam account ID. Automatic discovery only sees public indexed matches. A second broadcast returned relay waiting messages. Match ID cannot force a private or unavailable broadcast to stream.
 - Health, level, available souls, net worth and ultimate training use controller fields. The timeline records changes observed after connection. Removal can mean a sale or an upgrade. Timestamps describe local observations, not exact game time.
 - WebSocket connections receive an initial snapshot and then changed players and sections. Delivery batches changes over 150 ms. Scoring follows hero, inventory and existing kill and healing thresholds. The overlay ignores roster-only updates. Performance, Balanced and Detailed modes show 5, 15 and 60 recent changes.
-- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.8 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
+- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.9 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
 
 ## Performance and next work
 
-No v0.4.8 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
+No v0.4.9 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
 
 | Build and state | Normalized CPU | Private MiB | Summed working sets MiB |
 | --- | ---: | ---: | ---: |

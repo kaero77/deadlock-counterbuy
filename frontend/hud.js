@@ -93,23 +93,26 @@ function setupHud() {
         throw error;
       });
       await state.catalogTask;
+      const local = latestLiveSnapshot?.connection_status === "local_game";
+      accept.textContent = local ? "Use checked enemies in My Game" : "Use checked heroes in Live Draft";
       for (const hero of matches) {
         const known = state.heroes.find(h => h.external_id === hero.id || h.name === hero.name);
         const label = document.createElement("label");
         label.innerHTML = '<input type="checkbox">' + portrait(hero.id, hero.name) + esc(hero.name);
         const box = label.querySelector("input");
+        box.dataset.heroId = hero.id;
         box.disabled = !known;
         box.checked = Boolean(known);
         box.value = known?.class_name || "";
         if (!known || !Object.keys(known.threat_tags || {}).length) {
           label.append(" (no threat profile)");
-          box.disabled = true;
-          box.checked = false;
+          box.disabled = !local;
+          box.checked = local;
         }
         results.append(label);
       }
       accept.disabled = !results.querySelector("input:checked");
-      status.textContent = accept.disabled ? "No scored heroes found. Use Live Draft to enter enemy items." :
+      status.textContent = local ? "Confirm the enemy team. Unchecked heroes will be removed." : accept.disabled ? "No scored heroes found. Use Live Draft to enter enemy items." :
         "Review possible enemies. Uncheck mistakes. Applying replaces draft heroes and clears old items.";
     } catch (err) { status.textContent = String(err.message || err); }
     finally { scan.disabled = file.disabled = $("hudSide").disabled = false; }
@@ -141,7 +144,16 @@ function setupHud() {
     accept.disabled = true;
     status.textContent = "Scan again for the selected side.";
   });
-  accept.addEventListener("click", () => {
+  accept.addEventListener("click", async () => {
+    if (latestLiveSnapshot?.connection_status === "local_game") {
+      const roster = [...results.querySelectorAll("input:checked")].map(box => Number(box.dataset.heroId));
+      if (!roster.length) return;
+      try {
+        await apiFetch("/api/live/observe", {method:"POST", body:JSON.stringify({roster})});
+        status.textContent = "Enemies applied to My Game.";
+      } catch (error) { status.textContent = error.message; }
+      return;
+    }
     const keys = [...results.querySelectorAll("input:checked")].map(box => box.value);
     if (!keys.length) return;
     state.draftHeroes = new Set(keys);
