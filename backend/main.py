@@ -61,9 +61,19 @@ class SaveDraftRequest(BaseModel):
 
 
 class Observation(BaseModel):
-    hero: int = Field(default=0, ge=0)
+    hero: int = Field(default=0, ge=-6)
     items: list[str] = Field(default_factory=list, max_length=16)
     roster: list[int] | None = Field(default=None, max_length=6)
+
+
+class ScannedCard(BaseModel):
+    hero: int = Field(ge=0)
+    slot: int = Field(ge=1, le=6)
+    items: list[str] = Field(default_factory=list, max_length=12)
+
+
+class Scoreboard(BaseModel):
+    scans: list[ScannedCard] = Field(min_length=1, max_length=6)
 
 
 class LiveConnectRequest(BaseModel):
@@ -121,6 +131,7 @@ def create_app(
     auto_detection_task: asyncio.Task[None] | None = None
     refresh_advice = None
     local_builds = {}
+    slot_heroes = {}
     local_clear = asyncio.Event()
     limited_until = 0.0
     watch_checked = None
@@ -418,6 +429,7 @@ def create_app(
                     if local_clear.is_set():
                         local_clear.clear()
                         last_team = None
+                    slot_heroes.clear()
                     new = {hero: local_builds.get(hero, []) for hero in team}
                     if new != local_builds:
                         local_builds.clear()
@@ -988,6 +1000,7 @@ def create_app(
         live_settings["auto_detect"] = False
         live_settings["local_only"] = False
         local_builds.clear()
+        slot_heroes.clear()
         with get_db(db_path) as conn:
             set_meta(conn, "live_settings_json", json.dumps(live_settings))
         live_current.clear()
@@ -1020,22 +1033,58 @@ def create_app(
         auto_detection_task = asyncio.create_task(local_loop())
         return {"local_only": True}
 
+    @app.post("/api/live/scoreboard")
+    async def scoreboard(payload: Scoreboard):
+        if not live_settings.get("local_only"):
+            raise HTTPException(409, "Start My Game before scanning.")
+        index = asset_index()
+        known = {v[0] for v in index["items"].values() if v[2] == "upgrade"}
+        new = dict(local_builds)
+        slots = dict(slot_heroes)
+        seen = set()
+        for card in payload.scans:
+            if card.slot in seen or (card.hero and str(card.hero) not in index["heroes"]) or any(k not in known for k in card.items):
+                raise HTTPException(400, "Invalid scoreboard. Scan again.")
+            seen.add(card.slot)
+            # Unknown portraits stay in separate slots. A later clear portrait
+            # promotes only that slot and keeps its previous observations.
+            hero = slots.get(card.slot, card.hero or -card.slot)
+            if card.hero and (card.hero != hero or any(h == hero and slot != card.slot for slot, h in slots.items())):
+                continue
+            if hero not in new and -card.slot not in new and len(new.keys() - {0}) >= 6:
+                continue
+            if hero > 0:
+                slots[card.slot] = hero
+            items = new.pop(-card.slot, [])
+            combined = list(dict.fromkeys(new.get(hero, []) + items + card.items))
+            new[hero] = combined[:12]
+        slot_heroes.update(slots)
+        if local_builds == new:
+            return {"updated": False}
+        local_builds.clear()
+        local_builds.update(new)
+        await publish_local()
+        return {"updated": True}
+
     @app.post("/api/live/observe")
     async def observe(payload: Observation):
         if not live_settings.get("local_only"):
             raise HTTPException(409, "Start My Game before applying a scan.")
         index = asset_index()
-        if any(str(i) not in index["heroes"] for i in (payload.roster if payload.roster is not None else [payload.hero]) if i):
+        requested = payload.roster if payload.roster is not None else [payload.hero]
+        editing_slot = payload.roster is None and payload.hero < 0 and payload.hero in local_builds
+        if not editing_slot and any(str(i) not in index["heroes"] for i in requested if i):
             raise HTTPException(400, "Unknown hero")
         if payload.roster is not None:
+            slot_heroes.clear()
             new = {i: local_builds.get(i, []) for i in payload.roster if i}
         else:
             known = {v[0] for v in index["items"].values() if v[2] == "upgrade"}
             if any(key not in known for key in payload.items):
                 raise HTTPException(400, "Unknown upgrade")
             new = dict(local_builds)
-            if not payload.hero and not payload.items:
-                new.pop(0, None)
+            if payload.hero <= 0 and not payload.items:
+                new.pop(payload.hero, None)
             else:
                 new[payload.hero] = list(dict.fromkeys(payload.items))
             if len([i for i in new if i]) > 6:

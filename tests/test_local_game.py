@@ -56,10 +56,28 @@ class LocalTests(unittest.TestCase):
                     self.assertEqual([i["class_name"] for i in state["players"][1]["active_items"]], [key])
                     self.assertTrue(state["analysis"]["recommendations"])
                 self.assertEqual(c.post("/api/live/observe",json={"items":["invalid"]}).status_code,400)
+                url = "/api/live/scoreboard"
+                batch = {"scans": [{"hero": 1, "slot":1, "items": ["upgrade_blitz_bullets"]}, {"hero": 3, "slot":2}]}
+                self.assertTrue(c.post(url, json=batch).json()["updated"])
+                with patch("backend.main.analyze_local") as engine:
+                    self.assertFalse(c.post(url, json=batch).json()["updated"])
+                    engine.assert_not_called()
+                self.assertEqual(c.post(url, json={"scans":[{"hero":6,"slot":3},{"hero":3,"slot":2,"items":["bad"]}]}).status_code,400)
+                players = c.get("/api/live").json()["players"]
+                self.assertEqual(len(players), 2)
+                self.assertEqual(players[1]["active_items"][0]["class_name"], key)
+                c.post("/api/live/observe",json={"roster":[]})
+                unknown = {"slot":1, "hero":0, "items":[key]}
+                self.assertTrue(c.post(url,json={"scans":[unknown]}).json()["updated"])
+                self.assertEqual(c.get("/api/live").json()["players"][0]["hero_name"], "Enemy slot 1")
+                self.assertTrue(c.post(url,json={"scans":[{"hero":6,"slot":1}]}).json()["updated"])
+                resolved = c.get("/api/live").json()["players"]
+                self.assertEqual([(p["hero_id"],len(p["active_items"])) for p in resolved], [(6,1)])
                 c.post("/api/live/observe",json={"roster":[]})
                 self.assertFalse(c.get("/api/live").json()["players"])
             with TestClient(create_app(db,api)) as c:
                 self.assertTrue(c.get("/api/live/settings").json()["local_only"])
                 c.delete("/api/live")
+                self.assertEqual(c.post(url, json={"scans":[{"hero":1,"slot":1}]}).status_code,409)
                 self.assertFalse(c.get("/api/live/settings").json()["local_only"])
             self.assertFalse(api.method_calls)

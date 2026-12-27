@@ -1,6 +1,8 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod hud;
+#[cfg(windows)]
+mod tab;
 
 use std::{
     net::TcpListener,
@@ -234,7 +236,7 @@ fn scan_hud(
     if window.label() != "main" {
         return Err("Use the main companion to start a scan.".into());
     }
-    hud::strip(inventory.unwrap_or(false)).map(tauri::ipc::Response::new)
+    hud::strip(inventory.unwrap_or(false), false).map(tauri::ipc::Response::new)
 }
 
 #[tauri::command]
@@ -325,6 +327,8 @@ fn main() {
             focus_main,
             desktop_update,
             scan_hud,
+            tab::watch_tab,
+            tab::read_tab,
             steam_account,
             launch_logged,
             overlay_passthrough,

@@ -176,10 +176,20 @@
           <div class="record-controls">
             <button class="btn btn-primary btn-sm" type="button" id="localStart">Use My Game</button>
             <button class="btn btn-ghost btn-sm hidden" type="button" id="localExit">Exit My Game</button>
+            <button type="button" id="localClear" class="btn btn-ghost btn-sm hidden">Clear observations</button>
             <strong id="localLabel">Local only · No spectator needed</strong>
-            <span class="muted">Stops public tracking. Exit My Game to return to Watch or manual match IDs.</span>
+            <span class="muted" id="publicHint">Stops public tracking. Exit My Game to return to Watch or manual match IDs.</span>
           </div>
           <div class="hidden" id="localTools">
+            <div id="tabTools" class="hidden">
+              <div class="record-controls">
+                <button class="btn btn-primary" type="button" id="tabToggle" aria-pressed="false">Enable Tab scans</button>
+                <label>Enemies <select id="tabSide"><option value="right">Right side</option><option value="left">Left side</option></select></label>
+                <span id="tabStatus" role="status">Hold Tab in Deadlock for one second after enabling.</span>
+              </div>
+              <p class="muted">Experimental · One local scoreboard scan per hold. Adds visible heroes and items. Clear observations between matches or after sales.</p>
+            </div>
+            <details id="manualTools"><summary>Manual scans, corrections &amp; logging</summary>
             <p class="muted">If Buy Plan is installed, launch with logging before joining for enemy lineup updates. Otherwise scan heroes below. To read items, show one enemy's inventory during the countdown.</p>
             <div class="record-controls">
               <label>Enemy <select id="observedHero"><option value="0">Unassigned items</option></select></label>
@@ -187,7 +197,12 @@
               <button class="btn btn-ghost btn-sm hidden" type="button" id="scanItems">Scan items in 5s</button>
               <label>Or load screenshot <input type="file" accept="image/png,image/jpeg,image/webp" id="itemImage"></label>
               <button type="button" id="clearEnemy" class="btn btn-ghost btn-sm">Clear this inventory</button>
-              <button type="button" id="localClear" class="btn btn-ghost btn-sm">Clear observations</button>
+
+            </div>
+            <div class="record-controls hidden" id="slotCorrection">
+              <select id="unresolvedSlot" aria-label="Unidentified scoreboard position"></select>
+              <button type="button" id="resolveSlot" class="btn btn-ghost btn-sm">Assign selected enemy to slot</button>
+              <span class="muted">Slot 1 is nearest the clock. Items stay with the slot.</span>
             </div>
             <span class="muted" id="itemStatus" role="status">One frame of Deadlock only, processed locally. No automatic recording.</span>
             <div class="hidden" id="itemPreview">
@@ -200,6 +215,7 @@
               <div class="record-controls" id="itemMatches"></div>
               <button class="btn btn-primary btn-sm" type="button" id="applyItems" disabled>Replace this enemy's items</button>
             </div>
+            </details>
           </div>
         </section>
         <div id="broadcastControls">
@@ -239,11 +255,13 @@
         </div>
         <div class="muted" style="font-size:12px"><strong id="watchStatus">Checking settings...</strong> · Track Match saves the account ID and checkbox. Watch searches resume after manual tracking if enabled. Stop turns them off.</div>
         </div>
+        <details id="logOptions" open><summary>Steam logging &amp; Buy Plan</summary>
         <div class="record-controls">
           <button class="btn btn-ghost btn-sm hidden" type="button" id="launchLogged">Launch Deadlock with logging</button>
           <strong id="logStatus">Local detection off</strong>
           <span class="muted"><span id="autoHelp">Enable Auto-detect and Save before joining.</span> Launch with -condebug to write console.log. My Game also reads Buy Plan lineup messages.</span>
         </div>
+        </details>
         <details class="custom-lookup" id="publicParty">
           <summary>Custom game · Find a match by party ID</summary>
           <form id="partyForm" class="live-control-form">
@@ -262,7 +280,7 @@
             <input type="file" id="hudFile" aria-label="Import game screenshot" accept="image/png,image/jpeg,image/webp">
             <button class="btn btn-ghost btn-sm" type="button" id="hudAccept" disabled>Use checked heroes in Live Draft</button>
           </div>
-          <div id="hudStatus" role="status">Experimental portrait recognition only. No automatic scans or live stats.</div>
+          <div id="hudStatus" role="status">One manual portrait scan. No live stats.</div>
           <div class="record-controls" id="hudResults"></div>
         </details>
         <div id="liveMetaBanner" class="live-meta-banner">

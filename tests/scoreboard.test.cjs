@@ -1,0 +1,36 @@
+const fs = require("node:fs");
+const vm = require("node:vm");
+const assert = require("node:assert/strict");
+const ctx = {atob};
+for (const f of ["hud", "inventory"]) vm.runInNewContext(fs.readFileSync("frontend/"+f+".js","utf8"),ctx);
+const refs = require("../frontend/hud-templates.json");
+const icons = require("../frontend/item-templates.json");
+const templates = icons.map(([key,name,raw]) => ({
+  key,name,vector:ctx.itemVector(Buffer.from(raw,"base64"),3)
+}));
+const frame = new Uint8Array(1920*576*4);
+assert.equal(ctx.readScoreboard(frame,refs,templates,false).length,0);
+function draw(encoded,w,h,x,y,size,height,channels) {
+  const src=Buffer.from(encoded,"base64");
+  for(let j=0;j<height;j++) for(let i=0;i<size;i++) {
+    const p=(Math.floor(j*h/height)*w+Math.floor(i*w/size))*channels;
+    const d=((y+j)*1920+x+i)*4;
+    for(let c=0;c<3;c++) frame[d+c]=src[p+2-c];
+  }
+}
+const pitch=88.75;
+for (const slot of [0,2,5]) {
+  const x=Math.round(1106+pitch*slot-31);
+  draw(refs[slot][3].at(-1),14,19,x,2,62,84,4);
+}
+const icon=icons.find(t=>t[1]==="Metal Skin");
+draw(icon[2],12,12,1253,334,26,26,3);
+const result=ctx.readScoreboard(frame,refs,templates,false);
+assert.deepEqual(Array.from(result,h=>h.hero),[refs[0][0],refs[2][0],refs[5][0]]);
+assert.deepEqual(Array.from(result[1].items),[icon[0]]);
+assert.equal(result[0].items.length+result[2].items.length,0);
+assert.equal(ctx.readScoreboard(frame,refs,templates,true).length,0);
+
+assert.throws(()=>ctx.readScoreboard(frame.subarray(1),refs,templates,false));
+const policy = require("../src-tauri/tauri.conf.json").app.security.csp;
+assert.match(policy,/connect-src [^;]*'self'/);

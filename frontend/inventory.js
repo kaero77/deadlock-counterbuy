@@ -21,7 +21,7 @@ function itemVector(rgb, stride) {
   return feature;
 }
 
-function identifyItem(features, templates) {
+function identifyItem(features, templates, translucent=false) {
   const ranked = [];
   for (const t of templates) {
     if (!t.vector) continue;
@@ -29,7 +29,9 @@ function identifyItem(features, templates) {
     for (const v of features) {
       if (!v) continue;
       // Reject locks, empty backgrounds and differently colored lookalikes.
-      if (v.mean.some((level,c) => Math.abs(level - t.vector.mean[c]) > 29)) continue;
+      // The Tab panel darkens icons. Preserve relative channel colors.
+      const dim=translucent ? Math.min(0,Math.max(-65,v.mean.reduce((sum,x,c)=>sum+x-t.vector.mean[c],0)/3)) : 0;
+      if (v.mean.some((level,c) => Math.abs(level - dim - t.vector.mean[c]) > 29)) continue;
       let score = 0;
       for (let j=0; j<v.length; j++) score += v[j]*t.vector[j];
       best = Math.max(score,best);
@@ -43,11 +45,22 @@ function identifyItem(features, templates) {
 
 let previousLocal = false, localHeroes = [];
 function renderLocalControls(local, snapshot) {
+  $("tab-live").classList.toggle("my-game-active",local);
+  $("localClear").classList.toggle("hidden",!local);
+  $("publicHint").classList.toggle("hidden",local);
+  if(local!==previousLocal) {
+    const extra = [$("logOptions"),document.querySelector(".hud-panel")];
+    if(local) $("manualTools").append(...extra);
+    else $("liveMetaBanner").before(...extra);
+    $("logOptions").open=!local;
+    $("manualTools").open=!DESKTOP_MODE;
+    document.querySelector(".hud-panel").open=false;
+  }
   $("localTools").classList.toggle("hidden", !local);
   $("localStart").classList.toggle("hidden",local);
   $("localExit").classList.toggle("hidden",!local);
   for (const id of ["broadcastControls","autoHelp","publicParty"]) $(id).classList.toggle("hidden",local);
-  $("localLabel").textContent = local ? "My Game active · public tracking off" : "Local only · No spectator needed";
+  $("localLabel").textContent = local ? "My Game" : "Local only · No spectator needed";
   if (!local && previousLocal) $("discardImage").click();
   if (local !== previousLocal) {
     $("hudResults").replaceChildren();
@@ -77,6 +90,14 @@ function renderLocalControls(local, snapshot) {
   }
   dropdown.value = saved;
   if (!dropdown.value) dropdown.value = "0";
+  const slots=$("unresolvedSlot"), old=slots.value;
+  slots.replaceChildren(new Option("Choose a slot",""));
+  for(const p of snapshot.players || []) {
+    if(p.hero_id<0) slots.add(new Option(p.hero_name,String(-p.hero_id)));
+  }
+  slots.value=old;
+  if(!slots.value) slots.value="";
+  $("slotCorrection").classList.toggle("hidden",slots.length===1);
 }
 
 function setupInventory() {
@@ -235,13 +256,231 @@ function setupInventory() {
   };
   $("addObserved").onclick = () => {
     const hero = Number($("observedHero").value);
-    if (!hero) { status.textContent = "Choose an enemy hero first."; return; }
+    if (hero<=0) { status.textContent = "Choose an enemy hero first."; return; }
     if (latestLiveSnapshot.players.some(p => p.hero_id === hero)) return;
     send({hero, items:[]});
+  };
+  $("resolveSlot").onclick=async()=>{
+    const hero=Number($("observedHero").value), slot=Number($("unresolvedSlot").value);
+    if(hero<=0 || !slot) { status.textContent="Choose an unidentified slot and the correct hero above."; return; }
+    try {
+      const res=await apiFetch("/api/live/scoreboard",{method:"POST",body:JSON.stringify({scans:[{hero,slot}]})});
+      status.textContent=res.updated ? "Hero identified. Observed items kept." : "Hero already assigned. Check the slot.";
+    } catch(e) { status.textContent=e.message; }
   };
   $("clearEnemy").onclick = () => {
     const hero = Number($("observedHero").value);
     if (latestLiveSnapshot.players.some(p => p.hero_id === hero)) send({hero, items:[]});
   };
-  $("localClear").onclick = () => { lastArea = null; send({roster:[]}); };
+  $("localClear").onclick = () => { tabGeneration++; $("tabStatus").textContent=tabEnabled ? "Ready · Hold Tab again." : "Tab scans off."; lastArea = null; send({roster:[]}); };
+}
+
+// The standard Tab view places six columns on either side of the clock.
+// All coordinates are in the centered 1920-wide game HUD, independent of DPI.
+function portraitFeatures(data,stride,x,y,step,bgr) {
+  const luma=[],redBlue=[],green=[];
+  for(let j=2;j<17;j++) for(let i=2;i<12;i++) {
+    const k=(Math.floor((j+.5)*step+y)*stride+Math.floor((i+.5)*step+x))*4;
+    const r=data[k+(bgr?2:0)], g=data[k+1], b=data[k+(bgr?0:2)];
+    luma.push(r+2*g+b);
+    redBlue.push(r-b);
+    green.push(g-(r+b)/2);
+  }
+  return [luma,redBlue,green];
+}
+
+function correlation(x,y,mask) {
+  let n=0,sx=0,sy=0,sxx=0,syy=0,sxy=0;
+  for(let i=0;i<x.length;i++) {
+    if(mask[i]) continue;
+    n++; sx+=x[i]; sy+=y[i]; sxx+=x[i]*x[i]; syy+=y[i]*y[i]; sxy+=x[i]*y[i];
+  }
+  return (n*sxy-sx*sy)/Math.sqrt((n*sxx-sx*sx)*(n*syy-sy*sy)) || 0;
+}
+
+function tabHero(frame,center,portraits) {
+  // Respawn digits replace the portrait, so retain the slot instead.
+  let red=0;
+  for(let y=35;y<69;y+=2) for(let x=Math.round(center)-22;x<center+22;x+=2) {
+    const k=(1920*y+x)*4;
+    if(frame[k+2]>150 && frame[k+1]<85 && frame[k]<85) red++;
+  }
+  const minimum=red>12 ? .72 : .39;
+  const scores=new Map();
+  for(let dx=-3;dx<=4;dx++) for(let y=0;y<=10;y+=2) for(let width=56;width<=68;width+=2) {
+    const a=portraitFeatures(frame,1920,center+dx-width/2,y,width/14,true);
+    // Suppress bright streaks and green combat effects over the portrait.
+    const mask=a[0].map((value,i)=>value>520 || a[2][i]>12);
+    if(mask.filter(Boolean).length>55) mask.fill(false);
+    for(const [id,b] of portraits) {
+      const luma=correlation(a[0],b[0],mask);
+      if(luma<.35) continue;
+      const score=.62*luma+.26*correlation(a[1],b[1],mask)+.12*correlation(a[2],b[2],mask);
+      if(score>(scores.get(id)||0)) scores.set(id,score);
+    }
+  }
+  const ranked=[...scores].sort((a,b)=>b[1]-a[1]);
+  const best=ranked[0];
+  return best && best[1]>=minimum && best[1]-(ranked[1]?.[1]||0)>.055 ? best[0] : 0;
+}
+
+function tabInventory(frame,center,templates) {
+  const keys=new Set(), rgb=new Uint8Array(432);
+  for(let row=0;row<6;row++) for(let col=0;col<2;col++) {
+    const cx=center+(col?17.6:-17.6), cy=346.6+row*35.2;
+    const vectors=[];
+    for(const size of [26,28,30]) for(const dx of [-2,0,2]) for(const dy of [-2,0,2]) {
+      let i=0;
+      for(let y=0;y<12;y++) for(let x=0;x<12;x++) {
+        const px=Math.floor(cx+dx+(x-5.5)*size/12-.5);
+        const py=Math.floor(cy+dy+(y-5.5)*size/12-.5);
+        const pos=(py*1920+px)*4;
+        for(let k=2;k>=0;k--) rgb[i++]=(frame[pos+k]+frame[pos+k+4]+frame[pos+k+7680]+frame[pos+k+7684])/4;
+      }
+      vectors.push(itemVector(rgb,3));
+    }
+    const item=identifyItem(vectors,templates,true);
+    if(item) keys.add(item.key);
+  }
+  return [...keys];
+}
+
+function readScoreboard(frame,refs,templates,left) {
+  if(frame.length!==1920*576*4) throw Error("Unexpected scoreboard resolution.");
+  const portraits=refs.flatMap(([id,,,images])=>images.map(raw=>[
+    id,portraitFeatures(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),14,0,0,1,false)
+  ]));
+  const scans=[], seen=new Set();
+  for(let slot=0;slot<6;slot++) {
+    const center=960+(left?-1:1)*(146+slot*88.75);
+    const items=tabInventory(frame,center,templates);
+    const hero=tabHero(frame,center,portraits);
+    if(hero && seen.has(hero)) continue;
+    if(!hero && items.length<2) continue;
+    seen.add(hero);
+    scans.push({hero,slot:slot+1,items});
+  }
+  return scans;
+}
+
+let tabEnabled=false, tabGeneration=0;
+function stopTabScan() {
+  tabGeneration++;
+  if(tabEnabled) $("tabToggle").click();
+}
+
+async function setupTabScan() {
+  if(!DESKTOP_MODE) return;
+  const toggle=$("tabToggle"), status=$("tabStatus"), side=$("tabSide");
+  const {core,event}=window.__TAURI__;
+  const channel=new BroadcastChannel("counterbuy-tab");
+  function report() {
+    channel.postMessage(tabEnabled ? status.textContent : "");
+  }
+  channel.onmessage=report;
+  new MutationObserver(report).observe(status,{childList:true});
+  let busy=false, worker, rejectPending;
+  function releaseWorker() {
+    worker?.terminate();
+    worker=null;
+    rejectPending?.(Error("Scan cancelled."));
+    rejectPending=null;
+  }
+  function processFrame(buffer,left) {
+    return new Promise((resolve,reject)=>{
+      rejectPending=reject;
+      worker.onmessage=({data})=>{
+        rejectPending=null;
+        if(data.error) reject(Error(data.error));
+        else resolve(data.scans);
+      };
+      worker.postMessage({buffer,left},[buffer]);
+    });
+  }
+  side.onchange=()=>{
+    tabGeneration++;
+    $("hudSide").value=side.value;
+    $("hudSide").dispatchEvent(new Event("change"));
+    status.textContent="Enemy side changed. Clear previous observations if switching teams.";
+  };
+  try {
+    await event.listen("scoreboard-ready",async()=>{
+      if(!tabEnabled || busy || latestLiveSnapshot?.connection_status!=="local_game") return;
+      const generation=tabGeneration;
+      busy=true;
+      try {
+        const data=await core.invoke("read_tab");
+        if(generation!==tabGeneration) return;
+        status.textContent="Reading scoreboard…";
+        const scans=await processFrame(data instanceof ArrayBuffer ? data : new Uint8Array(data).buffer,side.value==="left");
+        if(!scans.length) throw Error("No clear portraits. Check the enemy side and hold Tab until the scoreboard opens.");
+        if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") return;
+        const result=await apiFetch("/api/live/scoreboard",{method:"POST",body:JSON.stringify({scans})});
+        if(generation!==tabGeneration) return;
+        const total=scans.reduce((count,s)=>count+s.items.length,0);
+        status.textContent=new Date().toLocaleTimeString()+" · "+scans.length+" enemy columns · "+
+          (total ? total+" items seen" : "No clear items")+" · "+(result.updated?"Counters updated":"No new observations");
+      } catch(e) { if(generation===tabGeneration) status.textContent=String(e.message||e); }
+      finally { busy=false; }
+    });
+  } catch { status.textContent="Tab events unavailable. Use manual scans below."; return; }
+  toggle.onclick=async()=>{
+    const next=!tabEnabled, generation=++tabGeneration;
+    toggle.disabled=true;
+    tabEnabled=false;
+    try {
+      if(next) {
+        const [refs,items]=await Promise.all(["hud-templates.json","item-templates.json"].map(async file=>{
+          const resp=await fetch(file);
+          if(!resp.ok) throw Error("Missing local templates. Check for updates.");
+          return resp.json();
+        }));
+        if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") return;
+        worker=new Worker("inventory.js");
+        await new Promise((resolve,reject)=>{
+          worker.onmessage=()=>resolve();
+          worker.onerror=()=>{
+            const error=Error("Scan worker unavailable. Turn scans off and try again.");
+            reject(error);
+            rejectPending?.(error);
+          };
+          worker.postMessage({refs,items});
+        });
+        if(generation!==tabGeneration) return;
+      }
+      await core.invoke("watch_tab",{enabled:next});
+      if(next && generation!==tabGeneration) { await core.invoke("watch_tab",{enabled:false}); return; }
+      tabEnabled=next;
+      status.textContent=next ? "Ready · Hold Tab for one second in Deadlock." : "Tab scans off.";
+    } catch(e) {status.textContent=String(e.message||e);}
+    finally {
+      if(!tabEnabled) releaseWorker();
+      side.disabled=tabEnabled;
+      report();
+      toggle.disabled=false;
+      toggle.textContent=tabEnabled ? "Stop Tab scans" : "Enable Tab scans";
+      toggle.setAttribute("aria-pressed",String(tabEnabled));
+    }
+  };
+  $("tabTools").classList.remove("hidden");
+}
+
+// Use the same matching functions in a dedicated worker so the UI stays responsive.
+// The worker sleeps between requests and is terminated on leaving Tab mode.
+if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) {
+  importScripts("hud.js");
+  let heroes, items;
+  self.onmessage=({data})=>{
+    if(data.refs) {
+      heroes=data.refs;
+      items=data.items.map(([key,name,raw])=>({
+        key,name,vector:itemVector(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),3)
+      }));
+      self.postMessage({ready:true});
+      return;
+    }
+    try {
+      self.postMessage({scans:readScoreboard(new Uint8Array(data.buffer),heroes,items,data.left)});
+    } catch(e) { self.postMessage({error:e.message}); }
+  };
 }

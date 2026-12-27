@@ -1,12 +1,24 @@
-# Deadlock Counterbuy | Windows v0.4.9 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.4.10 | Made by Kayvee
 
-[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.9) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kaero77/deadlock-counterbuy/releases/tag/v0.4.10) · [Source](https://github.com/kaero77/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
 
 ## My Game
 
 Choose **Live Companion > Use My Game**. This stops public match discovery and spectating. This preference persists until you exit the mode. Observations stay in memory and reset on a new logged lobby or game exit. Use Clear observations between matches if logging is off. New observations use the existing local scoring engine and overlay. No account or match ID is required.
+
+### Automatic Tab scans on Windows
+
+Choose the enemy side and **Enable Tab scans** once per session. Hold Tab in the foreground Deadlock window for about one second. Release and hold again to refresh. The main window and optional overlay show the result. The standard two-column by six-row item grid is assumed. Use a borderless window if Windows returns black frames. Modified HUDs, effects, resolution, aspect ratio and game updates can affect accuracy.
+
+While enabled, a Windows message thread wakes on keyboard input. It checks Tab and shortcut modifier state without retrieving typed characters. One timer waits 350 ms for the scoreboard. The app checks focus and the executable path, reads one upper client region into memory, and passes it to a worker for local comparison. Only item keys, slot numbers and hero IDs reach the local scoring engine. Stop Tab scans or exit My Game to stop the listener. The option starts off. No game memory reads, input blocking, frame uploads or continuous video.
+
+The scanner merges purchases. It cannot reliably detect sales or upgrades. Clear observations between matches and when changing sides. Under **Manual scans, corrections & logging**, replace an inventory or assign an identified hero to an unknown slot. Slots count outwards from the clock. A later confident match can resolve a previously unnamed slot. Review results before buying.
+
+A local browser test with a supplied 1584×891 Tab image and simulated desktop events found six enemy columns, four named heroes and 47 candidate item matches. Two obscured portraits remained unassigned. This is a detection count, not a verified accuracy rate. The test covered a repeated scan, slot assignment and stopping. Live Windows key handling and graphics capture still require a game test. Automated checks passed across 36 Python tests and four JavaScript suites.
+
+### Manual fallback
 
 1. Choose an enemy and Add hero, or use the local portrait scan. The kit lists base abilities from the [game catalog](https://api.deadlock-api.com/v1/assets/heroes) for 52 heroes. Ability levels, live cooldowns and hidden purchases are unknown.
 2. Select the enemy. Click **Scan items in 5s**, focus Deadlock and make that enemy's items visible. Alternatively choose an inventory screenshot. The Windows scan verifies the foreground title and executable path and reads one client frame. No injection, process memory reads, background captures or uploaded images. The preview stays in memory until applied, discarded or replaced.
@@ -93,11 +105,11 @@ Enemy priority sums the existing engine's threat signals for each enemy and name
 - Live Companion opens first on desktop. Select the opposing team manually or save a numeric Steam account ID. Automatic discovery only sees public indexed matches. A second broadcast returned relay waiting messages. Match ID cannot force a private or unavailable broadcast to stream.
 - Health, level, available souls, net worth and ultimate training use controller fields. The timeline records changes observed after connection. Removal can mean a sale or an upgrade. Timestamps describe local observations, not exact game time.
 - WebSocket connections receive an initial snapshot and then changed players and sections. Delivery batches changes over 150 ms. Scoring follows hero, inventory and existing kill and healing thresholds. The overlay ignores roster-only updates. Performance, Balanced and Detailed modes show 5, 15 and 60 recent changes.
-- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.9 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
+- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.4.10 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
 
 ## Performance and next work
 
-No v0.4.9 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
+No v0.4.10 performance claim is made. Matched standalone runs used the same isolated SQLite database and ten-second CPU intervals on this PC. Memory values are end samples across the process tree. Shared pages can count more than once in summed working sets. Private bytes are committed private memory, not resident RAM.
 
 | Build and state | Normalized CPU | Private MiB | Summed working sets MiB |
 | --- | ---: | ---: | ---: |

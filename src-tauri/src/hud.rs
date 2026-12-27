@@ -1,7 +1,7 @@
 // User-triggered, single-frame read of the foreground Deadlock client.
 // The response is an in-memory, top-down BGRA strip, never a desktop screenshot.
 #[cfg(windows)]
-pub fn strip(inventory: bool) -> Result<Vec<u8>, String> {
+pub fn strip(inventory: bool, tab: bool) -> Result<Vec<u8>, String> {
     use std::{mem, ptr};
     use windows_sys::Win32::{
         Foundation::{CloseHandle, RECT},
@@ -38,7 +38,13 @@ pub fn strip(inventory: bool) -> Result<Vec<u8>, String> {
         {
             return Err("Only the Deadlock game window can be scanned.".into());
         }
-        let (out_w, out_h) = if inventory { (1280, 720) } else { (960, 70) };
+        let (out_w, out_h) = if tab {
+            (1920, 576)
+        } else if inventory {
+            (1280, 720)
+        } else {
+            (960, 70)
+        };
         let mut rect: RECT = mem::zeroed();
         if GetClientRect(hwnd, &mut rect) == 0 || rect.right < 640 || rect.bottom < 400 {
             return Err("Deadlock must be open and visible.".into());
@@ -51,7 +57,7 @@ pub fn strip(inventory: bool) -> Result<Vec<u8>, String> {
         let height = if inventory {
             rect.bottom
         } else {
-            width * 70 / 960
+            width * out_h / out_w
         };
         let src = GetDC(hwnd);
         if src.is_null() {
@@ -105,14 +111,21 @@ pub fn strip(inventory: bool) -> Result<Vec<u8>, String> {
             DeleteDC(dc);
         }
         ReleaseDC(hwnd, src);
-        if rows != out_h || GetForegroundWindow() != hwnd {
+        if rows != out_h || (tab && !super::tab::held()) || GetForegroundWindow() != hwnd {
             return Err("Could not read the game HUD. Import a screenshot instead.".into());
+        }
+        if pixels
+            .chunks_exact(4)
+            .step_by(23)
+            .all(|p| p[..3].iter().all(|&c| c < 12))
+        {
+            return Err("Deadlock returned a black frame. Try borderless windowed mode.".into());
         }
         Ok(pixels)
     }
 }
 
 #[cfg(not(windows))]
-pub fn strip(inventory: bool) -> Result<Vec<u8>, String> {
+pub fn strip(inventory: bool, tab: bool) -> Result<Vec<u8>, String> {
     Err("Use a screenshot on this platform.".into())
 }

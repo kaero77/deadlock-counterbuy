@@ -1429,3 +1429,25 @@ code {
 #itemCanvas { max-width: 100%; display: block; cursor: crosshair; touch-action: none; }
 #itemMatches label { display: flex; align-items: center; gap: 4px; }
 #itemMatches canvas { width: 32px; border-radius: 5px; }
+
+.my-game-active .hero-bar { flex-direction:row; justify-content:space-between; align-items:center; padding:14px 18px; margin-bottom:12px; }
+.my-game-active .hero-copy p, .my-game-active #accountPresence, .my-game-active #liveMetaBanner,
+.my-game-active .record-controls:has(#recordLive:disabled):has(#exportLive:disabled),
+.my-game-active section:has(> #liveTimeline), .my-game-active #localLabel { display:none; }
+#tab-live.my-game-active #myGame { display:flex; flex-direction:column; padding:12px 18px; margin-bottom:8px; }
+.my-game-active #myGame > .record-controls { order:2; margin:0; justify-content:flex-end; }
+.my-game-active #myGame:has(#manualTools:not([open])) > .record-controls { margin-top:-30px; align-self:flex-end; }
+.my-game-active #manualTools:not([open]) { width:fit-content; }
+.my-game-active .live-team-label, .my-game-active .live-player-name { display:none; }
+.my-game-active .live-player-items { font-size:12px; line-height:1.5; }
+.my-game-active .live-player-head { margin-bottom:4px; }
+.my-game-active #tabTools .record-controls { margin:0; }
+#tabStatus { color:#c7e9e1; font-size:13px; }
+#tabToggle[aria-pressed=true] { background:#15433b; border-color:#227b69; }
+#manualTools summary, #logOptions summary { cursor:pointer; font-size:13px; color:#b8b8c4; padding:7px 0; }
+#logOptions { margin:0 0 6px; }
+#logOptions > summary { display:none; }
+.my-game-active #logOptions > summary { display:list-item; }
+.my-game-active .hud-panel { margin:0 0 10px; }
+.my-game-active .live-analysis-panel { display:flex; flex-direction:column; }
+.my-game-active .panel-card:has(#liveRecommendations) { order:-1; }
