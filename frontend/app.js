@@ -224,7 +224,7 @@ function renderLiveDashboard(snapshot) {
     renderedTimeline = events;
     state.timelineLimit = limit;
   }
-  $("liveFeedNote").textContent = local ? "Tab adds observed items. Manual replacement corrects mistakes and removes sold items." : snapshot.stale ? (players.length ? "Tracking paused or ended. Roster shows the last observation." : "No live data received. Live Draft is available.") :
+  $("liveFeedNote").textContent = local ? "Steam screenshots add observed items. Manual replacement corrects mistakes and removes sold items." : snapshot.stale ? (players.length ? "Tracking paused or ended. Roster shows the last observation." : "No live data received. Live Draft is available.") :
     players.length && snapshot.enemy_team == null ? "Select the enemy team and track again, or save your account ID to enable recommendations." :
     "Spectator data can lag. Ultimate training does not indicate readiness. Sync assets for updated item mappings.";
   $("liveFeedNote").classList.remove("hidden");

@@ -6,11 +6,11 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.4.10 desktop release)
+## What It Does Right Now (v0.4.11 desktop release)
 
 - **Made by Kayvee** | [Build status and remaining checks](docs/status.md)
-- **My Game** - Select the enemy side, enable experimental Tab scans, and hold Tab for a second in Deadlock. Local recommendations refresh with newly recognized items. Manual correction and optional Buy Plan lineup support remain available. [Instructions and limitations](docs/status.md).
-- **No broadcast** - Scan visible enemy portraits once or import a full game screenshot locally. Confirm the draft and optionally display it on the overlay. Experimental, no stat or item recognition.
+- **My Game** - Choose the enemy side and Watch Steam screenshots. Hold Tab and press the Steam screenshot key (default F12). You can also import a scoreboard. Local recommendations refresh with newly recognized items. Manual correction and optional Buy Plan lineup support remain available. [Instructions and limitations](docs/status.md).
+- **No broadcast** - Import a full game screenshot locally for portrait recognition. Confirm the draft and optionally display it on the overlay. Experimental, no stat or item recognition.
 - **Local discovery** - Enable Auto-detect and Save before joining. Launch Deadlock with logging to detect new lobby IDs outside Watch. The game writes console.log. See [setup and limitations](docs/status.md).
 - **Watch search** - Manual tracking preserves the Auto-detect checkbox. Stop disables it. The companion shows the latest Watch check and observes a cooldown when the live API limits requests.
 - **Custom games** - Enter a match ID directly or look it up by numeric party ID. Track Match saves a supplied account ID. Live stats still require a working Valve relay.
@@ -54,7 +54,7 @@ cargo tauri build
 
 The NSIS setup executable and update files are written to `src-tauri\target\release\bundle\`. Build outputs are local artifacts and are not committed to the repository.
 
-The desktop shell selects a free loopback port at startup. Capture is off by default. Opt-in scans verify the foreground game executable and read visible client pixels locally. There is no injection or game memory reading. In the Live Companion tab, enter a current match ID to start live tracking. Optional automatic discovery requires a SteamID3/account ID and checks the public active-match index every 20 seconds; that index only covers the top 200 watch-tab matches, so manual match ID is the fallback when the match is missing.
+The desktop shell selects a free loopback port at startup. Counterbuy imports local screenshots and does not capture the game or listen to keystrokes. There is no injection or game memory reading. In the Live Companion tab, enter a current match ID to start live tracking. Optional automatic discovery requires a SteamID3/account ID and checks the public active-match index every 20 seconds; that index only covers the top 200 watch-tab matches, so manual match ID is the fallback when the match is missing.
 
 ### Publishing Windows updates
 

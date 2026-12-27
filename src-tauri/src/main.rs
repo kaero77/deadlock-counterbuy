@@ -1,6 +1,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-mod hud;
 #[cfg(windows)]
 mod tab;
 
@@ -229,17 +228,6 @@ fn launch_logged() -> Result<(), String> {
 }
 
 #[tauri::command]
-fn scan_hud(
-    window: tauri::WebviewWindow,
-    inventory: Option<bool>,
-) -> Result<tauri::ipc::Response, String> {
-    if window.label() != "main" {
-        return Err("Use the main companion to start a scan.".into());
-    }
-    hud::strip(inventory.unwrap_or(false), false).map(tauri::ipc::Response::new)
-}
-
-#[tauri::command]
 fn steam_account() -> Option<u32> {
     #[cfg(windows)]
     {
@@ -326,9 +314,8 @@ fn main() {
             backend_running,
             focus_main,
             desktop_update,
-            scan_hud,
-            tab::watch_tab,
-            tab::read_tab,
+            tab::watch_steam,
+            tab::read_screenshot,
             steam_account,
             launch_logged,
             overlay_passthrough,

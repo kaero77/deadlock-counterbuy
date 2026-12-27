@@ -34,3 +34,16 @@ assert.equal(ctx.readScoreboard(frame,refs,templates,true).length,0);
 assert.throws(()=>ctx.readScoreboard(frame.subarray(1),refs,templates,false));
 const policy = require("../src-tauri/tauri.conf.json").app.security.csp;
 assert.match(policy,/connect-src [^;]*'self'/);
+
+// Every slot is visited, including the final row in the outermost column.
+frame.fill(0);
+for(let slot=0;slot<6;slot++) for(let j=0;j<12;j++) {
+  const x=Math.round(1106+slot*pitch+(j%2?17.6:-17.6)-13);
+  const y=Math.round(346.6+Math.floor(j/2)*35.2-13);
+  draw(icons[slot*12+j][2],12,12,x,y,26,26,3);
+}
+const full=ctx.readScoreboard(frame,refs,templates,false);
+assert.equal(full.length,6);
+for(const card of full) {
+  assert.deepEqual(Array.from(card.items),icons.slice((card.slot-1)*12,card.slot*12).map(t=>t[0]));
+}

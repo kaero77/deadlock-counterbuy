@@ -102,7 +102,7 @@ function renderLocalControls(local, snapshot) {
 
 function setupInventory() {
   const status = $("itemStatus"), preview = $("itemPreview"), canvas = $("itemCanvas");
-  const scan = $("scanItems"), file = $("itemImage"), apply = $("applyItems"), matches = $("itemMatches");
+  const file = $("itemImage"), apply = $("applyItems"), matches = $("itemMatches");
   const ctx = canvas.getContext("2d");
   const source = document.createElement("canvas");
   const image = source.getContext("2d");
@@ -111,7 +111,7 @@ function setupInventory() {
   const t = tile.getContext("2d", {willReadFrequently:true});
   t.imageSmoothingQuality = "high";
   let start, box, templates, lastArea, version = 0;
-  if (DESKTOP_MODE) scan.classList.remove("hidden");
+
 
   $("localExit").onclick = () => $("stopLiveTrackingBtn").click();
   $("localStart").onclick = async () => {
@@ -130,14 +130,14 @@ function setupInventory() {
     matches.replaceChildren();
     preview.classList.add("hidden");
     apply.disabled = true;
-    scan.disabled = file.disabled = false;
+    file.disabled = false;
     status.textContent = "No image retained. Scan again to update purchases.";
   }
   $("discardImage").onclick = discard;
   async function read(load) {
     discard();
     const request = version;
-    scan.disabled = file.disabled = true;
+    file.disabled = true;
     try {
       const frame = await load(request);
       if (!frame || request !== version) { frame?.close?.(); return; }
@@ -163,20 +163,8 @@ function setupInventory() {
         analyze();
       }
     } catch (e) { if (version === request) { discard(); status.textContent = String(e.message || e); } }
-    finally { if (version === request) scan.disabled = file.disabled = false; }
+    finally { if (version === request) file.disabled = false; }
   }
-  scan.onclick = () => read(async request => {
-    status.textContent = "Switch to Deadlock. Show the enemy inventory in 5 seconds.";
-    await new Promise(resolve => setTimeout(resolve,5000));
-    if (request !== version || !previousLocal) return;
-    const data = await window.__TAURI__.core.invoke("scan_hud",{inventory:true});
-    const pixels = new Uint8ClampedArray(data);
-    for (let i=0;i<pixels.length;i+=4) {
-      const b = pixels[i];
-      pixels[i] = pixels[i+2]; pixels[i+2] = b; pixels[i+3] = 255;
-    }
-    return new ImageData(pixels,1280,720);
-  });
   file.onchange = () => {
     const f = file.files[0];
     file.value = "";
@@ -272,7 +260,7 @@ function setupInventory() {
     const hero = Number($("observedHero").value);
     if (latestLiveSnapshot.players.some(p => p.hero_id === hero)) send({hero, items:[]});
   };
-  $("localClear").onclick = () => { tabGeneration++; $("tabStatus").textContent=tabEnabled ? "Ready · Hold Tab again." : "Tab scans off."; lastArea = null; send({roster:[]}); };
+  $("localClear").onclick = () => { tabGeneration++; $("tabStatus").textContent=tabEnabled ? "Ready · Hold Tab and press F12." : "Steam watcher off."; lastArea = null; send({roster:[]}); };
 }
 
 // The standard Tab view places six columns on either side of the clock.
@@ -329,7 +317,7 @@ function tabInventory(frame,center,templates) {
   for(let row=0;row<6;row++) for(let col=0;col<2;col++) {
     const cx=center+(col?17.6:-17.6), cy=346.6+row*35.2;
     const vectors=[];
-    for(const size of [26,28,30]) for(const dx of [-2,0,2]) for(const dy of [-2,0,2]) {
+    function sample(size,dx,dy) {
       let i=0;
       for(let y=0;y<12;y++) for(let x=0;x<12;x++) {
         const px=Math.floor(cx+dx+(x-5.5)*size/12-.5);
@@ -339,7 +327,13 @@ function tabInventory(frame,center,templates) {
       }
       vectors.push(itemVector(rgb,3));
     }
-    const item=identifyItem(vectors,templates,true);
+    for(const size of [26,28,30]) for(const dx of [-2,0,2]) for(const dy of [-2,0,2]) sample(size,dx,dy);
+    let item=identifyItem(vectors,templates,true);
+    if(!item && vectors.some(Boolean)) {
+      // Retry only uncertain icons at intermediate offsets.
+      for(const size of [26,28,30]) for(const dx of [-1,1]) for(const dy of [-1,1]) sample(size,dx,dy);
+      item=identifyItem(vectors,templates,true);
+    }
     if(item) keys.add(item.key);
   }
   return [...keys];
@@ -354,9 +348,9 @@ function readScoreboard(frame,refs,templates,left) {
   for(let slot=0;slot<6;slot++) {
     const center=960+(left?-1:1)*(146+slot*88.75);
     const items=tabInventory(frame,center,templates);
-    const hero=tabHero(frame,center,portraits);
-    if(hero && seen.has(hero)) continue;
-    if(!hero && items.length<2) continue;
+    let hero=tabHero(frame,center,portraits);
+    if(seen.has(hero)) hero=0;
+    if(!hero && !items.length) continue;
     seen.add(hero);
     scans.push({hero,slot:slot+1,items});
   }
@@ -379,7 +373,7 @@ async function setupTabScan() {
   }
   channel.onmessage=report;
   new MutationObserver(report).observe(status,{childList:true});
-  let busy=false, worker, rejectPending;
+  let busy=false, worker, rejectPending, queued=false;
   function releaseWorker() {
     worker?.terminate();
     worker=null;
@@ -403,39 +397,13 @@ async function setupTabScan() {
     $("hudSide").dispatchEvent(new Event("change"));
     status.textContent="Enemy side changed. Clear previous observations if switching teams.";
   };
-  try {
-    await event.listen("scoreboard-ready",async()=>{
-      if(!tabEnabled || busy || latestLiveSnapshot?.connection_status!=="local_game") return;
-      const generation=tabGeneration;
-      busy=true;
-      try {
-        const data=await core.invoke("read_tab");
-        if(generation!==tabGeneration) return;
-        status.textContent="Reading scoreboard…";
-        const scans=await processFrame(data instanceof ArrayBuffer ? data : new Uint8Array(data).buffer,side.value==="left");
-        if(!scans.length) throw Error("No clear portraits. Check the enemy side and hold Tab until the scoreboard opens.");
-        if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") return;
-        const result=await apiFetch("/api/live/scoreboard",{method:"POST",body:JSON.stringify({scans})});
-        if(generation!==tabGeneration) return;
-        const total=scans.reduce((count,s)=>count+s.items.length,0);
-        status.textContent=new Date().toLocaleTimeString()+" · "+scans.length+" enemy columns · "+
-          (total ? total+" items seen" : "No clear items")+" · "+(result.updated?"Counters updated":"No new observations");
-      } catch(e) { if(generation===tabGeneration) status.textContent=String(e.message||e); }
-      finally { busy=false; }
-    });
-  } catch { status.textContent="Tab events unavailable. Use manual scans below."; return; }
-  toggle.onclick=async()=>{
-    const next=!tabEnabled, generation=++tabGeneration;
-    toggle.disabled=true;
-    tabEnabled=false;
-    try {
-      if(next) {
+  async function prepare(generation) {
         const [refs,items]=await Promise.all(["hud-templates.json","item-templates.json"].map(async file=>{
           const resp=await fetch(file);
           if(!resp.ok) throw Error("Missing local templates. Check for updates.");
           return resp.json();
         }));
-        if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") return;
+        if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") throw Error("Scan cancelled.");
         worker=new Worker("inventory.js");
         await new Promise((resolve,reject)=>{
           worker.onmessage=()=>resolve();
@@ -446,23 +414,72 @@ async function setupTabScan() {
           };
           worker.postMessage({refs,items});
         });
+  }
+  async function readBoard(file=null) {
+    if((!file && !tabEnabled) || latestLiveSnapshot?.connection_status!=="local_game") return;
+    if(busy) { if(!file) queued=true; return; }
+    const generation=tabGeneration;
+    busy=toggle.disabled=$("importBoard").disabled=true;
+    side.disabled=true;
+    try {
+      if(!worker) await prepare(generation);
+      const data=file ? await file.arrayBuffer() : await core.invoke("read_screenshot");
+      if(generation!==tabGeneration) return;
+      status.textContent="Checking 72 enemy slots…";
+      const scans=await processFrame(data instanceof ArrayBuffer ? data : new Uint8Array(data).buffer,side.value==="left");
+      if(!scans.length) throw Error("No clear scoreboard. Check the enemy side and capture while the items are visible.");
+      if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") return;
+      const result=await apiFetch("/api/live/scoreboard",{method:"POST",body:JSON.stringify({scans})});
+      if(generation!==tabGeneration) return;
+      const total=scans.reduce((count,s)=>count+s.items.length,0);
+      status.textContent=new Date().toLocaleTimeString()+" · "+scans.length+"/6 enemies · "+total+" items matched · "+
+        (result.updated?"Counters updated":"No new observations");
+    } catch(e) { if(generation===tabGeneration) status.textContent=String(e.message||e); }
+    finally {
+      busy=toggle.disabled=$("importBoard").disabled=false;
+      side.disabled=tabEnabled;
+      if(!tabEnabled) releaseWorker();
+      if(tabEnabled && latestLiveSnapshot?.connection_status!=="local_game") toggle.click();
+      if(queued) { queued=false; if(tabEnabled) readBoard(); }
+    }
+  }
+  $("importBoard").onclick=()=>$("boardFile").click();
+  $("boardFile").onchange=()=>{
+    const file=$("boardFile").files[0];
+    $("boardFile").value="";
+    if(!file) return;
+    if(file.size>24000000 || !["image/jpeg","image/png","image/webp"].includes(file.type)) {
+      status.textContent="Choose a JPG, PNG or WebP under 24 MB.";
+      return;
+    }
+    readBoard(file);
+  };
+  $("tabTools").classList.remove("hidden");
+  try { await event.listen("scoreboard-ready",()=>readBoard()); }
+  catch { toggle.disabled=true; status.textContent="Watcher unavailable. Import a scoreboard."; return; }
+  toggle.onclick=async()=>{
+    const next=!tabEnabled, generation=++tabGeneration;
+    toggle.disabled=$("importBoard").disabled=true;
+    tabEnabled=false;
+    try {
+      if(next) {
+        await prepare(generation);
         if(generation!==tabGeneration) return;
       }
-      await core.invoke("watch_tab",{enabled:next});
-      if(next && generation!==tabGeneration) { await core.invoke("watch_tab",{enabled:false}); return; }
+      await core.invoke("watch_steam",{enabled:next});
+      if(next && generation!==tabGeneration) { await core.invoke("watch_steam",{enabled:false}); return; }
       tabEnabled=next;
-      status.textContent=next ? "Ready · Hold Tab for one second in Deadlock." : "Tab scans off.";
+      status.textContent=next ? "Ready · Hold Tab and press F12 in Deadlock." : "Steam watcher off.";
     } catch(e) {status.textContent=String(e.message||e);}
     finally {
       if(!tabEnabled) releaseWorker();
       side.disabled=tabEnabled;
       report();
-      toggle.disabled=false;
-      toggle.textContent=tabEnabled ? "Stop Tab scans" : "Enable Tab scans";
+      toggle.disabled=$("importBoard").disabled=false;
+      toggle.textContent=tabEnabled ? "Stop watching" : "Watch Steam screenshots";
       toggle.setAttribute("aria-pressed",String(tabEnabled));
     }
   };
-  $("tabTools").classList.remove("hidden");
 }
 
 // Use the same matching functions in a dedicated worker so the UI stays responsive.
@@ -470,7 +487,7 @@ async function setupTabScan() {
 if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) {
   importScripts("hud.js");
   let heroes, items;
-  self.onmessage=({data})=>{
+  self.onmessage=async({data})=>{
     if(data.refs) {
       heroes=data.refs;
       items=data.items.map(([key,name,raw])=>({
@@ -480,7 +497,20 @@ if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) 
       return;
     }
     try {
-      self.postMessage({scans:readScoreboard(new Uint8Array(data.buffer),heroes,items,data.left)});
+      const image=await createImageBitmap(new Blob([data.buffer]));
+      const canvas=new OffscreenCanvas(1920,576);
+      const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      try {
+        if(image.width<960 || image.height<540) throw Error("Use a full resolution game screenshot.");
+        const width=Math.min(image.width,image.height*16/9);
+        ctx.imageSmoothingQuality="high";
+        ctx.drawImage(image,(image.width-width)/2,0,width,width*.3,0,0,1920,576);
+      } finally { image.close(); }
+      const frame=ctx.getImageData(0,0,1920,576).data;
+      for(let i=0;i<frame.length;i+=4) {
+        const r=frame[i]; frame[i]=frame[i+2]; frame[i+2]=r;
+      }
+      self.postMessage({scans:readScoreboard(frame,heroes,items,data.left)});
     } catch(e) { self.postMessage({error:e.message}); }
   };
 }

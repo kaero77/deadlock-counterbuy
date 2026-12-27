@@ -183,18 +183,19 @@
           <div class="hidden" id="localTools">
             <div id="tabTools" class="hidden">
               <div class="record-controls">
-                <button class="btn btn-primary" type="button" id="tabToggle" aria-pressed="false">Enable Tab scans</button>
+                <button class="btn btn-primary" type="button" id="tabToggle" aria-pressed="false">Watch Steam screenshots</button>
                 <label>Enemies <select id="tabSide"><option value="right">Right side</option><option value="left">Left side</option></select></label>
-                <span id="tabStatus" role="status">Hold Tab in Deadlock for one second after enabling.</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="importBoard">Import scoreboard</button>
+                <input type="file" hidden id="boardFile" accept="image/jpeg,image/png,image/webp">
+                <span id="tabStatus" role="status">Hold Tab and press F12 with the Steam overlay enabled.</span>
               </div>
-              <p class="muted">Experimental · One local scoreboard scan per hold. Adds visible heroes and items. Clear observations between matches or after sales.</p>
+              <p class="muted">Steam saves each screenshot. Counterbuy checks all 72 enemy slots locally. Clear observations between matches.</p>
             </div>
             <details id="manualTools"><summary>Manual scans, corrections &amp; logging</summary>
-            <p class="muted">If Buy Plan is installed, launch with logging before joining for enemy lineup updates. Otherwise scan heroes below. To read items, show one enemy's inventory during the countdown.</p>
+            <p class="muted">If Buy Plan is installed, launch with logging before joining for enemy lineup updates. Otherwise scan heroes below. Choose a screenshot below to correct one inventory.</p>
             <div class="record-controls">
               <label>Enemy <select id="observedHero"><option value="0">Unassigned items</option></select></label>
               <button type="button" class="btn btn-ghost btn-sm" id="addObserved">Add hero</button>
-              <button class="btn btn-ghost btn-sm hidden" type="button" id="scanItems">Scan items in 5s</button>
               <label>Or load screenshot <input type="file" accept="image/png,image/jpeg,image/webp" id="itemImage"></label>
               <button type="button" id="clearEnemy" class="btn btn-ghost btn-sm">Clear this inventory</button>
 
@@ -273,10 +274,9 @@
         </details>
         <details class="custom-lookup hud-panel">
           <summary>Scan enemy heroes locally · no spectator needed</summary>
-          <p>Choose the enemy side of the top bar. Scan once, then switch to Deadlock within 5 seconds, or select a full game screenshot. Images stay on this device. Review matches before using them.</p>
+          <p>Choose the enemy side of the top bar. Select a full game screenshot. Images stay on this device. Review matches before using them.</p>
           <div class="record-controls">
             <select id="hudSide" aria-label="Enemy side of HUD"><option value="right">Right side</option><option value="left">Left side</option></select>
-            <button type="button" class="btn btn-primary btn-sm hidden" id="scanHud">Scan once in 5s</button>
             <input type="file" id="hudFile" aria-label="Import game screenshot" accept="image/png,image/jpeg,image/webp">
             <button class="btn btn-ghost btn-sm" type="button" id="hudAccept" disabled>Use checked heroes in Live Draft</button>
           </div>

@@ -72,11 +72,11 @@ function matchHud(pixels, references, left = false) {
 }
 
 function setupHud() {
-  const scan = $("scanHud"), file = $("hudFile"), status = $("hudStatus"), results = $("hudResults");
+  const file = $("hudFile"), status = $("hudStatus"), results = $("hudResults");
   const accept = $("hudAccept");
-  if (DESKTOP_MODE) scan.classList.remove("hidden");
+
   async function read(getPixels) {
-    scan.disabled = file.disabled = $("hudSide").disabled = true;
+    file.disabled = $("hudSide").disabled = true;
     results.replaceChildren();
     accept.disabled = true;
     try {
@@ -115,13 +115,8 @@ function setupHud() {
       status.textContent = local ? "Confirm the enemy team. Unchecked heroes will be removed." : accept.disabled ? "No scored heroes found. Use Live Draft to enter enemy items." :
         "Review possible enemies. Uncheck mistakes. Applying replaces draft heroes and clears old items.";
     } catch (err) { status.textContent = String(err.message || err); }
-    finally { scan.disabled = file.disabled = $("hudSide").disabled = false; }
+    finally { file.disabled = $("hudSide").disabled = false; }
   }
-  scan.addEventListener("click", () => read(async () => {
-    status.textContent = "Switch to Deadlock now. One top-bar scan in 5 seconds.";
-    await new Promise(resolve => setTimeout(resolve, 5000));
-    return new Uint8Array(await window.__TAURI__.core.invoke("scan_hud"));
-  }));
   file.addEventListener("change", () => {
     const image = file.files[0];
     if (!image) return;

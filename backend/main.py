@@ -1056,8 +1056,15 @@ def create_app(
             if hero > 0:
                 slots[card.slot] = hero
             items = new.pop(-card.slot, [])
-            combined = list(dict.fromkeys(new.get(hero, []) + items + card.items))
-            new[hero] = combined[:12]
+            # Keep all current matches. Only carry over older observations where
+            # space remains and the catalog does not show a direct upgrade.
+            current = list(dict.fromkeys(card.items))
+            consumed = {part for v in index["items"].values() if v[0] in current and v[2] == "upgrade"
+                        for part in v[5]}
+            old = list(dict.fromkeys(new.get(hero, []) + items))
+            keep = [key for key in old if key not in current and key not in consumed]
+            merged = current + keep[:12-len(current)]
+            new[hero] = old if set(merged) == set(old) else merged
         slot_heroes.update(slots)
         if local_builds == new:
             return {"updated": False}

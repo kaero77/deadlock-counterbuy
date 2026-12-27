@@ -1,128 +1,226 @@
-//! One shot per Tab hold. Windows wakes the message loop on keyboard input.
-//! Never retrieve raw keystrokes. Query only Tab and the shortcut modifiers.
-use std::{ptr::null_mut, sync::Mutex, thread};
+//! Observe completed Steam screenshots only. No keyboard, capture or game APIs.
+use std::{
+    fs,
+    io::Read,
+    os::windows::ffi::OsStrExt,
+    path::{Path, PathBuf},
+    sync::{Arc, Mutex},
+    thread,
+    time::SystemTime,
+};
 use tauri::Emitter;
 use windows_sys::Win32::{
-    Foundation::HWND,
-    UI::{
-        Input::{
-            KeyboardAndMouse::*, RegisterRawInputDevices, RAWINPUTDEVICE, RIDEV_INPUTSINK,
-            RIDEV_REMOVE,
-        },
-        WindowsAndMessaging::*,
-    },
+    Foundation::{CloseHandle, HANDLE, INVALID_HANDLE_VALUE},
+    Storage::FileSystem::*,
+    System::Threading::*,
 };
 
-static WATCH: Mutex<Option<(usize, thread::JoinHandle<()>)>> = Mutex::new(None);
+type Pending = Arc<Mutex<Option<Vec<u8>>>>;
+struct Watch {
+    stop: usize,
+    worker: Option<thread::JoinHandle<()>>,
+    image: Pending,
+}
+static WATCH: Mutex<Option<Watch>> = Mutex::new(None);
 
-pub fn held() -> bool {
-    unsafe {
-        GetAsyncKeyState(VK_TAB as i32) < 0
-            && [VK_MENU, VK_CONTROL, VK_LWIN, VK_RWIN]
-                .iter()
-                .all(|k| GetAsyncKeyState(*k as i32) >= 0)
+impl Drop for Watch {
+    fn drop(&mut self) {
+        unsafe {
+            SetEvent(self.stop as HANDLE);
+        }
+        if let Some(worker) = self.worker.take() {
+            let _ = worker.join();
+        }
+        unsafe {
+            CloseHandle(self.stop as HANDLE);
+        }
     }
 }
 
-unsafe fn register(hwnd: HWND) -> bool {
-    let device = RAWINPUTDEVICE {
-        usUsagePage: 1,
-        usUsage: 6,
-        dwFlags: if hwnd.is_null() {
-            RIDEV_REMOVE
-        } else {
-            RIDEV_INPUTSINK
-        },
-        hwndTarget: hwnd,
+fn folder() -> Option<PathBuf> {
+    use winreg::{enums::HKEY_CURRENT_USER, RegKey};
+    let steam: String = RegKey::predef(HKEY_CURRENT_USER)
+        .open_subkey(r"Software\Valve\Steam")
+        .ok()?
+        .get_value("SteamPath")
+        .ok()?;
+    let base = PathBuf::from(steam)
+        .join("userdata")
+        .join(super::steam_account()?.to_string());
+    if !base.is_absolute() || base.to_string_lossy().starts_with(r"\\") || !base.is_dir() {
+        return None;
+    }
+    Some(base.join("760/remote/1422450/screenshots"))
+}
+
+// Watch the nearest parent until Steam creates the first screenshot directory.
+fn subscribe(target: &Path) -> Result<(HANDLE, PathBuf), String> {
+    let parent = target
+        .ancestors()
+        .take(5)
+        .find(|p| p.is_dir())
+        .ok_or("Steam folder unavailable.")?;
+    let wide: Vec<u16> = parent.as_os_str().encode_wide().chain([0]).collect();
+    let flags = if parent == target {
+        FILE_NOTIFY_CHANGE_FILE_NAME | FILE_NOTIFY_CHANGE_LAST_WRITE | FILE_NOTIFY_CHANGE_SIZE
+    } else {
+        FILE_NOTIFY_CHANGE_DIR_NAME
     };
-    RegisterRawInputDevices(&device, 1, size_of::<RAWINPUTDEVICE>() as u32) != 0
+    let handle = unsafe { FindFirstChangeNotificationW(wide.as_ptr(), 0, flags) };
+    if handle == INVALID_HANDLE_VALUE {
+        return Err("Cannot watch Steam screenshots. Import a scoreboard instead.".into());
+    }
+    Ok((handle, parent.to_owned()))
+}
+
+fn newest(target: &Path, since: SystemTime) -> Option<(SystemTime, PathBuf)> {
+    fs::read_dir(target)
+        .ok()?
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            if !matches!(
+                path.extension()?.to_str()?.to_ascii_lowercase().as_str(),
+                "jpg" | "jpeg" | "png"
+            ) {
+                return None;
+            }
+            let meta = entry.metadata().ok()?;
+            let modified = meta.modified().ok()?;
+            (meta.is_file() && !meta.is_symlink() && modified > since && meta.len() <= 24_000_000)
+                .then_some((modified, path))
+        })
+        .max()
+}
+
+fn complete(path: &Path) -> Option<Vec<u8>> {
+    let mut bytes = Vec::new();
+    fs::File::open(path)
+        .ok()?
+        .take(24_000_001)
+        .read_to_end(&mut bytes)
+        .ok()?;
+    let jpeg = bytes.starts_with(&[255, 216]) && bytes.ends_with(&[255, 217]);
+    let png = bytes.starts_with(b"\x89PNG\r\n\x1a\n") && bytes.ends_with(b"IEND\xaeB\x60\x82");
+    (bytes.len() <= 24_000_000 && (jpeg || png)).then_some(bytes)
+}
+
+fn start(target: PathBuf, notify: impl Fn() + Send + 'static) -> Result<Watch, String> {
+    let mut since = SystemTime::now();
+    let (handle, mut parent) = subscribe(&target)?;
+    let stop = unsafe { CreateEventW(std::ptr::null(), 1, 0, std::ptr::null()) };
+    if stop.is_null() {
+        unsafe {
+            FindCloseChangeNotification(handle);
+        }
+        return Err("Cannot start screenshot watcher.".into());
+    }
+    let image: Pending = Arc::default();
+    let pending = image.clone();
+    let stop = stop as usize;
+    let initial = handle as usize;
+    let worker = thread::spawn(move || unsafe {
+        let stop = stop as HANDLE;
+        let mut handle = initial as HANDLE;
+        loop {
+            if parent != target
+                && target.ancestors().take(5).find(|p| p.is_dir()) != Some(parent.as_path())
+            {
+                let Ok((next, path)) = subscribe(&target) else {
+                    break;
+                };
+                FindCloseChangeNotification(handle);
+                handle = next;
+                parent = path;
+                continue;
+            }
+            if parent == target {
+                if let Some((stamp, path)) = newest(&target, since) {
+                    for _ in 0..8 {
+                        if WaitForSingleObject(stop, 80) != 258 {
+                            break;
+                        }
+                        if let Some(bytes) = complete(&path) {
+                            since = stamp;
+                            if let Ok(mut lock) = pending.lock() {
+                                *lock = Some(bytes);
+                            }
+                            notify();
+                            break;
+                        }
+                    }
+                }
+            }
+            if WaitForMultipleObjects(2, [stop, handle].as_ptr(), 0, INFINITE) != 1
+                || FindNextChangeNotification(handle) == 0
+            {
+                break;
+            }
+        }
+        FindCloseChangeNotification(handle);
+    });
+    Ok(Watch {
+        stop,
+        worker: Some(worker),
+        image,
+    })
 }
 
 #[tauri::command]
-pub async fn watch_tab(window: tauri::WebviewWindow, enabled: bool) -> Result<(), String> {
+pub async fn watch_steam(window: tauri::WebviewWindow, enabled: bool) -> Result<(), String> {
     if window.label() != "main" {
         return Err("Use the companion.".into());
     }
     let mut watch = WATCH.lock().map_err(|_| "Restart Counterbuy.")?;
-    if !enabled {
-        if let Some((handle, worker)) = watch.take() {
-            unsafe {
-                PostMessageW(handle as HWND, WM_APP, 0, 0);
-            }
-            let _ = worker.join();
-        }
-    } else if watch.is_none() {
-        let (send, recv) = std::sync::mpsc::channel();
-        let worker = thread::spawn(move || unsafe {
-            // A message-only window has no visible UI and no polling timer.
-            let class: Vec<u16> = "STATIC\0".encode_utf16().collect();
-            let hwnd = CreateWindowExW(
-                0,
-                class.as_ptr(),
-                std::ptr::null(),
-                0,
-                0,
-                0,
-                0,
-                0,
-                HWND_MESSAGE,
-                null_mut(),
-                null_mut(),
-                std::ptr::null(),
-            );
-            if hwnd.is_null() || !register(hwnd) {
-                if !hwnd.is_null() {
-                    DestroyWindow(hwnd);
-                }
-                return;
-            }
-            let _ = send.send(hwnd as usize);
-            let mut down = false;
-            let mut msg: MSG = std::mem::zeroed();
-            while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
-                match msg.message {
-                    WM_APP => break,
-                    WM_INPUT => {
-                        let pressed = held();
-                        if pressed && !down {
-                            let mut title = [0u16; 64];
-                            let n = GetWindowTextW(GetForegroundWindow(), title.as_mut_ptr(), 64);
-                            if String::from_utf16_lossy(&title[..n as usize]) == "Deadlock" {
-                                SetTimer(hwnd, 1, 350, None);
-                            }
-                        } else if !pressed && down {
-                            KillTimer(hwnd, 1);
-                        }
-                        down = pressed;
-                    }
-                    WM_TIMER if msg.wParam == 1 => {
-                        KillTimer(hwnd, 1);
-                        if down && held() {
-                            let _ = window.emit("scoreboard-ready", ());
-                        }
-                    }
-                    _ => {}
-                }
-                DispatchMessageW(&msg);
-            }
-            register(null_mut());
-            DestroyWindow(hwnd);
-        });
-        let hwnd = recv
-            .recv()
-            .map_err(|_| "Windows could not enable Tab detection.")?;
-        *watch = Some((hwnd, worker));
+    *watch = None;
+    if enabled {
+        let target = folder().ok_or("Sign into Steam or import a scoreboard image.")?;
+        *watch = Some(start(target, move || {
+            let _ = window.emit("scoreboard-ready", ());
+        })?);
     }
     Ok(())
 }
 
 #[tauri::command]
-pub fn read_tab(window: tauri::WebviewWindow) -> Result<tauri::ipc::Response, String> {
-    if window.label() != "main"
-        || !held()
-        || WATCH.lock().map_err(|_| "Restart Counterbuy.")?.is_none()
-    {
-        return Err("Hold Tab for a full second in Deadlock.".into());
+pub fn read_screenshot(window: tauri::WebviewWindow) -> Result<tauri::ipc::Response, String> {
+    if window.label() != "main" {
+        return Err("Use the companion.".into());
     }
-    super::hud::strip(false, true).map(tauri::ipc::Response::new)
+    WATCH
+        .lock()
+        .ok()
+        .and_then(|watch| watch.as_ref()?.image.lock().ok()?.take())
+        .map(tauri::ipc::Response::new)
+        .ok_or_else(|| "No new Steam screenshot.".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_new_complete_screenshots() {
+        let root = std::env::temp_dir().join(format!("counterbuy-watch-{}", std::process::id()));
+        let target = root.join("760/remote/1422450/screenshots");
+        fs::create_dir_all(&root).unwrap();
+        let (tx, rx) = std::sync::mpsc::channel();
+        let watch = start(target.clone(), move || {
+            let _ = tx.send(());
+        })
+        .unwrap();
+        fs::create_dir_all(&target).unwrap();
+        let path = target.join("fixture.jpg");
+        fs::write(&path, [255, 216, 1]).unwrap();
+        assert!(rx
+            .recv_timeout(std::time::Duration::from_millis(180))
+            .is_err());
+        fs::write(&path, [255, 216, 1, 255, 217]).unwrap();
+        rx.recv_timeout(std::time::Duration::from_secs(3)).unwrap();
+        assert_eq!(watch.image.lock().unwrap().take().unwrap().len(), 5);
+        drop(watch);
+        fs::remove_file(path).unwrap();
+        for p in target.ancestors().take(5) {
+            fs::remove_dir(p).unwrap();
+        }
+    }
 }

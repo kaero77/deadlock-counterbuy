@@ -51,6 +51,20 @@ def local_tags(code):
         tags["healing_sustain"] = 1
     if s.get("SlowPercent", 0) >= 10:
         tags["cc_debuffs"] = 1
+    # Secondary shop stats get less weight than explicit threat profiles.
+    def has(*fields):
+        return any(s.get(field) for field in fields)
+    if has("BonusClipSizePercent", "BonusBulletSpeedPercent", "BulletArmorReduction",
+           "BulletResistReduction", "CloseRangeBonusWeaponPower"):
+        tags.setdefault("bullet_dps", .5)
+    if has("BonusAbilityCharges", "CooldownReduction", "BonusAbilityDurationPercent"):
+        tags.setdefault("ability_reliant", .65)
+    if has("AbilityLifestealPercentHero"):
+        tags.setdefault("healing_sustain", 1)
+    if has("StunDuration", "MovementSpeedSlow", "FireRateSlow", "HealAmpReceivePenaltyPercent"):
+        tags.setdefault("cc_debuffs", .8)
+    if has("MagicResistReduction", "BonusSpirit", "SpiritPower"):
+        tags.setdefault("spirit_burst", .65)
     return tags
 
 

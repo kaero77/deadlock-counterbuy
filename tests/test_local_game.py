@@ -26,6 +26,22 @@ class LocalTests(unittest.TestCase):
             self.assertIsNone(tail.read(events.append))
             self.assertEqual(events, [(3, 1)])
 
+    def test_full_scoreboard_and_replacement(self):
+        import json
+        templates = json.loads((Path(__file__).parents[1] / "frontend/item-templates.json").read_text("utf8"))
+        with tempfile.TemporaryDirectory() as tmp, TestClient(create_app(Path(tmp)/"db",AsyncMock())) as c:
+            c.post("/api/live/local")
+            scans = [{"hero":0,"slot":i+1,"items":[item[0] for item in templates[i*12:i*12+12]]}
+                     for i in range(6)]
+            self.assertTrue(c.post("/api/live/scoreboard",json={"scans":scans}).json()["updated"])
+            snapshot = c.get("/api/live").json()
+            self.assertEqual([len(p["active_items"]) for p in snapshot["players"]], [12]*6)
+            self.assertTrue(snapshot["analysis"]["recommendations"])
+            replacement = templates[80][0]
+            self.assertTrue(c.post("/api/live/scoreboard",json={"scans":[{"hero":0,"slot":6,"items":[replacement]}]}).json()["updated"])
+            last = next(p for p in c.get("/api/live").json()["players"] if p["hero_id"] == -6)
+            self.assertIn(replacement,[i["class_name"] for i in last["active_items"]])
+
     def test_local_items_no_network_and_persistence(self):
         api = AsyncMock()
 
