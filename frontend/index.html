@@ -424,6 +424,22 @@
           </div>
         </div>
 
+        <section id="guide" class="panel-card">
+          <h2>Hero matchups &amp; item counters</h2>
+          <p class="muted">Find a hero for their four abilities and three game phases, or look up a purchase. Extra records include alternate forms and internal entries.</p>
+          <div class="record-controls">
+            <input id="guideQuery" type="search" placeholder="Hero, ability, item or ID" aria-label="Search matchups and game records">
+            <select id="guideFilter" aria-label="Record type">
+              <option value="">All records</option><option value="hero">Playable heroes</option>
+              <option value="ability">Abilities</option><option value="shop">Scannable items</option>
+              <option value="special">Other shop entries</option><option value="inactive">Unlisted upgrades</option>
+              <option value="weapon">Weapons</option>
+            </select>
+            <span id="guideCount" class="muted" role="status"></span>
+          </div>
+          <div id="guideResults"></div>
+          <button class="btn btn-ghost btn-sm" id="guideMore" hidden>Show more</button>
+        </section>
         <div id="libraryGrid" class="library-grid"></div>
       </section>
 
@@ -552,6 +568,11 @@
   <script src="live-state.js"></script>
   <script src="inventory.js"></script>
   <script src="hud.js"></script>
+  <dialog id="guideDialog" aria-label="Matchup and item guide">
+    <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
+    <div id="guideBody"></div>
+  </dialog>
+  <script src="abilities/guide.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

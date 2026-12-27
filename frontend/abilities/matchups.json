@@ -1,0 +1,1014 @@
+{
+ "1": {
+  "name": "Infernus",
+  "kit": [
+   491391007,
+   3516947824,
+   1593133799,
+   1142270357
+  ],
+  "plan": [
+   [
+    2829638276,
+    "Break sight before Afterburn stacks and recover between waves."
+   ],
+   [
+    3731635960,
+    "Cleanse the burn after leaving Flame Dash."
+   ],
+   [
+    3357231760,
+    "Activate before Concussive Combustion lands and exit the trail."
+   ]
+  ]
+ },
+ "2": {
+  "name": "Seven",
+  "kit": [
+   1065103387,
+   1074714947,
+   539192269,
+   2061574352
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Dash sideways out of Lightning Ball."
+   ],
+   [
+    1254091416,
+    "Start the delayed stun as Storm Cloud begins, then take cover."
+   ],
+   [
+    2617435668,
+    "Interrupt Storm Cloud immediately if Seven is in range."
+   ]
+  ]
+ },
+ "3": {
+  "name": "Vindicta",
+  "kit": [
+   537527508,
+   1796564033,
+   2048438176,
+   775377419
+  ],
+  "plan": [
+   [
+    3633614685,
+    "Keep a health buffer against Assassinate."
+   ],
+   [
+    1254091416,
+    "Target Flight early so the stun lands aloft."
+   ],
+   [
+    3491236900,
+    "Reduce sustained rifle pressure. Still take cover from Assassinate."
+   ]
+  ]
+ },
+ "4": {
+  "name": "Lady Geist",
+  "kit": [
+   715325746,
+   218284420,
+   3230530872,
+   1307289689
+  ],
+  "plan": [
+   [
+    2829638276,
+    "Recover between Essence Bomb hits and avoid Life Drain range."
+   ],
+   [
+    3731635960,
+    "Clear stacked Malice before the next bomb."
+   ],
+   [
+    2617435668,
+    "Disable Geist before closing for a kill to deny Soul Exchange."
+   ]
+  ]
+ },
+ "6": {
+  "name": "Abrams",
+  "kit": [
+   4072270083,
+   2824119765,
+   715762406,
+   509856396
+  ],
+  "plan": [
+   [
+    4204808176,
+    "Parry a predictable heavy punch when free to act."
+   ],
+   [
+    3696726732,
+    "Build bleed to reduce healing from Siphon Life."
+   ],
+   [
+    343572757,
+    "Burst with spirit damage to suppress recovery as your team focuses Abrams."
+   ]
+  ]
+ },
+ "7": {
+  "name": "Wraith",
+  "kit": [
+   1999680326,
+   4147641675,
+   1842576017,
+   2981692841
+  ],
+  "plan": [
+   [
+    2922054143,
+    "Cut fire rate during Full Auto."
+   ],
+   [
+    1378931225,
+    "Use before the lift if you expect a bullet burst."
+   ],
+   [
+    3357231760,
+    "Activate before Telekinesis connects and move behind cover."
+   ]
+  ]
+ },
+ "8": {
+  "name": "McGinnis",
+  "kit": [
+   3133377790,
+   2142734020,
+   1725685134,
+   3503044146
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Keep a dash for Spectral Wall and clear turrets from cover."
+   ],
+   [
+    3696726732,
+    "Apply bleed to heroes standing in Medicinal Specter."
+   ],
+   [
+    2617435668,
+    "Interrupt Heavy Barrage if you can approach safely."
+   ]
+  ]
+ },
+ "10": {
+  "name": "Paradox",
+  "kit": [
+   58655583,
+   1366719170,
+   1128670012,
+   2917891787
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Change direction as Kinetic Carbine charges."
+   ],
+   [
+    1414025773,
+    "Time the spell parry for Paradoxical Swap."
+   ],
+   [
+    2533252781,
+    "Dodge the swap projectile before it hits."
+   ]
+  ]
+ },
+ "11": {
+  "name": "Dynamo",
+  "kit": [
+   3760705623,
+   2031714424,
+   492030745,
+   249410288
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Sidestep Kinetic Pulse and avoid clustering."
+   ],
+   [
+    1254091416,
+    "Stay outside Singularity and target the channel from safety."
+   ],
+   [
+    2617435668,
+    "Keep one teammate outside the pull to interrupt Dynamo."
+   ]
+  ]
+ },
+ "12": {
+  "name": "Kelvin",
+  "kit": [
+   18921423,
+   1963397252,
+   2351041382,
+   3826390464
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Dash behind a corner before Arctic Beam ramps up."
+   ],
+   [
+    3696726732,
+    "Apply bleed before Frozen Shelter healing begins."
+   ],
+   [
+    343572757,
+    "Trigger the burn on grouped targets before the dome closes."
+   ]
+  ]
+ },
+ "13": {
+  "name": "Haze",
+  "kit": [
+   2948410412,
+   2414191464,
+   1080948381,
+   731943444
+  ],
+  "plan": [
+   [
+    2922054143,
+    "Slow her shots before Fixation builds."
+   ],
+   [
+    1378931225,
+    "Activate as Bullet Dance begins and leave the area."
+   ],
+   [
+    3491236900,
+    "Layer bullet protection against sustained Fixation fire."
+   ]
+  ]
+ },
+ "14": {
+  "name": "Holliday",
+  "kit": [
+   1235098866,
+   2240607294,
+   4179229681,
+   3190606822
+  ],
+  "plan": [
+   [
+    3633614685,
+    "Survive Crackshot and move away from Powder Keg."
+   ],
+   [
+    1414025773,
+    "Parry Spirit Lasso on contact."
+   ],
+   [
+    2533252781,
+    "Dodge the lasso before the grab, especially after Bounce Pad."
+   ]
+  ]
+ },
+ "15": {
+  "name": "Bebop",
+  "kit": [
+   3089858203,
+   2521902222,
+   1928108461,
+   3832675871
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Strafe across Grapple Arm lanes."
+   ],
+   [
+    3731635960,
+    "Remove Sticky Bomb before detonation."
+   ],
+   [
+    2617435668,
+    "Interrupt Hyper Beam from a safe angle."
+   ]
+  ]
+ },
+ "16": {
+  "name": "Calico",
+  "kit": [
+   4131517918,
+   1426567660,
+   1009029159,
+   2054144742
+  ],
+  "plan": [
+   [
+    2829638276,
+    "Recover between Gloom Bombs and keep away from Ava."
+   ],
+   [
+    619484391,
+    "Hit before Leaping Slash so Calico cannot start her combo."
+   ],
+   [
+    2533252781,
+    "Time invulnerability for the delayed Return to Shadows hit."
+   ]
+  ]
+ },
+ "17": {
+  "name": "Grey Talon",
+  "kit": [
+   548943648,
+   3452399392,
+   512733154,
+   3242902780
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Change elevation against Charged Shot."
+   ],
+   [
+    1254091416,
+    "Apply the delayed stun during Rain of Arrows."
+   ],
+   [
+    2533252781,
+    "Avoid Guided Owl impact when too low to risk a hit."
+   ]
+  ]
+ },
+ "18": {
+  "name": "Mo & Krill",
+  "kit": [
+   1454278799,
+   2406758797,
+   1914797280,
+   1917840730
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Dash out of Scorn range as Burrow ends."
+   ],
+   [
+    3696726732,
+    "Stack bleed to cut Scorn healing."
+   ],
+   [
+    2617435668,
+    "Stay outside Combo and interrupt the hold on an ally."
+   ]
+  ]
+ },
+ "19": {
+  "name": "Shiv",
+  "kit": [
+   2460791803,
+   1458044103,
+   1537272748,
+   1835738020
+  ],
+  "plan": [
+   [
+    2829638276,
+    "Reset behind cover before Serrated Knives can stack."
+   ],
+   [
+    3731635960,
+    "Cleanse stacked bleeds before reaching execute range."
+   ],
+   [
+    2617435668,
+    "Disable Shiv before he can chain Killing Blow through injured allies."
+   ]
+  ]
+ },
+ "20": {
+  "name": "Ivy",
+  "kit": [
+   4111222521,
+   1531378655,
+   3642273386,
+   1247583368
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Leave Entangling Thorns before Stone Form lands."
+   ],
+   [
+    1254091416,
+    "Catch Ivy during Air Drop before the drop point."
+   ],
+   [
+    2617435668,
+    "Disable Ivy before she can save herself with Stone Form."
+   ]
+  ]
+ },
+ "25": {
+  "name": "Warden",
+  "kit": [
+   2656490109,
+   2751689917,
+   1656913918,
+   2702908623
+  ],
+  "plan": [
+   [
+    3399065363,
+    "Start moving early to escape Binding Word."
+   ],
+   [
+    3731635960,
+    "Purge Binding Word before the root triggers."
+   ],
+   [
+    343572757,
+    "Apply spirit burst to reduce Last Stand healing."
+   ]
+  ]
+ },
+ "27": {
+  "name": "Yamato",
+  "kit": [
+   3255651252,
+   2566573207,
+   2366960452,
+   3319782965
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Sidestep the fully charged Power Slash."
+   ],
+   [
+    3696726732,
+    "Apply bleed before Crimson Slash can heal her."
+   ],
+   [
+    2617435668,
+    "Disable before Shadow Transformation, then focus her."
+   ]
+  ]
+ },
+ "31": {
+  "name": "Lash",
+  "kit": [
+   3561817145,
+   2670099061,
+   519124136,
+   397010810
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Save a dash for Ground Strike landings."
+   ],
+   [
+    1254091416,
+    "Catch Lash during aerial setup before the slam."
+   ],
+   [
+    2533252781,
+    "Dodge the Death Slam grab before the lift."
+   ]
+  ]
+ },
+ "35": {
+  "name": "Viscous",
+  "kit": [
+   3247040238,
+   3788152387,
+   1020817390,
+   4206531918
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Leave Puddle Punch markers and avoid narrow corridors."
+   ],
+   [
+    619484391,
+    "Stop The Cube from being cast before your burst."
+   ],
+   [
+    2617435668,
+    "Disable Viscous before Goo Ball starts."
+   ]
+  ]
+ },
+ "50": {
+  "name": "Pocket",
+  "kit": [
+   938149308,
+   1976701714,
+   3747867012,
+   2954330093
+  ],
+  "plan": [
+   [
+    3633614685,
+    "Break line of sight during Barrage and keep a health buffer."
+   ],
+   [
+    619484391,
+    "Silence before Satchel or the cloak escape."
+   ],
+   [
+    2533252781,
+    "Avoid the Affliction pulse at cast time."
+   ]
+  ]
+ },
+ "52": {
+  "name": "Mirage",
+  "kit": [
+   3733594387,
+   1336069669,
+   2221949202,
+   2604653402
+  ],
+  "plan": [
+   [
+    2829638276,
+    "Break trades early before the mark stacks."
+   ],
+   [
+    3731635960,
+    "Clear Djinn’s Mark before detonation."
+   ],
+   [
+    2617435668,
+    "Disable Mirage after Traveler arrives before he can escape."
+   ]
+  ]
+ },
+ "58": {
+  "name": "Vyper",
+  "kit": [
+   645773760,
+   3428732129,
+   1469918191,
+   1594727071
+  ],
+  "plan": [
+   [
+    2922054143,
+    "Cut fire rate during a sliding attack."
+   ],
+   [
+    3731635960,
+    "Purge Lethal Venom before it triggers."
+   ],
+   [
+    3357231760,
+    "Activate before Petrifying Bola connects."
+   ]
+  ]
+ },
+ "60": {
+  "name": "Sinclair",
+  "kit": [
+   3156905386,
+   12456023,
+   2142213586,
+   191022746
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Dodge Vexing Bolt and watch the assistant angle."
+   ],
+   [
+    3731635960,
+    "Clear Rabbit Hex if able to activate items."
+   ],
+   [
+    2617435668,
+    "Disable Sinclair before the copied ultimate is cast."
+   ]
+  ]
+ },
+ "63": {
+  "name": "Mina",
+  "kit": [
+   193508101,
+   2398133749,
+   1233782561,
+   3379486147
+  ],
+  "plan": [
+   [
+    3633614685,
+    "Stay healthy so Rake gets less missing-health damage."
+   ],
+   [
+    619484391,
+    "Deny Sanguine Retreat before she disperses."
+   ],
+   [
+    2533252781,
+    "Avoid the incoming Nox Nostra bats."
+   ]
+  ]
+ },
+ "64": {
+  "name": "Drifter",
+  "kit": [
+   3120550633,
+   1264175662,
+   1033019133,
+   1168182161
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Keep a dash to escape close Rend range."
+   ],
+   [
+    3731635960,
+    "Clear the bleed from Stalker’s Mark."
+   ],
+   [
+    2617435668,
+    "Stay paired and disable Drifter as he dives during Eternal Night."
+   ]
+  ]
+ },
+ "65": {
+  "name": "Venator",
+  "kit": [
+   911307831,
+   1764146857,
+   11154161,
+   2918874166
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Dodge the grenade and avoid the armed trap."
+   ],
+   [
+    3140772621,
+    "Reduce weapon damage from Gutshot and the crossbow."
+   ],
+   [
+    2533252781,
+    "Dodge the last Ira Domini stake."
+   ]
+  ]
+ },
+ "66": {
+  "name": "Victor",
+  "kit": [
+   2043074967,
+   3727084744,
+   1472593493,
+   3493884851
+  ],
+  "plan": [
+   [
+    2829638276,
+    "Disengage from Aura of Suffering between trades."
+   ],
+   [
+    3696726732,
+    "Reduce Jumpstart regeneration with bleed."
+   ],
+   [
+    343572757,
+    "Save spirit burst to suppress recovery after reanimation."
+   ]
+  ]
+ },
+ "67": {
+  "name": "Paige",
+  "kit": [
+   604448162,
+   3553292912,
+   3054993162,
+   1841901343
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Step across Bookwyrm’s path and leave Captivating Read."
+   ],
+   [
+    619484391,
+    "Catch Paige before she grants Plot Armor."
+   ],
+   [
+    2617435668,
+    "Prevent Rallying Charge before the wave launches."
+   ]
+  ]
+ },
+ "69": {
+  "name": "The Doorman",
+  "kit": [
+   103496908,
+   109766091,
+   1719512318,
+   1703045691
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Sidestep Luggage Cart and avoid door exits."
+   ],
+   [
+    1414025773,
+    "Time a spell parry against the incoming cart."
+   ],
+   [
+    2617435668,
+    "Disable The Doorman before Hotel Guest removes your carry."
+   ]
+  ]
+ },
+ "72": {
+  "name": "Billy",
+  "kit": [
+   1841661392,
+   1792773251,
+   3296031213,
+   3762861984
+  ],
+  "plan": [
+   [
+    4204808176,
+    "Parry predictable melee follow-ups when you can act."
+   ],
+   [
+    1414025773,
+    "Parry Rising Ram before the launch."
+   ],
+   [
+    3357231760,
+    "Activate before the dive to resist control and spread out for Chain Gang."
+   ]
+  ]
+ },
+ "76": {
+  "name": "Graves",
+  "kit": [
+   3214055642,
+   2001589780,
+   629925354,
+   4110547059
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Leave the Grasping Hands rift and keep ghouls at range."
+   ],
+   [
+    2061878743,
+    "Stop weapon hits that build Essence Theft."
+   ],
+   [
+    2617435668,
+    "Deny Borrowed Decree before placement. Destroy any existing gravestone."
+   ]
+  ]
+ },
+ "77": {
+  "name": "Apollo",
+  "kit": [
+   725153709,
+   2006773718,
+   147493976,
+   494112189
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Dash sideways across Flawless Advance."
+   ],
+   [
+    619484391,
+    "Wait out Riposte before silencing the next lunge."
+   ],
+   [
+    2533252781,
+    "Dodge the charged Itani Lo Sahn slash before it connects."
+   ]
+  ]
+ },
+ "78": {
+  "name": "Deadman Danny",
+  "kit": [
+   2603013853,
+   1904698842,
+   374042410,
+   1026127931
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Cross the Strix Salvo line before the missiles explode."
+   ],
+   [
+    1254091416,
+    "Target Danny while flying on Chimera Mk1."
+   ],
+   [
+    2533252781,
+    "Dodge the Close The Deal grab before takeoff."
+   ]
+  ]
+ },
+ "79": {
+  "name": "Rem",
+  "kit": [
+   3692321247,
+   1568845221,
+   536278136,
+   2396527575
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Sidestep Pillow Toss and stay out of the gaze."
+   ],
+   [
+    1254091416,
+    "Target Rem early during Naptime to interrupt the channel."
+   ],
+   [
+    3357231760,
+    "Activate before the sleep lands so you can keep moving."
+   ]
+  ]
+ },
+ "80": {
+  "name": "Silver",
+  "kit": [
+   1385849824,
+   2717130900,
+   3983754897,
+   515791019
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Dodge Entangling Bola and keep space for Boot Kick."
+   ],
+   [
+    2061878743,
+    "Deny gunfire during the human form approach."
+   ],
+   [
+    2617435668,
+    "Disable Silver as the wolf dives your backline."
+   ]
+  ]
+ },
+ "81": {
+  "name": "Celeste",
+  "kit": [
+   3443575800,
+   1950738949,
+   1011349580,
+   2590796390
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Leave the Radiant Daggers beam before detonation."
+   ],
+   [
+    2163598980,
+    "Reduce spirit damage from repeated beam hits."
+   ],
+   [
+    2533252781,
+    "Dodge Shining Wonder rather than crossing the orb."
+   ]
+  ]
+ },
+ "84": {
+  "name": "Rat King",
+  "kit": [
+   3002308408,
+   3681399397,
+   690412829,
+   1627989937
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Leave Scrap Grenade before repeated explosions."
+   ],
+   [
+    2163598980,
+    "Reduce spirit damage from Rat Swarm."
+   ],
+   [
+    2617435668,
+    "Disable Rat King before the banner goes up."
+   ]
+  ]
+ },
+ "85": {
+  "name": "Solomon",
+  "kit": [
+   4011110259,
+   4180486641,
+   2424652896,
+   1389230689
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Move across the bishop line before it advances."
+   ],
+   [
+    1414025773,
+    "Time a spell parry against Rook Battery."
+   ],
+   [
+    2533252781,
+    "Avoid the dangerous Queen tiles when low on health."
+   ]
+  ]
+ },
+ "86": {
+  "name": "Violet",
+  "kit": [
+   836615329,
+   3389503777,
+   3612874202,
+   2516700978
+  ],
+  "plan": [
+   [
+    3399065363,
+    "Use corners to break Still Life sight lines."
+   ],
+   [
+    2163598980,
+    "Reduce sustained spirit damage while leaving the ink."
+   ],
+   [
+    2617435668,
+    "Stop Violet before Abstract Landscape blocks your team’s vision."
+   ]
+  ]
+ },
+ "87": {
+  "name": "Nurse Harrow",
+  "kit": [
+   267712790,
+   3621314027,
+   683490631,
+   3427093887
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Evade Leech Therapy and change firing angles."
+   ],
+   [
+    3696726732,
+    "Apply bleed to the ally receiving Healing Needles."
+   ],
+   [
+    343572757,
+    "Burst the healing target to reduce incoming heals during the fight."
+   ]
+  ]
+ },
+ "88": {
+  "name": "Baba",
+  "kit": [
+   1282689113,
+   3122124161,
+   2003165630,
+   299875845
+  ],
+  "plan": [
+   [
+    4139877411,
+    "Dodge Threadsap and move away from the pot impact."
+   ],
+   [
+    1254091416,
+    "Target Baba early in Feed The Birds to interrupt the channel."
+   ],
+   [
+    2617435668,
+    "Stop the channel immediately before the slow builds."
+   ]
+  ]
+ }
+}

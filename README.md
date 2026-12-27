@@ -6,9 +6,10 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.5.0 desktop release)
+## What It Does Right Now (v0.5.1 desktop release)
 
 - **Made by Kayvee** | [Build status and remaining checks](docs/status.md)
+- **Counter Library** - Search the offline ability and item catalog. Compare early, mid and late counters for 44 playable heroes from the library or roster.
 - **My Game** - Select your hero, then hold Tab and press F12 with Steam screenshot watching enabled. Check owned upgrades, enter available souls and remove incorrect observations.
 - **Purchased items** - 173 offline shop icons, names and purchase counts. The purple dashboard and overlay share the same item artwork.
 - **Hero abilities** - Offline icons and labels for 52 base kits. The screenshot reader accounts for respawn timers.

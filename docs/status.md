@@ -1,8 +1,18 @@
-# Deadlock Counterbuy | Windows v0.5.0 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.5.1 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.5.0) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.5.1) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Ability and item guide in v0.5.1
+
+Open **Counter Library** to search by hero, skill, purchase, class or record ID. Choose the phase link on a roster card to compare the three situational picks. Use the purchase name for the item response and × to correct the scan. The guide loads on demand, with no new service or recurring requests. It supplements the existing team ranking. Prices are base costs, and My Game marks observed owned picks. It does not infer match phase from a screenshot.
+
+The local December 27, 2026 [heroes](https://assets.deadlock-api.com/v2/heroes) and [items](https://assets.deadlock-api.com/v2/items) snapshot includes 44 selectable heroes with 176 base abilities and 132 matchup picks. The separate record search contains 437 ability records (including shared, alternate and unused entries), 319 upgrades and 95 weapons. Of the upgrades, 173 have scanner templates and response notes, 69 are additional shop entries and 77 are unlisted. Extra shop names may be generated from internal identifiers. Raw property values are catalog data and can use internal units. A missing effect is left unconfirmed. Mode-specific entries may be unavailable in regular play.
+
+Four missing base descriptions use short summaries for [Rake](https://deadlock.wiki/Mina), [Boot Kick](https://deadlock.wiki/Silver), [Borrowed Decree](https://deadlock.wiki/Borrowed_Decree) and [Develop Queen](https://deadlock.wiki/Solomon). Related entries are matched by hero class and may include unused skills. Recommendations are editorial suggestions, independent of observed casting or cooldown state. The current upstream patch could not be checked because the assets host failed DNS resolution.
+
+Maintainers can rebuild the offline guide with `python scripts/build_guide.py heroes.json items.json` using matching v2 exports. Review the matchup and item response text files in scripts when updating the catalog. Run `node tests/guide.test.cjs` to validate kit names, icons, prices and template coverage. The in-app SQLite sync does not regenerate this snapshot.
 
 ## My Game
 

@@ -56,7 +56,7 @@ function purchases(items, player=null) {
   const cells=items.map(item=>{
     const fresh=player?.new_items?.includes(item.class_name);
     const remove=player ? `<button type="button" data-hero="${player.hero_id}" data-remove-item="${esc(item.class_name)}" aria-label="Remove ${esc(item.name)}" title="Remove sold or incorrect item">×</button>` : "";
-    return `<li title="${Number(item.cost)||"Unknown"} souls">${shopIcon(item)}<span>${esc(item.name || "Unknown item")}${fresh ? " · NEW" : ""}</span>${remove}</li>`;
+    return `<li title="${Number(item.cost)||"Unknown"} souls">${shopIcon(item)}<span>${item.class_name ? `<button type="button" class="item-guide" data-lookup="${esc(item.class_name)}">${esc(item.name || "Unknown item")}</button>` : esc(item.name || "Unknown item")}${fresh ? " · NEW" : ""}</span>${remove}</li>`;
   });
   return `<ul class="purchases" aria-label="Purchased items">${cells.join("")}</ul>`;
 }
@@ -220,6 +220,7 @@ function renderLiveDashboard(snapshot) {
           <span class="live-team-label">${esc(player.team_name || "Team")}</span>
         </div>
         ${local ? "" : abilityRow(player)}
+        ${guideButton(player)}
         ${local ? `<div class="live-player-items"><div class="inventory-label">Purchased items <b>${observedItems.length}</b></div>${items || "No items detected"}</div>` : ""}
         ${rosterOnly ? "" : `<div class="live-player-stats">
           <span><b>${formatStat(player.kills)}/${formatStat(player.deaths)}/${formatStat(player.assists)}</b><small>K / D / A</small></span>
@@ -389,6 +390,7 @@ function switchTab(tabId) {
     panel.classList.toggle("active", panel.id === `tab-${tabId}`);
   });
   if (tabId === "live") scheduleLiveRender();
+  if (tabId === "library") guideLibrary();
   if (tabId === "library" || tabId === "draft") {
     if (!state.health) return;
     if (!state.catalogTask) state.catalogTask = loadCatalog().catch(error => {
@@ -787,6 +789,7 @@ async function analyzeMatch(matchId) {
             </div>
             ${itemsHtml ? `<div class="roster-items">${itemsHtml}</div>` : `<div class="sold-note">No active threat items recorded</div>`}
             ${abilityRow(p,true)}
+            ${guideButton(p)}
             ${p.unknown_count ? `<div class="sold-note">${p.unknown_count} unlisted entries. Sync assets to refresh.</div>` : ""}
             ${p.sold_items_count > 0 ? `<div class="sold-note">${p.sold_items_count} sold/upgraded item(s) excluded from analysis</div>` : ""}
           </div>`;

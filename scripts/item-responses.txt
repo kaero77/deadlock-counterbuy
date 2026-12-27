@@ -1,0 +1,20 @@
+Extended Magazine;Hollow Point;Opening Rounds;High-Velocity Rounds;Weighted Shots;Long Range;Berserker;Frenzy;Headshot Booster;Weakening Headshot;Sharpshooter;Headhunter;Crippling Headshot;Lucky Shot;Rapid Rounds;Battle Vest;Rusted Barrel;Glass Cannon;Burst Fire;Intensifying Magazine;Swift Striker;Titanic Magazine;Active Reload;Infinite Rounds;Express Shot;Ballistic Enchantment|Metal Skin|Break the firing angle. Block bullets during the strongest volley.
+Monster Rounds;Cultist Sacrifice;Trophy Collector;Eternal Gift;Golden Goose Egg||Pressure farm routes with a teammate and trade objectives before the lead grows.
+Tesla Bullets;Spirit Shredder;Spirit Rend;Mystic Shot;Enchanter's Emblem;Extra Spirit;Improved Spirit;Spiritual Overflow;Mystic Reverb;Mystic Burst;Tankbuster;Mystic Vulnerability;Escalating Exposure;Spirit Sap;Torment Pulse;Boundless Spirit;Lightning Scroll;Spellslinger;Mystic Conduit|Spirit Resilience|Avoid extended spirit trades. Break contact before follow-up damage lands.
+Capacitor;Slowing Bullets;Inhibitor;Toxic Bullets;Mystic Slow;Slowing Hex;Disarming Hex;Decay;Knockdown;Duration Extender;Superior Duration;Suppressor;Spirit Burn;Haunting Shot;Frostbite Charm|Dispel Magic|Clear removable non-ultimate effects before the follow-up. Save an escape route.
+Melee Lifesteal;Lifestrike;Spirit Strike;Spirit Snatch;Melee Charge;Crushing Fists;Runed Gauntlets;Shadow Strike|Extra Stamina|Keep one dash for the approach and parry predictable heavy punches.
+Rebuttal;Counterspell;Debuff Reducer;Dispel Magic;Grit;Weapon Shielding;Spirit Shielding;Cheat Death;Guardian Ward;Divine Barrier;Unstoppable;Ethereal Shift;Diviner's Kevlar;Reactive Barrier;Spellbreaker;Celestial Blessing;Cloak of Opportunity;Prism Blast;Unstable Concoction||Force the defensive effect with a small commitment. Save burst or control for when it ends.
+Close Quarters;Point Blank;Hunter's Aura;Scourge;Cold Front;Arctic Blast|Extra Stamina|Keep distance and dash out before the next close-range hit.
+Heroic Aura;Siphon Bullets;Bullet Lifesteal;Healing Booster;Fortitude;Leech;Mystic Regeneration;Spirit Lifesteal;Healing Nova;Restorative Locket;Healing Rite;Infuser;Vampiric Burst;Radiant Regeneration;Extra Regen;Restorative Shot;Healing Tempo|Toxic Bullets|Build bleed on the healing target before committing to a long fight.
+Silence Wave;Silencer;Focus Lens;Phantom Strike;Vortex Web;Cursed Relic;Mystical Piano;Nullification Burst|Unstoppable|Spread out and activate protection before control lands if the effect permits it.
+Ricochet;Greater Expansion;Mystic Expansion;Alchemical Fire;Split Shot|Extra Stamina|Separate from teammates and leave overlapping damage zones.
+Extra Health;Colossus|Tankbuster|Use a strong spirit hit against the high-health target.
+Spirit Resilience;Witchmail||Favor weapon pressure and avoid feeding repeated spirit hits.
+Bullet Resilience;Metal Skin;Return Fire;Escalating Resilience;Plated Armor||Switch to spirit damage and wait out any active bullet defense before firing.
+Sprint Boots;Enduring Speed;Stamina Mastery;Extra Stamina;Warp Stone;Shrink Ray;Fleetfoot;Kinetic Dash;Veil Walker;Stalker|Slowing Hex|Deny movement skills and items before pursuit. Keep a dash for stamina escapes.
+Extra Charge;Rapid Recharge;Omnicharge Signet;Compress Cooldown;Superior Cooldown;Transcendent Cooldown;Refresher;Echo Shard;Arcane Surge;Surge of Power;Quicksilver Reload;Mercurial Magnum;Recharging Rush|Silence Wave|Expect another cast. Silence before the repeat rather than during a channel.
+Bullet Resist Shredder;Armor Piercer|Metal Skin|Use cover when your armor is under pressure. Time bullet immunity for the follow-up.
+Healbane||Avoid relying on healing during the debuff. Reset behind cover.
+Rescue Beam;Shadow Weave;Majestic Leap;Magic Carpet;Seraphim Wings|Knockdown|Watch the approach and target the exposed or airborne enemy early.
+Blood Tribute;Fury Trance;Indomitable;Juggernaut||Avoid trading through their power spike. Re-engage with teammates after they commit.
+Electric Slippers||Wait for the slide to end or use area damage across the escape path.

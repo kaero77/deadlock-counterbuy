@@ -1,0 +1,106 @@
+// The full reference is loaded only when a player opens the guide.
+let guideData;
+const guideGroups = {
+  hero:"Hero", ability:"Ability record", shop:"Scannable item",
+  special:"Other shop entry", inactive:"Unlisted upgrade", weapon:"Weapon"
+};
+function guideButton(player) {
+  return baseKits[player.hero_id] && Number.isInteger(player.hero_id)
+    ? `<button class="phase-link" data-matchup="${player.hero_id}">Early · Mid · Late counters ↗</button>` : "";
+}
+function loadGuide() {
+  if (!guideData) guideData = Promise.all(["matchups","records"].map(async file=>{
+    const response=await fetch("abilities/"+file+".json");
+    if(!response.ok) throw Error("Guide unavailable");
+    return response.json();
+  })).then(([heroes,records])=>{
+    const byCode=new Map(), rows=[];
+    for(const [id,hero] of Object.entries(heroes)) {
+      rows.push({id,group:"hero",name:hero.name,terms:hero.kit.map(k=>records[k].name).join(" ")});
+    }
+    for(const [id,record] of Object.entries(records)) {
+      byCode.set(record.code,id);
+      const owners=(record.heroes || []).map(h=>heroes[h]?.name).filter(Boolean);
+      if(record.related) owners.push(heroes[record.related].name);
+      rows.push({id,group:record.group,name:record.name,terms:record.code+" "+owners.join(" ")});
+    }
+    rows.sort((a,b)=>Number(b.group==="hero")-Number(a.group==="hero") || a.name.localeCompare(b.name));
+    return {heroes,records,byCode,rows};
+  }).catch(error=>{guideData=null; throw error;});
+  return guideData;
+}
+function guideItem(item) {
+  const price=item.cost ? " · "+item.cost.toLocaleString()+" souls" : "";
+  return `<strong>${shopIcon({class_name:item.code})}${esc(item.name)}${price}</strong>`;
+}
+function heroGuide(id,hero,records,owned) {
+  const phases=hero.plan.map(([key,note],index)=>{
+    const item=records[key];
+    return `<section><small>${["Early","Mid","Late"][index]} game</small>
+      ${guideItem(item)}${owned.includes(item.code)?"<b>Already owned</b>":""}
+      <p>${esc(note)}</p></section>`;
+  });
+  const kit=hero.kit.map((key,index)=>{
+    const skill=records[key];
+    return `<article><img width="36" height="36" src="abilities/${id}-${index}.webp" alt="">
+      <div><b>${esc(skill.name)}</b><p>${esc(skill.effect)}</p></div></article>`;
+  });
+  const related=Object.entries(records).filter(([,item])=>item.related===Number(id));
+  const extras=related.map(([key,item])=>`<button class="phase-link" data-record="${key}">${esc(item.name)} ↗</button>`).join(" · ");
+  return `<h2>${portrait(Number(id),hero.name)} ${esc(hero.name)}</h2>
+    <div class="phase-grid">${phases.join("")}</div>
+    <p class="muted">Situational picks at base prices. Check your inventory and team needs before buying.</p>
+    <h3>Base abilities</h3>${kit.join("")}
+    ${extras?`<details><summary>Related records · may include unused variants</summary>${extras}</details>`:""}`;
+}
+function recordGuide(item,heroes,records) {
+  const owners=(item.heroes||[item.related]).filter(k=>heroes[k]);
+  const links=owners.length<=6 ? owners.map(k=>`<button class="phase-link" data-matchup="${k}">${esc(heroes[k].name)} counters ↗</button>`).join("") : "";
+  const stats=Object.entries(item.stats||{}).map(([key,value])=>esc(key)+" "+esc(value)).join(" · ");
+  const [pick,tip]=item.response || [];
+  return `<h2>${item.group==="shop"?guideItem(item):esc(item.name)}</h2>
+    <small>${guideGroups[item.group]} · ${esc(item.code)}</small>
+    ${item.group==="special" && item.cost ? `<p>${item.cost.toLocaleString()} souls · availability depends on mode or event</p>` : ""}
+    <p>${esc(item.effect || (stats?"":"No published effect in this snapshot."))}</p>
+    ${tip?`<section><small>How to respond</small>${pick?guideItem(records[pick]):""}<p>${esc(tip)}</p></section>`:""}
+    ${stats?`<p class="muted">Catalog stats · ${stats}</p>`:""}${links}`;
+}
+document.addEventListener("click",async event=>{
+  const button=event.target.closest("[data-matchup],[data-record],[data-lookup]");
+  if(!button) return;
+  const dialog=document.getElementById("guideDialog"), body=document.getElementById("guideBody");
+  const {matchup,record,lookup}=button.dataset;
+  const live=button.closest("#liveRoster");
+  body.textContent="Loading local guide…";
+  if(!dialog.open) dialog.showModal();
+  dialog.scrollTop=0;
+  try {
+    const {heroes,records,byCode}=await loadGuide();
+    const hero=heroes[matchup], item=records[record || byCode.get(lookup)];
+    if(hero) body.innerHTML=heroGuide(matchup,hero,records,live ? latestLiveSnapshot?.local_context?.owned || [] : []);
+    else if(item) body.innerHTML=recordGuide(item,heroes,records);
+    else body.textContent="No guide for this entry in the current catalog.";
+  } catch {body.textContent="Could not open the local guide. Close and try again.";}
+});
+async function guideLibrary() {
+  let data;
+  try { data=await loadGuide(); }
+  catch { $("guideCount").textContent="Local guide unavailable. Reopen this tab to retry."; return; }
+  let limit=12;
+  function search() {
+    const query=$("guideQuery").value.trim().toLowerCase(), filter=$("guideFilter").value;
+    const matches=data.rows.filter(r=>(!filter || filter===r.group) &&
+      (!query || r.id===query || (r.name+" "+r.terms).toLowerCase().includes(query)));
+    $("guideCount").textContent=matches.length+" results";
+    $("guideMore").hidden=limit>=matches.length;
+    $("guideResults").innerHTML=matches.slice(0,limit).map(row=>{
+      const hero=row.group==="hero", item=data.records[row.id];
+      const icon=hero?portrait(Number(row.id),row.name):row.group==="shop"?shopIcon({class_name:item.code}):"";
+      return `<button data-${hero?"matchup":"record"}="${row.id}">${icon}<span>${esc(row.name)}
+        <small>${guideGroups[row.group]} · ${row.id}</small></span></button>`;
+    }).join("");
+  }
+  $("guideQuery").oninput=$("guideFilter").onchange=()=>{limit=12;search();};
+  $("guideMore").onclick=()=>{limit+=24;search();};
+  search();
+}
