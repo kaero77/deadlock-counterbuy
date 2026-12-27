@@ -4,6 +4,8 @@ import sys
 from contextlib import contextmanager
 from threading import Thread
 
+BUILD_CHANGED = object()
+
 
 @contextmanager
 def watch_deadlock(on_change, path=r"Software\Valve\Steam\Apps\1422450"):
@@ -40,7 +42,26 @@ def watch_deadlock(on_change, path=r"Software\Valve\Steam\Apps\1422450"):
             yield
             return
 
+        # Share the existing blocking Steam wait. No polling or extra thread.
+        handles = [stop, changed]
+        if getattr(sys, "frozen", False):
+            from .patches import steam_manifest, installed_build
+            manifest = steam_manifest()
+            if manifest:
+                kernel = ctypes.windll.kernel32
+                first = kernel.FindFirstChangeNotificationW
+                first.argtypes = [wintypes.LPCWSTR, wintypes.BOOL, wintypes.DWORD]
+                first.restype = wintypes.HANDLE
+                advance = kernel.FindNextChangeNotification
+                close = kernel.FindCloseChangeNotification
+                advance.argtypes = close.argtypes = [wintypes.HANDLE]
+                handle = first(str(manifest.parent), False, 0x11)  # name or last write
+                if handle and handle != wintypes.HANDLE(-1).value:
+                    resources.callback(close, handle)
+                    handles.append(handle)
+
         def listen():
+            build = installed_build(manifest) if len(handles) == 3 else None
             try:
                 while True:
                     # Register before reading to avoid missing a launch during startup.
@@ -52,8 +73,19 @@ def watch_deadlock(on_change, path=r"Software\Valve\Steam\Apps\1422450"):
                     except FileNotFoundError:
                         running = None
                     loop.call_soon_threadsafe(on_change, running)
-                    if _winapi.WaitForMultipleObjects([stop, changed], False, _winapi.INFINITE) == 0:
-                        return
+                    while True:
+                        event_id = _winapi.WaitForMultipleObjects(handles, False, _winapi.INFINITE)
+                        if event_id == 0:
+                            return
+                        if event_id == 1:
+                            break
+                        if not advance(handle):
+                            handles.pop()
+                            continue
+                        current = installed_build(manifest)
+                        if current and current != build:
+                            build = current
+                            loop.call_soon_threadsafe(on_change, BUILD_CHANGED)
             except OSError:
                 pass
             loop.call_soon_threadsafe(on_change, None)

@@ -7,11 +7,12 @@ Serves both the verified JSON API (`/api/*`) and the dark esports web dashboard
 from __future__ import annotations
 
 import sys
-from .game_presence import watch_deadlock
+from .game_presence import watch_deadlock, BUILD_CHANGED
 from .local_game import analyze_local
 from .match_log import watch_log
 import json
-from time import monotonic
+from time import monotonic, time
+from . import patches
 import asyncio
 from time import perf_counter
 from contextlib import asynccontextmanager
@@ -39,7 +40,7 @@ from .live_advice import purchase_options, score_live
 from .live_tracking import LiveRateLimit, LiveTrackingError, RelayUnavailable, asset_index, fill_live_ids, player_patch, stream_live_table
 from .performance import measure, record_duration, record_websocket_send, snapshot as performance_snapshot
 from .seed_data import DEMO_MATCH_ID
-from .sync_service import load_lookup_maps, seed_baseline_data, sync_assets_from_api
+from .sync_service import load_lookup_maps, seed_baseline_data, store_assets
 from .updater import UpdaterError, apply_update, check_for_updates, get_local_git_info, schedule_process_restart
 
 
@@ -150,16 +151,75 @@ def create_app(
     game_events = asyncio.Queue()
     launch_changed = asyncio.Event()
 
+    patch_lock = asyncio.Lock()
+    patch_status = {}
+    patch_task = None
+    patch_pending = asyncio.Event()
+
     def snapshot():
-        return {**live_current, "log_ready": log_ready, "watch_checked": watch_checked, "game_running": game_running, "auto_detect": live_settings["auto_detect"],
+        return {**live_current, "patch_status": dict(patch_status), "log_ready": log_ready, "watch_checked": watch_checked, "game_running": game_running, "auto_detect": live_settings["auto_detect"],
                 "account_saved": bool(live_settings.get("account_id"))}
+
+    async def refresh_catalog(manual=False):
+        if manual and patch_lock.locked():
+            raise HTTPException(409, "A catalog update is already running.")
+        async with patch_lock:
+            build = await asyncio.to_thread(patches.installed_build)
+            state = patches.read_status(db_path)
+            patch_status.update(state, build=build, checking=False)
+            if not manual and (game_running is not False or not patches.due(build, state)):
+                await publish_live()
+                return
+            patch_status.update(checking=True)
+            await publish_live()
+            state.update(attempt=time(), attempt_build=build)
+            try:
+                heroes = await client.fetch_heroes()
+                items = await client.fetch_items()
+                patch = await asyncio.to_thread(patches.guide_patch, heroes, items)
+                if not manual and (game_running is not False or build != await asyncio.to_thread(patches.installed_build)):
+                    return
+                success = dict(state, synced_build=build, success=time(), version=APP_VERSION,
+                               changed=len(patch["records"]), removed=len(patch["removed"]),
+                               affected=len(patch["affected"])+len(patch["retired"]), failed=False)
+                summary = await asyncio.to_thread(store_assets, heroes, items, db_path, patch, success)
+                patch_status.update(success)
+            except Exception as exc:
+                state.update(failed=True, backoff=max(1800, getattr(exc, "retry_after", None) or 0))
+                patch_status.update(state)
+                patches.save_attempt(db_path, state)
+                if manual:
+                    raise HTTPException(503, "Catalog unavailable or incomplete. Your previous data was kept.") from exc
+                return
+            finally:
+                patch_status["checking"] = False
+                await publish_live()
+            if live_settings.get("local_only") and local_builds:
+                await publish_local()
+            return {"ok": True, **summary}
+
+    async def drain_checks():
+        while patch_pending.is_set():
+            patch_pending.clear()
+            await refresh_catalog()
+
+    def check_build():
+        nonlocal patch_task
+        if getattr(sys, "frozen", False):
+            patch_pending.set()
+            if patch_task is None or patch_task.done():
+                patch_task = asyncio.create_task(drain_checks())
 
     async def game_monitor():
         nonlocal game_running
         while True:
             value = await game_events.get()
+            if value is BUILD_CHANGED:
+                check_build()
+                continue
             if game_running != value:
                 game_running = value
+                check_build()
                 if value is False and live_settings.get("local_only"):
                     local_clear.set()
                 launch_changed.set()
@@ -573,6 +633,8 @@ def create_app(
             except asyncio.TimeoutError:
                 game_running = None
             monitor = asyncio.create_task(game_monitor())
+            patch_status.update(patches.read_status(db_path))
+            check_build()
             if live_settings.get("local_only"):
                 await publish_local()
                 auto_detection_task = asyncio.create_task(local_loop())
@@ -581,7 +643,7 @@ def create_app(
             try:
                 yield
             finally:
-                tasks = [task for task in (monitor, auto_detection_task, live_task) if task]
+                tasks = [task for task in (monitor, auto_detection_task, live_task, patch_task) if task]
                 for task in tasks:
                     task.cancel()
                 await asyncio.gather(*tasks, return_exceptions=True)
@@ -678,18 +740,13 @@ def create_app(
 
     @app.post("/api/sync")
     async def api_sync_assets() -> dict[str, Any]:
-        try:
-            summary = await sync_assets_from_api(client, db_path=db_path)
-            return {"ok": True, **summary}
-        except DeadlockAPIError as exc:
-            raise HTTPException(
-                status_code=exc.status_code,
-                detail={
-                    "error": exc.message,
-                    "endpoint": exc.endpoint,
-                    "retry_after": exc.retry_after,
-                },
-            ) from exc
+        return await refresh_catalog(manual=True)
+
+    @app.get("/api/guide-patch")
+    def guide_update():
+        with get_db(db_path) as conn:
+            patch = json.loads(get_meta(conn, "guide_patch", "{}"))
+        return patch if patch.get("version") == APP_VERSION else {}
 
     # --- GitHub Auto-Updater ---
 

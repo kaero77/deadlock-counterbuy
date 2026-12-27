@@ -2,6 +2,8 @@ import json,re,html,sys
 from pathlib import Path
 heroes,items=[json.loads(Path(f).read_text("utf8")) for f in sys.argv[1:]]
 root=Path("frontend/abilities")
+sys.path.insert(0,str(Path.cwd()))
+from backend.patches import fingerprint
 templates=json.loads(Path("frontend/item-templates.json").read_text("utf8"))
 codes={x["class_name"]:x for x in items}
 shop={x["name"]:x for x in items if x.get("shopable")}
@@ -76,3 +78,4 @@ for h in roster.values():
     assert all(records[k].get("effect") for k in h["kit"])
 for file,data in [("matchups",roster),("records",records)]:
     (root/(file+".json")).write_text(json.dumps(data,ensure_ascii=False,indent=1)+"\n","utf8")
+(root/"fingerprints.json").write_text(json.dumps({x["id"]:fingerprint(x) for x in items},indent=1)+"\n","utf8")

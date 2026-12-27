@@ -1,7 +1,7 @@
 """Configuration constants for Deadlock Counterbuy.
 
 All external endpoints are verified public routes from deadlock-api.com:
-- Assets API: https://assets.deadlock-api.com/v2/
+- Assets API: https://api.deadlock-api.com/v1/assets/
 - Core REST API: https://api.deadlock-api.com/v1/
 - OpenAPI spec: https://deadlock-api.com/openapi.json
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 import os
 
 APP_NAME = "Deadlock Counterbuy"
-APP_VERSION = "0.5.1"
+APP_VERSION = "0.5.2"
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.getenv("DEADLOCK_DATA_DIR", str(ROOT_DIR / "data")))

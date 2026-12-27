@@ -303,6 +303,7 @@ function connectLiveStream() {
     try {
       const frame = JSON.parse(event.data);
       latestLiveSnapshot = mergeLiveFrame(latestLiveSnapshot, frame);
+      if(frame.patch_status || frame.delta?.patch_status) renderPatchStatus(latestLiveSnapshot.patch_status);
       if (latestLiveSnapshot.connection_status !== "local_game") stopTabScan();
       updateRecording(latestLiveSnapshot, frame.changes || frame.delta?.players || frame.players);
       scheduleLiveRender();
@@ -519,6 +520,37 @@ function renderPhasePlan(container, plan) {
 
 /* ---------- Bootstrap ---------- */
 
+let lastCatalogSync = null;
+function renderPatchStatus(status) {
+  const build=status.build;
+  $("steamBuild").textContent=build ? "Steam build "+build : "Steam build unavailable";
+  const last=status.success ? "Last catalog sync "+new Date(status.success*1000).toLocaleString()+"." : "Using the bundled catalog.";
+  const warning=status.failed ? "Update failed. Previous data kept. " :
+    build && build!==status.synced_build ? "Game data refresh pending. " : "";
+  const changes=status.changed || status.removed || status.affected
+    ? " Since the bundled guide · "+status.changed+" new or changed records, "+status.removed+" removed, "+status.affected+" hero kits to review." : "";
+  $("patchInfo").textContent=status.checking ? "Checking the public catalog…" : warning+last+changes;
+  if(status.success && lastCatalogSync!==status.success) {
+    const refresh=lastCatalogSync!==null || guideData || state.catalogTask || state.health?.last_sync_at==null;
+    lastCatalogSync=status.success;
+    guideData=null;
+    if(refresh) {
+      loadHealth().catch(()=>{});
+      if(state.catalogTask) state.catalogTask=loadCatalog().catch(()=>{state.catalogTask=null;});
+      if($("tab-library").classList.contains("active")) guideLibrary();
+      if($("guideDialog").open) $("guideDialog").close();
+    }
+  }
+  if(!warning && !changes && status.success) {
+    $("dataSourceBadge").textContent="Catalog synced";
+    $("dataSourceBadge").title=last;
+  }
+  if(warning || changes) {
+    $("dataSourceBadge").textContent=warning ? "Catalog pending" : "Patch review";
+    $("dataSourceBadge").title=warning+changes;
+  }
+}
+
 async function loadHealth() {
   const data = await apiFetch("/api/health");
   state.health = data;
@@ -527,6 +559,7 @@ async function loadHealth() {
   const isLive = data.data_source === "deadlock_api_v1" || data.data_source === "deadlock_api_v2";
   pill.classList.toggle("pill-live", isLive);
   pill.innerHTML = `<span class="dot"></span><span>${isLive ? "Live API Synced" : "Verified Baseline"}</span>`;
+  if (latestLiveSnapshot?.patch_status) renderPatchStatus(latestLiveSnapshot.patch_status);
   if (!DESKTOP_MODE && data.git) renderLocalGitInfo(data.git);
   return data;
 }

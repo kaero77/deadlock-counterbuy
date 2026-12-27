@@ -8,12 +8,32 @@ function guideButton(player) {
   return baseKits[player.hero_id] && Number.isInteger(player.hero_id)
     ? `<button class="phase-link" data-matchup="${player.hero_id}">Early · Mid · Late counters ↗</button>` : "";
 }
+function mergeGuidePatch(heroes,records,patch) {
+  if(!patch?.heroes) return;
+  for(const id of patch.removed) delete records[id];
+  for(const [id,item] of Object.entries(patch.records)) {
+    const old=records[id];
+    const known=old?.code===item.code;
+    const scannable=known && old.group==="shop" && item.group==="special";
+    records[id]={...item,changed:true};
+    if(scannable) records[id].group="shop";
+    if(known && item.name===item.code) records[id].name=old.name;
+  }
+  for(const id of patch.retired) delete heroes[id];
+  for(const [id,hero] of Object.entries(patch.heroes)) {
+    const old=heroes[id];
+    const same=old && old.kit.every((key,i)=>key===hero.kit[i]);
+    heroes[id]={...hero,plan:same ? old.plan : [],changed:patch.affected.includes(id),same};
+  }
+}
 function loadGuide() {
   if (!guideData) guideData = Promise.all(["matchups","records"].map(async file=>{
     const response=await fetch("abilities/"+file+".json");
     if(!response.ok) throw Error("Guide unavailable");
     return response.json();
-  })).then(([heroes,records])=>{
+  })).then(async ([heroes,records])=>{
+    const patch=await apiFetch("/api/guide-patch");
+    mergeGuidePatch(heroes,records,patch);
     const byCode=new Map(), rows=[];
     for(const [id,hero] of Object.entries(heroes)) {
       rows.push({id,group:"hero",name:hero.name,terms:hero.kit.map(k=>records[k].name).join(" ")});
@@ -21,7 +41,7 @@ function loadGuide() {
     for(const [id,record] of Object.entries(records)) {
       byCode.set(record.code,id);
       const owners=(record.heroes || []).map(h=>heroes[h]?.name).filter(Boolean);
-      if(record.related) owners.push(heroes[record.related].name);
+      if(heroes[record.related]) owners.push(heroes[record.related].name);
       rows.push({id,group:record.group,name:record.name,terms:record.code+" "+owners.join(" ")});
     }
     rows.sort((a,b)=>Number(b.group==="hero")-Number(a.group==="hero") || a.name.localeCompare(b.name));
@@ -36,19 +56,23 @@ function guideItem(item) {
 function heroGuide(id,hero,records,owned) {
   const phases=hero.plan.map(([key,note],index)=>{
     const item=records[key];
+    if(!item || item.group!=="shop" || item.changed || hero.changed) {
+      return `<section><small>${["Early","Mid","Late"][index]} game</small>Patch review pending</section>`;
+    }
     return `<section><small>${["Early","Mid","Late"][index]} game</small>
       ${guideItem(item)}${owned.includes(item.code)?"<b>Already owned</b>":""}
       <p>${esc(note)}</p></section>`;
   });
   const kit=hero.kit.map((key,index)=>{
     const skill=records[key];
-    return `<article><img width="36" height="36" src="abilities/${id}-${index}.webp" alt="">
-      <div><b>${esc(skill.name)}</b><p>${esc(skill.effect)}</p></div></article>`;
+    const image=hero.same===false || skill.changed ? "" : `<img width="36" height="36" src="abilities/${id}-${index}.webp" alt="">`;
+    return `<article>${image}
+      <div><b>${esc(skill.name)}</b><p>${esc(skill.effect || "Updated ability · description pending")}</p></div></article>`;
   });
   const related=Object.entries(records).filter(([,item])=>item.related===Number(id));
   const extras=related.map(([key,item])=>`<button class="phase-link" data-record="${key}">${esc(item.name)} ↗</button>`).join(" · ");
   return `<h2>${portrait(Number(id),hero.name)} ${esc(hero.name)}</h2>
-    <div class="phase-grid">${phases.join("")}</div>
+    <div class="phase-grid">${phases.join("") || "New or changed kit · matchup review pending"}</div>
     <p class="muted">Situational picks at base prices. Check your inventory and team needs before buying.</p>
     <h3>Base abilities</h3>${kit.join("")}
     ${extras?`<details><summary>Related records · may include unused variants</summary>${extras}</details>`:""}`;
@@ -58,11 +82,12 @@ function recordGuide(item,heroes,records) {
   const links=owners.length<=6 ? owners.map(k=>`<button class="phase-link" data-matchup="${k}">${esc(heroes[k].name)} counters ↗</button>`).join("") : "";
   const stats=Object.entries(item.stats||{}).map(([key,value])=>esc(key)+" "+esc(value)).join(" · ");
   const [pick,tip]=item.response || [];
+  const pending=item.changed || (pick && (!records[pick] || records[pick].changed));
   return `<h2>${item.group==="shop"?guideItem(item):esc(item.name)}</h2>
     <small>${guideGroups[item.group]} · ${esc(item.code)}</small>
     ${item.group==="special" && item.cost ? `<p>${item.cost.toLocaleString()} souls · availability depends on mode or event</p>` : ""}
     <p>${esc(item.effect || (stats?"":"No published effect in this snapshot."))}</p>
-    ${tip?`<section><small>How to respond</small>${pick?guideItem(records[pick]):""}<p>${esc(tip)}</p></section>`:""}
+    ${pending?"<p>Updated record · counter review pending</p>":tip?`<section><small>How to respond</small>${pick?guideItem(records[pick]):""}<p>${esc(tip)}</p></section>`:""}
     ${stats?`<p class="muted">Catalog stats · ${stats}</p>`:""}${links}`;
 }
 document.addEventListener("click",async event=>{

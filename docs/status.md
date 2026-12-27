@@ -1,8 +1,20 @@
-# Deadlock Counterbuy | Windows v0.5.1 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.5.2 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.5.1) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.5.2) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Automatic Deadlock data updates in v0.5.2
+
+The packaged Windows backend reads the installed Steam build from appmanifest_1422450.acf. It shares the existing Steam notification thread to detect changes in the manifest folder and checks again at app startup, game launch and game exit. There is no timer or extra service. Deadlock must be closed for automatic downloads. If Steam cannot confirm the build or game status, use **Sync & Roadmap → Sync Live Deadlock API**. The web dashboard can use manual sync too.
+
+The first eligible check for a new build or Counterbuy version fetches the [hero catalog](https://api.deadlock-api.com/v1/assets/heroes) and [item catalog](https://api.deadlock-api.com/v1/assets/items). Later eligible events refresh the same build after 24 hours to catch delayed data. Failed requests keep the last good SQLite catalog and wait at least 30 minutes before another automatic attempt on an eligible event. Manual sync can be triggered sooner. The public catalog can lag Steam and provides no matching Steam build guarantee.
+
+Sync validates IDs, kit slots, prices and minimum record counts before replacing managed catalog rows in a transaction. Drafts and match history are separate. The guide compares each record against bundled fingerprints and hides affected phase picks pending review. Affected hero kits and item entries can be searched in the library. The guide flags changes relative to the bundled version, not the previous download. The dashboard shows the last sync and change counts under **Sync & Roadmap → Deadlock updates**.
+
+The bundled scoreboard templates, artwork, recipe credits, base roster icons and editorial counter weights still require Counterbuy updates. A new item can enter the API library before the scanner recognizes its icon. Counterbuy checks for signed app updates at launch. Install them between matches.
+
+Validation included Steam build 27678042, public data matching the 65 hero and 851 item/ability/weapon records, a Windows test manifest, deferred sync during simulated gameplay, a price change, a delisted purchase, a failed transaction and an incomplete download. All 43 Python tests and seven JavaScript suites passed. A browser replay after sync identified six enemies and 21 items. No real patch rollout, installed upgrade or fresh gameplay performance benchmark was completed.
 
 ## Ability and item guide in v0.5.1
 
@@ -10,9 +22,9 @@ Open **Counter Library** to search by hero, skill, purchase, class or record ID.
 
 The local December 27, 2026 [heroes](https://assets.deadlock-api.com/v2/heroes) and [items](https://assets.deadlock-api.com/v2/items) snapshot includes 44 selectable heroes with 176 base abilities and 132 matchup picks. The separate record search contains 437 ability records (including shared, alternate and unused entries), 319 upgrades and 95 weapons. Of the upgrades, 173 have scanner templates and response notes, 69 are additional shop entries and 77 are unlisted. Extra shop names may be generated from internal identifiers. Raw property values are catalog data and can use internal units. A missing effect is left unconfirmed. Mode-specific entries may be unavailable in regular play.
 
-Four missing base descriptions use short summaries for [Rake](https://deadlock.wiki/Mina), [Boot Kick](https://deadlock.wiki/Silver), [Borrowed Decree](https://deadlock.wiki/Borrowed_Decree) and [Develop Queen](https://deadlock.wiki/Solomon). Related entries are matched by hero class and may include unused skills. Recommendations are editorial suggestions, independent of observed casting or cooldown state. The current upstream patch could not be checked because the assets host failed DNS resolution.
+Four missing base descriptions use short summaries for [Rake](https://deadlock.wiki/Mina), [Boot Kick](https://deadlock.wiki/Silver), [Borrowed Decree](https://deadlock.wiki/Borrowed_Decree) and [Develop Queen](https://deadlock.wiki/Solomon). Related entries are matched by hero class and may include unused skills. Recommendations are editorial suggestions, independent of observed casting or cooldown state. The original assets host failed DNS resolution. The v0.5.2 check used the working API endpoints above.
 
-Maintainers can rebuild the offline guide with `python scripts/build_guide.py heroes.json items.json` using matching v2 exports. Review the matchup and item response text files in scripts when updating the catalog. Run `node tests/guide.test.cjs` to validate kit names, icons, prices and template coverage. The in-app SQLite sync does not regenerate this snapshot.
+Maintainers can rebuild the offline guide with `python scripts/build_guide.py heroes.json items.json` using matching v2 exports. Review the matchup and item response text files in scripts when updating the catalog. Run `node tests/guide.test.cjs` to validate kit names, icons, prices and template coverage. SQLite updates are layered over the bundled snapshot starting with v0.5.2.
 
 ## My Game
 
@@ -141,7 +153,7 @@ Enemy priority sums the existing engine's threat signals for each enemy and name
 - Live Companion opens first on desktop. Select the opposing team manually or save a numeric Steam account ID. Automatic discovery only sees public indexed matches. A second broadcast returned relay waiting messages. Match ID cannot force a private or unavailable broadcast to stream.
 - Health, level, available souls, net worth and ultimate training use controller fields. The timeline records changes observed after connection. Removal can mean a sale or an upgrade. Timestamps describe local observations, not exact game time.
 - WebSocket connections receive an initial snapshot and then changed players and sections. Delivery batches changes over 150 ms. Scoring follows hero, inventory and existing kill and healing thresholds. The overlay ignores roster-only updates. Performance, Balanced and Detailed modes show 5, 15 and 60 recent changes.
-- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.5.0 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
+- The desktop app checks for signed updates at launch and on request. An installed upgrade to v0.5.2 and relaunch remains unverified. In v0.4.0 two initial launches exited before sampling for an unknown reason. The measured run and three consecutive repeat checks opened the dashboard, returned a healthy backend version and closed the backend on exit.
 
 ## Performance and next work
 
