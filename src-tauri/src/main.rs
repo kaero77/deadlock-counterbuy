@@ -263,6 +263,8 @@ async fn toggle_overlay(app: tauri::AppHandle, passthrough: Option<bool>) -> Res
             .always_on_top(true)
             .build()
             .map_err(|error| error.to_string())?;
+    #[cfg(windows)]
+    set_taskbar_icon(&overlay);
     restore_overlay(&overlay);
     overlay_passthrough(app, passthrough.unwrap_or(false))
 }
@@ -290,6 +292,37 @@ fn memory_mode(window: tauri::WebviewWindow, low: bool) -> Result<(), String> {
             }
         })
         .map_err(|err| err.to_string())
+}
+
+#[cfg(windows)]
+fn set_taskbar_icon(window: &tauri::WebviewWindow) {
+    use windows_sys::Win32::{
+        System::LibraryLoader::GetModuleHandleW,
+        UI::WindowsAndMessaging::{
+            LoadImageW, SendMessageW, ICON_BIG, IDI_APPLICATION, IMAGE_ICON, LR_DEFAULTSIZE,
+            LR_SHARED, WM_SETICON,
+        },
+    };
+    let Ok(hwnd) = window.hwnd() else { return };
+    // Tauri supplies ICON_SMALL. Windows also requests ICON_BIG for the taskbar.
+    // Resource 32512 belongs to our executable. Windows owns the shared handle.
+    unsafe {
+        let module = GetModuleHandleW(std::ptr::null());
+        if module.is_null() {
+            return;
+        }
+        let icon = LoadImageW(
+            module,
+            IDI_APPLICATION,
+            IMAGE_ICON,
+            0,
+            0,
+            LR_DEFAULTSIZE | LR_SHARED,
+        );
+        if !icon.is_null() {
+            SendMessageW(hwnd.0, WM_SETICON, ICON_BIG as usize, icon as isize);
+        }
+    }
 }
 
 fn main() {
@@ -322,6 +355,10 @@ fn main() {
             toggle_overlay
         ])
         .setup(|app| {
+            #[cfg(windows)]
+            if let Some(main) = app.get_webview_window("main") {
+                set_taskbar_icon(&main);
+            }
             let port = available_port().map_err(std::io::Error::other)?;
             let data_dir = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;

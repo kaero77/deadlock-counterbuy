@@ -6,7 +6,7 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.5.2 desktop release)
+## What It Does Right Now (v0.5.3 desktop release)
 
 - **Made by Kayvee** | [Build status and remaining checks](docs/status.md)
 - **Deadlock updates** - The Windows app watches Steam build changes and refreshes catalog data while Deadlock is closed. See [sync behavior and limitations](docs/status.md#automatic-deadlock-data-updates-in-v052).

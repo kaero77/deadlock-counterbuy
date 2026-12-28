@@ -1,8 +1,12 @@
-# Deadlock Counterbuy | Windows v0.5.2 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.5.3 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.5.2) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.5.3) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Taskbar icon in v0.5.3
+
+The dashboard and overlay now register the large Windows icon when each window opens. The v0.5.2 main window returned only its small icon. On a fresh v0.5.3 launch with a temporary database, both main-window icons matched the 32-pixel purple shield in the EXE and source artwork. The overlay uses the same code but was not visually tested. Windows can retain a cached image on an existing pin. If the old icon remains after installing and restarting, unpin Counterbuy, launch it from Start and pin the running window again.
 
 ## Automatic Deadlock data updates in v0.5.2
 
