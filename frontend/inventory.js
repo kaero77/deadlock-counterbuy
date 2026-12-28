@@ -251,7 +251,7 @@ function setupInventory() {
     const player=latestLiveSnapshot.players.find(p=>p.hero_id===hero);
     if(player) send({hero,items:player.active_items.map(i=>i.class_name).filter(k=>k!==button.dataset.removeItem)});
   });
-  $("myWallet").oninput=()=>renderBudget(latestLiveSnapshot);
+  $("myWallet").oninput=()=>{renderBudget(latestLiveSnapshot);renderPlaybook(latestLiveSnapshot);};
   apply.onclick = () => {
     const items = [...matches.querySelectorAll("input:checked")].map(c=>c.value);
     if (items.length) send({hero:Number($("observedHero").value),items});

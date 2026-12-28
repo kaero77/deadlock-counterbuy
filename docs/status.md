@@ -1,8 +1,34 @@
-# Deadlock Counterbuy | Windows v0.5.3 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.6.0 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.5.3) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.0) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Live companion in v0.6.0
+
+**Auto** estimates the phase from median enemy net worth when at least three enemies have usable values. Otherwise it takes the median of at least three nonempty observed builds using their catalog costs. Mid starts at 10,000 souls and late at 25,000. These are adjustable in practice by picking Early, Mid or Late directly for unusual economies or partial scans. No match clock is inferred. The overlay follows the phase selection and shows the leading phase pick when available.
+
+The phase options combine enemy priority, the number of covered matchups, your purchase history in the current build and a modest 12% preference for the selected category. Balanced uses a leading category of at least two owned items or a default for the selected hero. Preferences are heuristics. The standard team ranking remains available. Owned picks are excluded, direct components receive credit, and all three phases link advice to specific kit abilities for 44 heroes. The ability label describes the matchup, not a detected cast. Updated entries pending patch review are withheld. Enter available souls for local affordability. Broadcast wallets are used when available.
+
+Review new items, upgrades and removals in the timeline. A missed item on a recognized enemy is marked **Check sale** if carried forward. Confirm a sale or misread with ×. Full inventories can displace older purchases. The first scan establishes a baseline. Use **Save snapshot** before clearing or ending a match. **Match history** shows only snapshots you choose to save and supports deletion. They include enemy heroes, purchases, your recognized build, stage, wallet, advice and the latest 60 events. They exclude screenshots, player names and account IDs.
+
+The Tauri shell stays in Rust and the existing FastAPI app remains the only backend. WebView2 receives a low memory hint in Balanced and Performance modes and when minimized. Short CSS entrance and interaction effects stop in Performance mode, hidden windows and reduced-motion mode. No animation loop or additional framework is required. The roster reuses unchanged cards.
+
+Validation included 48 Python tests, seven JavaScript suites and an Edge replay with 6 enemies, 21 item icons and 24 ability icons. The replay verified Wraith, early phase identification, manual mid and late selection, budget display, saved history and reduced motion. With the same synced database and six synthetic 12-item inventories, the median of 50 timed local analysis calls after five warmups fell from 18.17 ms to 4.69 ms after filtering the database queries. The full returned players, analysis and rankings matched. This measures the local analysis function only, excluding image recognition, phase planning and rendering.
+
+### Windows measurements for v0.6.0
+
+Deadlock was closed. CPU is the average across logical processors for 10–12 seconds. Memory is the process tree at the end of each interval, including WebView2, the Rust shell and one Python child. The last row used a separate cached launch. WebView2 can release resident pages on minimize, so readings depend on test order.
+
+| State | CPU | Private resident MiB | Sum of working sets MiB | Private committed MiB |
+| --- | ---: | ---: | ---: | ---: |
+| Open after first sync | 0.106% | 160.7 | 444.2 | 331.1 |
+| Minimized | 0.016% | 88.5 | 164.2 | 302.6 |
+| Restored with 72 synthetic purchases | 0.039% | 140.0 | 284.2 | 359.3 |
+| Ten inventory updates over ten seconds | 0.273% | 152.9 | 309.7 | 373.1 |
+| Dashboard and overlay with 72 purchases, cached launch | 0.010% | 175.7 | 485.3 | 377.3 |
+
+The open-window 150 MB goal remains unmet. Open after sync, WebView2 used 81.3 MiB, the backend 70.9 MiB and the Rust shell 8.5 MiB of private resident memory. Earlier samples before one-time cleanup were 79.9 MiB for Python after sync and 57.2 MiB with a warm catalog. The final local recommendation metric recorded 12 calls averaging 5.611 ms, maximum 7.843 ms, including initialization. A separate check confirmed Windows registered the overlay with a full roster, although the automation did not observe it in the first run after minimizing and restoring. In-game overlay behavior, GPU, FPS, live broadcast load and a baseline from the same Deadlock session remain unverified.
 
 ## Taskbar icon in v0.5.3
 

@@ -51,12 +51,13 @@ function renderBudget(snapshot) {
   }
   $("budgetAdvice").textContent=text;
 }
-function purchases(items, player=null) {
+function purchases(items, player=null, missing=[]) {
   if (!items?.length) return "";
   const cells=items.map(item=>{
     const fresh=player?.new_items?.includes(item.class_name);
+    const check=missing.includes(item.class_name);
     const remove=player ? `<button type="button" data-hero="${player.hero_id}" data-remove-item="${esc(item.class_name)}" aria-label="Remove ${esc(item.name)}" title="Remove sold or incorrect item">×</button>` : "";
-    return `<li title="${Number(item.cost)||"Unknown"} souls">${shopIcon(item)}<span>${item.class_name ? `<button type="button" class="item-guide" data-lookup="${esc(item.class_name)}">${esc(item.name || "Unknown item")}</button>` : esc(item.name || "Unknown item")}${fresh ? " · NEW" : ""}</span>${remove}</li>`;
+    return `<li title="${Number(item.cost)||"Unknown"} souls">${shopIcon(item)}<span>${item.class_name ? `<button type="button" class="item-guide" data-lookup="${esc(item.class_name)}">${esc(item.name || "Unknown item")}</button>` : esc(item.name || "Unknown item")}${check ? '<em class="check-item" title="Missing on latest scan. If sold, use × to remove.">Check sale</em>' : fresh ? '<em class="new-item">New</em>' : ""}</span>${remove}</li>`;
   });
   return `<ul class="purchases" aria-label="Purchased items">${cells.join("")}</ul>`;
 }
@@ -99,7 +100,7 @@ function formatStat(value) {
   return Number(value || 0).toLocaleString();
 }
 
-let renderedAnalysis, renderedTimeline;
+let renderedAnalysis, renderedTimeline, renderedPlayers, rosterKey;
 let statLog = null;
 let recording = false;
 
@@ -120,6 +121,51 @@ function stopRecording(reason) {
   $("recordLive").textContent = "Record stats";
   $("exportLive").disabled = !statLog.lines.length;
   $("recordNote").textContent = reason + " " + statLog.lines.length + " updates. Export before closing.";
+}
+
+function paintRoster(players,local,rosterOnly,failed,snapshot,previous) {
+  if (!players.length) {
+    $("liveRoster").innerHTML = `<div class="empty-card">${local ? "Waiting for your local lineup or an inventory scan." : failed ? "No live player data. Use Live Draft to enter enemy heroes and items manually." : "Waiting for broadcast player data."}</div>`;
+  } else {
+    const card = player => {
+      const teamClass = local && snapshot.local_context?.team==null ? "unknown" : player.team === 0 ? "amber" : player.team === 1 ? "sapphire" : "unknown";
+      const observedItems = player.active_items || [];
+      const items = purchases(observedItems,local ? player : null,snapshot.missing?.[player.hero_id]);
+      const ult = player.ultimate_ready === true
+        ? "Ready"
+        : player.ultimate_trained === true
+          ? "Trained"
+          : player.ultimate_trained === false
+            ? "Not trained"
+            : "Unknown";
+      const localTag = player.team === snapshot.enemy_team ? `<span class="live-local-tag">ENEMY</span>` : player.is_local ? `<span class="live-local-tag">YOU</span>` : "";
+      return `<article class="live-player-card ${teamClass}">
+        <div class="live-player-head">
+          ${portrait(player.hero_id, player.hero_name)}<div class="roster-identity"><div class="live-hero-name">${esc(player.hero_name || "Unknown hero")}</div><div class="live-player-name">${esc(player.player_name || "Name unavailable")} ${localTag}</div></div>
+          ${local ? abilityRow(player) : ""}
+          <span class="live-team-label">${esc(player.team_name || "Team")}</span>
+        </div>
+        ${local ? "" : abilityRow(player)}
+        ${guideButton(player)}
+        ${local ? `<div class="live-player-items"><div class="inventory-label">Purchased items <b>${observedItems.length}</b></div>${items || "No items detected"}</div>` : ""}
+        ${rosterOnly ? "" : `<div class="live-player-stats">
+          <span><b>${formatStat(player.kills)}/${formatStat(player.deaths)}/${formatStat(player.assists)}</b><small>K / D / A</small></span>
+          <span><b>${formatStat(player.souls)}</b><small>Net worth</small></span>
+          <span><b>${formatStat(player.hero_damage)}</b><small>Hero dmg</small></span>
+          <span><b>${formatStat(player.hero_healing)}</b><small>Healing</small></span>
+          <span><b>${esc(ult)}</b><small>Ultimate</small></span>
+        </div>
+        <div class="live-player-items">Lv ${formatStat(player.level)} &middot; HP ${formatStat(player.health)}/${formatStat(player.max_health)} &middot; ${formatStat(player.wallet)} souls available</div>
+        <div class="live-player-items">${items || "No items reported"}</div>`}
+      </article>`;
+    };
+    const roster=$("liveRoster");
+    if(previous?.length===players.length && roster.children.length===players.length) {
+      players.forEach((player,i)=>{
+        if(previous[i]!==player) roster.children[i].outerHTML=card(player);
+      });
+    } else roster.innerHTML=players.map(card).join("");
+  }
 }
 
 function renderLiveDashboard(snapshot) {
@@ -198,43 +244,12 @@ function renderLiveDashboard(snapshot) {
     const team=snapshot.local_context?.team;
     if(team!=null) $("livePlayerCount").textContent+=" · "+(team===0?"Hidden King":"Archmother");
   }
-  if (!players.length) {
-    $("liveRoster").innerHTML = `<div class="empty-card">${local ? "Waiting for your local lineup or an inventory scan." : failed ? "No live player data. Use Live Draft to enter enemy heroes and items manually." : "Waiting for broadcast player data."}</div>`;
-  } else {
-    $("liveRoster").innerHTML = players.map((player) => {
-      const teamClass = local && snapshot.local_context?.team==null ? "unknown" : player.team === 0 ? "amber" : player.team === 1 ? "sapphire" : "unknown";
-      const observedItems = player.active_items || [];
-      const items = purchases(observedItems,local ? player : null);
-      const ult = player.ultimate_ready === true
-        ? "Ready"
-        : player.ultimate_trained === true
-          ? "Trained"
-          : player.ultimate_trained === false
-            ? "Not trained"
-            : "Unknown";
-      const localTag = player.team === snapshot.enemy_team ? `<span class="live-local-tag">ENEMY</span>` : player.is_local ? `<span class="live-local-tag">YOU</span>` : "";
-      return `<article class="live-player-card ${teamClass}">
-        <div class="live-player-head">
-          ${portrait(player.hero_id, player.hero_name)}<div class="roster-identity"><div class="live-hero-name">${esc(player.hero_name || "Unknown hero")}</div><div class="live-player-name">${esc(player.player_name || "Name unavailable")} ${localTag}</div></div>
-          ${local ? abilityRow(player) : ""}
-          <span class="live-team-label">${esc(player.team_name || "Team")}</span>
-        </div>
-        ${local ? "" : abilityRow(player)}
-        ${guideButton(player)}
-        ${local ? `<div class="live-player-items"><div class="inventory-label">Purchased items <b>${observedItems.length}</b></div>${items || "No items detected"}</div>` : ""}
-        ${rosterOnly ? "" : `<div class="live-player-stats">
-          <span><b>${formatStat(player.kills)}/${formatStat(player.deaths)}/${formatStat(player.assists)}</b><small>K / D / A</small></span>
-          <span><b>${formatStat(player.souls)}</b><small>Net worth</small></span>
-          <span><b>${formatStat(player.hero_damage)}</b><small>Hero dmg</small></span>
-          <span><b>${formatStat(player.hero_healing)}</b><small>Healing</small></span>
-          <span><b>${esc(ult)}</b><small>Ultimate</small></span>
-        </div>
-        <div class="live-player-items">Lv ${formatStat(player.level)} &middot; HP ${formatStat(player.health)}/${formatStat(player.max_health)} &middot; ${formatStat(player.wallet)} souls available</div>
-        <div class="live-player-items">${items || "No items reported"}</div>`}
-      </article>`;
-    }).join("");
+  const rosterState=[local,rosterOnly,failed,snapshot.enemy_team,snapshot.local_context?.team,JSON.stringify(snapshot.missing)].join("|");
+  if (renderedPlayers!==players || rosterKey!==rosterState) {
+    paintRoster(players,local,rosterOnly,failed,snapshot,rosterKey===rosterState ? renderedPlayers : null);
+    renderedPlayers=players;
+    rosterKey=rosterState;
   }
-
   const buyer = players.find(p => p.is_local);
   const purchase = snapshot.purchase;
   const pick = purchase?.affordable;
@@ -261,6 +276,7 @@ function renderLiveDashboard(snapshot) {
     ).join("") || "Waiting for enemy signals.";
     renderedAnalysis = analysis;
   }
+  renderPlaybook(snapshot);
   const events = snapshot.timeline || [];
   const limit = state.performanceMode === "detailed" ? 60 : state.performanceMode === "performance" ? 5 : 15;
   if (renderedTimeline !== events || limit !== state.timelineLimit) {
@@ -1382,6 +1398,7 @@ function bindEvents() {
 
 async function init() {
   bindEvents();
+  bindPlaybook();
   if (DESKTOP_MODE) switchTab("live");
   if (DESKTOP_MODE) checkDesktopForUpdates(true);
   try {
@@ -1401,8 +1418,9 @@ async function init() {
 }
 
 function updateMemoryMode() {
+  document.documentElement.classList.toggle("quiet",document.hidden || state.performanceMode==="performance");
   if (DESKTOP_MODE) window.__TAURI__.core.invoke("memory_mode", {
-    low: document.hidden || state.performanceMode === "performance"
+    low: document.hidden || state.performanceMode !== "detailed"
   }).catch(() => {});
 }
 

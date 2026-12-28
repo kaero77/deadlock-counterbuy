@@ -69,7 +69,10 @@ def local_tags(code):
 
 
 def analyze_local(conn, builds, focus, owned=(), team=1):
-    heroes, hero_classes, items, item_classes = load_lookup_maps(conn)
+    if not builds:
+        return [], {}, []
+    observed = {key for keys in builds.values() for key in keys}
+    heroes, hero_classes, items, item_classes = load_lookup_maps(conn, observed=observed)
     fill_live_ids(heroes, hero_classes, items, item_classes)
     by_code = {v["class_name"]: v for v in items.values() if v["item_type"] == "upgrade"}
     players = []

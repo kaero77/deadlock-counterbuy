@@ -1423,7 +1423,7 @@ code {
 .my-game-active .hero-bar { flex-direction:row; justify-content:space-between; align-items:center; padding:14px 18px; margin-bottom:12px; }
 .my-game-active .hero-copy p, .my-game-active #accountPresence, .my-game-active #liveMetaBanner,
 .my-game-active .record-controls:has(#recordLive:disabled):has(#exportLive:disabled),
-.my-game-active section:has(> #liveTimeline), .my-game-active #localLabel { display:none; }
+.my-game-active #localLabel { display:none; }
 #tab-live.my-game-active #myGame { display:flex; flex-direction:column; padding:12px 18px; margin-bottom:8px; }
 .my-game-active #myGame > .record-controls { order:2; margin:0; justify-content:flex-end; }
 .my-game-active #myGame:has(#manualTools:not([open])) > .record-controls { margin-top:-30px; align-self:flex-end; }
@@ -1551,7 +1551,7 @@ kbd { padding:1px 5px; color:#d9c6ff; border:1px solid #493760; background:#2018
   .my-game-active .kit-ability img { width:23px; height:23px; }
 }
 
-#myWallet { width:105px; }
+#myGame #myWallet { width:105px; }
 #budgetAdvice { color:#d4baff; }
 .purchases button { cursor:pointer; color:#b8adc9; background:transparent; border:0; padding:3px; }
 .purchases button:hover, .purchases button:focus-visible { color:white; background:#662f79; }
@@ -1578,3 +1578,61 @@ kbd { padding:1px 5px; color:#d9c6ff; border:1px solid #493760; background:#2018
 #guideBody section b { font-size:12px; color:#97e4ce; }
 #guideBody strong { font-size:14px; }
 #guideBody img { flex-shrink:0; border-radius:6px; }
+
+/* Companion and match review */
+.topbar { background:#0e0b15; border-bottom:1px solid #2d233d; backdrop-filter:none; }
+.topbar .nav-tabs, .phase-controls { background:#100d18; border:1px solid #332941; border-radius:12px; padding:4px; }
+.nav-tab.active, .phase-controls button[aria-pressed=true] { color:#fff; background:linear-gradient(120deg,#432a68,#302049); box-shadow:inset 0 0 0 1px #7552a6; }
+#tab-live .hero-bar h1 { letter-spacing:-.04em; font-size:25px; }
+#tab-live.my-game-active #myGame { padding:14px 17px; border-radius:16px; background:linear-gradient(115deg,#1c132b,#110f19); }
+#tab-live #tabTools .record-controls { row-gap:8px; margin-bottom:7px; }
+#tab-live #tabTools p { margin:6px 0; }
+#tabStatus { font-variant-numeric:tabular-nums; font-size:12px; }
+#playbook { border:1px solid #513675; border-radius:16px; padding:16px; margin-top:14px; background:radial-gradient(ellipse at top left,#291844,transparent 68%),#120e1c; }
+.playbook-head,.review-actions,.coach-name,.phase-controls { display:flex; align-items:center; gap:8px; }
+.playbook-head { justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; }
+.playbook-head h2 { font-size:20px; letter-spacing:-.035em; margin:2px 0 0; }
+#phaseSource { font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:#ceb2fc; font-weight:700; }
+.phase-controls { gap:2px; }
+.phase-controls button { font:inherit; font-size:12px; font-weight:600; color:#bcb0cd; border:0; border-radius:8px; padding:7px 14px; background:transparent; cursor:pointer; }
+.phase-controls button:hover { color:white; }
+#phasePicks { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+#phasePicks:has(> article:only-child), #phasePicks:has(> p) { grid-template-columns:1fr; }
+#phasePicks:has(> article:nth-child(2):last-child) { grid-template-columns:1fr 1fr; }
+@media(max-width:900px) { #phasePicks, #phasePicks:has(> article:nth-child(2):last-child) { grid-template-columns:1fr; } }
+.coach-option { min-width:0; padding:13px 15px; border:1px solid #403153; background:#191323; border-radius:12px; font-size:13px; }
+.coach-option:first-child { background:linear-gradient(115deg,#302049,#1b1529); border-color:#8154c0; }
+.coach-option b { color:#dcc5ff; font-size:12px; }
+.coach-option p { font-size:12px; color:#cbc3d7; margin:3px 0; line-height:1.5; }
+.coach-option summary,.extra-picks summary,#reviewDialog summary { cursor:pointer; color:#c8a7f6; margin-top:6px; font-size:12px; }
+.coach-name { margin-bottom:9px; line-height:1.2; }
+.coach-name .shop-icon { width:30px; height:30px; border-radius:7px; }
+.coach-name span { margin-left:auto; font-size:11px; text-align:right; color:#d6c6ee; font-variant-numeric:tabular-nums; }
+.coach-name .in-budget,.new-item { color:#87ecc1; }
+.new-item,.check-item { display:inline-block; font-size:10px; font-style:normal; padding-left:4px; }
+.check-item { color:#ffc785; }
+.extra-picks { grid-column:1/-1; }
+.extra-picks article { margin-top:8px; }
+.review-actions { flex-wrap:wrap; margin:14px 0 20px; }
+#latestChange { font-size:12px; margin-left:auto; }
+#reviewDialog { width:min(710px,94vw); color:#f7f3ff; background:#14101d; border:1px solid #61427d; border-radius:18px; padding:24px; margin:auto; max-height:85vh; font-size:13px; }
+#reviewDialog::backdrop { background:#04030bcf; }
+#reviewDialog form { float:right; }
+#reviewDialog h2 { margin:3px 0; }
+#reviewDialog .review-entry { border-top:1px solid #423254; padding:10px 0; }
+#reviewDialog .review-entry>summary { font-weight:600; font-size:14px; }
+.review-entry article, .review-entry button { margin-top:10px; }
+#tab-live .live-player-card { border-radius:14px; }
+#tab-live.my-game-active .panel-card { border-radius:14px; }
+@keyframes enterPane { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+@keyframes revealShield { from { opacity:0; transform:scale(.86) rotate(-8deg); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion:no-preference) {
+  .brand-mark { animation:revealShield 300ms cubic-bezier(.22,1,.36,1) both; }
+  .topbar .nav-tabs, .tab-panel.active, dialog[open] { animation:enterPane 180ms ease-out both; }
+  .phase-controls button, .nav-tab, .btn, .kit-ability img { transition:transform 130ms ease-out, background-color 140ms ease; }
+  #playbook:not(.hidden) { animation:enterPane 180ms ease-out both; }
+  .phase-controls button:active, .btn:active { transform:scale(.97); }
+  .kit-ability:hover img { transform:translateY(-2px); }
+}
+@media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none!important; transition:none!important; } }
+html.quiet *, html.quiet *::before, html.quiet *::after { animation:none!important; transition:none!important; }

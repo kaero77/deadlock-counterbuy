@@ -21,7 +21,10 @@ document.addEventListener("keydown", event => {
   }
 });
 
-let snapshot = {};
+let snapshot = {}, phaseChoice={};
+const phaseChannel=new BroadcastChannel("counterbuy-phase");
+phaseChannel.onmessage=({data})=>{phaseChoice=data;render();};
+phaseChannel.postMessage("request");
 let draft = null;
 const tabChannel=new BroadcastChannel("counterbuy-tab");
 const tabNote=document.getElementById("tabNote");
@@ -45,8 +48,8 @@ async function connect() {
   socket.addEventListener("message", ({ data }) => {
     delay = 1000;
     const frame = JSON.parse(data);
-    if (frame.delta && !("analysis" in frame.delta || "connection_status" in frame.delta || "stale" in frame.delta)) return;
-    snapshot = { ...snapshot, ...(frame.delta || frame) };
+    if (frame.delta && !("stage" in frame.delta || "analysis" in frame.delta || "connection_status" in frame.delta || "stale" in frame.delta)) return;
+    snapshot = frame.delta ? {...snapshot,...frame.delta} : frame;
     render();
   });
   socket.addEventListener("close", () => {
@@ -67,7 +70,11 @@ function render() {
     document.getElementById("threats").innerHTML = threats.length
       ? threats.slice(0, 3).map((item) => `<div class="item">${escapeHtml(item.label || item.name || "Threat")}<span class="score">${Number(item.score || 0).toFixed(1)}</span></div>`).join("")
       : "No live threat data.";
-    const recommendations = analysis?.recommendations || [];
+    const session=snapshot.match_id || snapshot.source;
+    const stage=(session===phaseChoice.session && phaseChoice.stage) || snapshot.stage;
+    const pick=analysis?.coach?.options[stage]?.[0];
+    const ranked=analysis?.recommendations || [];
+    const recommendations=pick ? [{...pick,priority:stage+" game"},...ranked.filter(r=>r.class_name!==pick.class_name)] : ranked;
     document.getElementById("recommendations").innerHTML = recommendations.length
       ? recommendations.slice(0, 3).map((item) => `<div class="item">${shopIcon(item)}${escapeHtml(item.name || "Counter item")}<span class="score">${escapeHtml(item.priority || "")}</span></div>`).join("")
       : "No live recommendations.";

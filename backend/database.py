@@ -21,6 +21,12 @@ def utc_now_iso() -> str:
 
 
 SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS match_reviews (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    saved_at TEXT NOT NULL,
+    payload TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL,

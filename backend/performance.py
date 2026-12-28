@@ -36,7 +36,10 @@ def _windows_process_resources() -> dict[str, Any]:
     if sys.platform != "win32":
         return {"working_set_mb": None, "cpu_percent_sample": None, "gpu_percent": None, "note": "Windows process counters are available in the desktop build; GPU requires external measurement."}
     try:
-        process = ctypes.windll.kernel32.GetCurrentProcess()
+        # Preserve the full pointer width of the Windows pseudo-handle on x64.
+        current_process = ctypes.windll.kernel32.GetCurrentProcess
+        current_process.restype = ctypes.c_void_p
+        process = ctypes.c_void_p(current_process())
         memory = _ProcessMemoryCounters()
         memory.cb = ctypes.sizeof(memory)
         if not ctypes.windll.psapi.GetProcessMemoryInfo(process, ctypes.byref(memory), memory.cb):
@@ -102,6 +105,7 @@ def snapshot() -> dict[str, Any]:
         metric["max_ms"] = round(float(metric["max_ms"]), 3)
     return {
         "process": _windows_process_resources(),
+        "local_recommendation": durations.get("local_recommendation", {"count": 0, "average_ms": 0, "max_ms": 0}),
         "recommendation_calculation": durations.get("recommendation", {"count": 0, "average_ms": 0, "max_ms": 0}),
         "event_processing": durations.get("event_processing", {"count": 0, "average_ms": 0, "max_ms": 0}),
         "event_to_websocket": durations.get("event_to_websocket", {"count": 0, "average_ms": 0, "max_ms": 0}),

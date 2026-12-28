@@ -12,7 +12,7 @@ from .local_game import analyze_local
 from .match_log import watch_log
 import json
 from time import monotonic, time
-from . import patches
+from . import patches, coach
 import asyncio
 from time import perf_counter
 from contextlib import asynccontextmanager
@@ -71,6 +71,11 @@ class ScannedCard(BaseModel):
     hero: int = Field(ge=0)
     slot: int = Field(ge=1, le=6)
     items: list[str] = Field(default_factory=list, max_length=12)
+
+
+class ReviewRequest(BaseModel):
+    stage: Literal["early", "mid", "late"] | None = None
+    wallet: int | None = Field(default=None, ge=0, le=1000000)
 
 
 class MyBuild(BaseModel):
@@ -153,6 +158,11 @@ def create_app(
 
     patch_lock = asyncio.Lock()
     patch_status = {}
+    coach_patch = {}
+
+    def refresh_guide(patch):
+        coach_patch.update(affected=patch.get("affected", []), retired=patch.get("retired", []),
+                           removed=patch.get("removed", []), records=dict.fromkeys(patch.get("records", {})))
     patch_task = None
     patch_pending = asyncio.Event()
 
@@ -184,6 +194,12 @@ def create_app(
                                affected=len(patch["affected"])+len(patch["retired"]), failed=False)
                 summary = await asyncio.to_thread(store_assets, heroes, items, db_path, patch, success)
                 patch_status.update(success)
+                refresh_guide(patch)
+                del heroes, items, patch
+                if game_running is False:
+                    # Release cycles holding multi-megabyte HTTP buffers once per catalog sync.
+                    import gc
+                    await asyncio.to_thread(gc.collect)
             except Exception as exc:
                 state.update(failed=True, backoff=max(1800, getattr(exc, "retry_after", None) or 0))
                 patch_status.update(state)
@@ -315,8 +331,7 @@ def create_app(
                         events.append(f"{label} increased to {patch[key]}")
                 if "active_items" in player and "active_items" in patch:
                     old, new = player["active_items"], patch["active_items"]
-                    events.extend(("Major purchase: " if (x.get("cost") or 0) >= 6400 else "Added ") + x["name"] for x in new if x not in old)
-                    events.extend("Removed " + x["name"] for x in old if x not in new)
+                    events.extend(coach.inventory_events(old, new))
                 for event in events:
                     timeline.insert(0, {"time": utc_now_iso(), "hero": hero, "event": event})
                 del timeline[60:]
@@ -343,11 +358,15 @@ def create_app(
                 buyer = local if local_team != target else None
                 owned = frozenset(i["class_name"] for i in (buyer or {}).get("active_items", []))
                 focus = live_settings.get("build_focus", "balanced")
-                key = (inputs, owned, focus)
+                buyer_id = (buyer or {}).get("hero_id")
+                key = (inputs, owned, focus, buyer_id, patch_status.get("success"))
                 if signature != key:
                     live_current["analysis"], ranked = measure("recommendation", lambda: score_live(
                         enemies, catalog, owned, focus))
+                    analysis = live_current["analysis"]
+                    analysis["coach"] = coach.phase_advice(analysis, enemies, buyer_id, owned, focus, coach_patch)
                     signature = key
+                live_current["stage"], live_current["stage_source"] = coach.phase_hint(enemies)
                 live_current["purchase"] = purchase_options(ranked, buyer)
                 live_current.update(connected=True, waiting_for_relay=False, connection_status="in_match", phase="Spectator broadcast",
                                     local_team=local_team, enemy_team=target, players=[dict(p) for p in players],
@@ -463,15 +482,23 @@ def create_app(
             })
             await publish_live(force=True)
 
-    async def publish_local():
+    async def publish_local(missing=None):
         with get_db(db_path) as conn:
             team = local_context.get("team", 1)
             players, analysis, ranked = measure("local_recommendation", lambda: analyze_local(
                 conn, local_builds, live_settings["build_focus"], local_context.get("owned", ()), team))
         for player in players:
             player["new_items"] = local_changes.get(player["hero_id"], [])
+        if players:
+            analysis["coach"] = coach.phase_advice(analysis, players, local_context.get("hero"),
+                                                   local_context.get("owned", []), live_settings["build_focus"], coach_patch)
+        stage, source = coach.phase_hint(players)
+        timeline = coach.local_timeline(live_current, players)
+        if missing is None:
+            missing = {k: [v for v in values if v in local_builds[int(k)]]
+                       for k, values in live_current.get("missing", {}).items() if int(k) in local_builds}
         live_current.clear()
-        live_current.update(connection_status="local_game", connected=False, source="local_game",
+        live_current.update(missing=missing, stage=stage, stage_source=source, timeline=timeline, connection_status="local_game", connected=False, source="local_game",
                             players=players, players_count=len(players), enemy_team=team, enemy_players=players,
                             local_context=dict(local_context), analysis=analysis,
                             prices=[{"name":i["name"], "cost":i["cost"]} for i in ranked if i.get("cost")],
@@ -634,6 +661,8 @@ def create_app(
                 game_running = None
             monitor = asyncio.create_task(game_monitor())
             patch_status.update(patches.read_status(db_path))
+            with get_db(db_path) as conn:
+                refresh_guide(json.loads(get_meta(conn, "guide_patch", "{}")))
             check_build()
             if live_settings.get("local_only"):
                 await publish_local()
@@ -1119,6 +1148,7 @@ def create_app(
         known = {v[0] for v in index["items"].values() if v[2] == "upgrade"}
         new = dict(local_builds)
         slots = dict(slot_heroes)
+        missing = dict(live_current.get("missing", {}))
         context = dict(local_context)
         if payload.side:
             if local_builds and context.get("side", payload.side) != payload.side:
@@ -1163,9 +1193,15 @@ def create_app(
             old = list(dict.fromkeys(new.get(hero, []) + items))
             keep = [key for key in old if key not in current and key not in consumed]
             merged = current + keep[:12-len(current)]
+            if payload.side and card.hero:
+                missing[str(hero)] = [k for k in keep if k in merged]
             new[hero] = old if set(merged) == set(old) else merged
         slot_heroes.update(slots)
+        missing = {k: v for k, v in missing.items() if v and int(k) in new}
         if local_builds == new and context == local_context:
+            if missing != live_current.get("missing", {}):
+                live_current["missing"] = missing
+                await publish_live()
             return {"updated": False}
         local_context.clear()
         local_context.update(context)
@@ -1180,7 +1216,7 @@ def create_app(
         ordered = [slot_heroes.get(i,-i) for i in range(1,7)]
         local_builds.update((i,new[i]) for i in ordered if i in new)
         local_builds.update(new)
-        await publish_local()
+        await publish_local(missing)
         return {"updated": True}
 
     @app.post("/api/live/observe")
@@ -1214,6 +1250,45 @@ def create_app(
             local_builds.update(new)
             await publish_local()
         return {"updated": True}
+
+    @app.post("/api/reviews")
+    async def save_review(request: ReviewRequest):
+        enemies = live_current.get("enemy_players", [])
+        if not enemies:
+            raise HTTPException(409, "Track an enemy lineup first.")
+        analysis = live_current.get("analysis") or {}
+        plan = analysis.get("coach") or {}
+        stage = request.stage or live_current.get("stage")
+        local = live_current.get("local_context", {})
+        buyer = next((p for p in live_current.get("players", []) if p.get("is_local")), {})
+        owned = local.get("owned", [i["class_name"] for i in buyer.get("active_items", [])])
+        names = {v[0]: v[1] for v in asset_index()["items"].values()}
+        data = dict(stage=stage, hero=plan.get("hero"), match=live_current.get("match_id"),
+                    wallet=request.wallet if local else buyer.get("wallet"),
+                    owned=[names.get(k, k) for k in owned],
+                    enemies=[dict(hero=p.get("hero_name"), items=[i["name"] for i in p.get("active_items", [])])
+                             for p in enemies],
+                    options=plan.get("options", {}).get(stage, []),
+                    counters=[r["name"] for r in analysis.get("recommendations", [])],
+                    timeline=live_current.get("timeline", [])[:60])
+        with get_db(db_path) as conn:
+            row = conn.execute("INSERT INTO match_reviews(saved_at,payload) VALUES (?,?)",
+                               (utc_now_iso(), json.dumps(data)))
+            return {"id": row.lastrowid}
+
+    @app.get("/api/reviews")
+    def reviews(before: int = Query(default=9223372036854775807, gt=0, le=9223372036854775807)):
+        with get_db(db_path) as conn:
+            rows = conn.execute("SELECT * FROM match_reviews WHERE id < ? ORDER BY id DESC LIMIT 11",
+                                (before,)).fetchall()
+        return {"reviews": [dict(id=r["id"], saved_at=r["saved_at"], **json.loads(r["payload"]))
+                            for r in rows[:10]], "more": len(rows) > 10}
+
+    @app.delete("/api/reviews/{review_id}")
+    def delete_review(review_id: int):
+        with get_db(db_path) as conn:
+            conn.execute("DELETE FROM match_reviews WHERE id=?", (review_id,))
+        return {"ok": True}
 
     @app.get("/api/performance")
     def api_performance_snapshot() -> dict[str, Any]:
