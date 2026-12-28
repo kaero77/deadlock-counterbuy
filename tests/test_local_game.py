@@ -71,6 +71,46 @@ class LocalTests(unittest.TestCase):
             self.assertFalse(current["timeline"])
             self.assertTrue(current["analysis"]["recommendations"])
 
+    def test_watched_reset_requires_two_distinct_complete_boards(self):
+        with tempfile.TemporaryDirectory() as tmp, TestClient(create_app(Path(tmp)/"db", AsyncMock())) as c:
+            c.post("/api/live/local")
+            url = "/api/live/scoreboard"
+            def scan(heroes, frame, watched=True):
+                cards = [dict(slot=i, hero=h, items=["upgrade_metal_skin"] if frame==0 else [])
+                         for i,h in enumerate(heroes, 1)]
+                return c.post(url,json=dict(scans=cards,watched=watched,side="right",frame_id=f"{frame:032x}"))
+            old = [86,77,35,16,79,17]
+            new = [88,35,72,19,14,80]
+            scan(old,0).raise_for_status()
+            first = c.get("/api/live").json()["local_context"]["session"]
+            self.assertEqual(scan(new,1,False).status_code,409)
+            self.assertEqual(scan(new[:5],2).status_code,409)
+            self.assertEqual(scan(old[::-1],3).status_code,409)
+            self.assertTrue(scan(new,4).json()["confirm_lineup"])
+            self.assertTrue(scan(new,4).json()["confirm_lineup"])
+            scan(old,0).raise_for_status()
+            self.assertTrue(scan(new,5).json()["confirm_lineup"])
+            self.assertEqual(first,c.get("/api/live").json()["local_context"]["session"])
+            self.assertTrue(scan(new,6).json()["auto_reset"])
+            s=c.get("/api/live").json()
+            self.assertNotEqual(first,s["local_context"]["session"])
+            self.assertEqual([p["hero_id"] for p in s["players"]],new)
+            self.assertFalse(s["timeline"] or s["missing"] or any(p["active_items"] for p in s["players"]))
+
+    def test_owned_items_survive_unclear_scans_and_upgrade(self):
+        with tempfile.TemporaryDirectory() as tmp, TestClient(create_app(Path(tmp)/"db", AsyncMock())) as c:
+            c.post("/api/live/local")
+            def scan(items,clear):
+                board=dict(side="right",scans=[dict(hero=19,slot=1)],
+                           mine=dict(hero=7,items=items,clear_grid=clear))
+                c.post("/api/live/scoreboard",json=board).raise_for_status()
+                return c.get("/api/live").json()["local_context"]["owned"]
+            part,final="upgrade_magic_tempo","upgrade_transcendent_cooldown"
+            self.assertEqual(scan([part],True),[part])
+            self.assertEqual(scan([],False),[part])
+            self.assertEqual(scan([final],False),[final])
+            self.assertEqual(scan([],True),[])
+
     def test_full_scoreboard_and_replacement(self):
         import json
         templates = json.loads((Path(__file__).parents[1] / "frontend/item-templates.json").read_text("utf8"))

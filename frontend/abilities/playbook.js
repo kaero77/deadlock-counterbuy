@@ -17,13 +17,14 @@ function optionCard(item,wallet) {
   return `<article class="coach-option">
     <div class="coach-name">${shopIcon(item)}<strong>${esc(item.name)}</strong>
       <span class="${wallet!=null && wallet>=item.cost?"in-budget":""}">${esc(budget)}</span></div>
+    ${item.credit ? `<p>Upgrade from ${esc(item.ingredients.join(" + "))} · ${item.credit.toLocaleString()} souls credited</p>` : ""}
     ${lines[0]}${lines.length>1?`<details><summary>+ ${lines.length-1} more matchups</summary>${lines.slice(1).join("")}</details>`:""}
   </article>`;
 }
 function renderPlaybook(snapshot) {
   if(!snapshot) return;
   const plan=snapshot.stale ? null : snapshot.analysis?.coach;
-  const session=snapshot.match_id || (snapshot.players?.length ? snapshot.source : null);
+  const session=snapshot.match_id || snapshot.local_context?.session || (snapshot.players?.length ? snapshot.source : null);
   if(lastSession!==session) {
     chosenPhase="";
     lastSession=session;

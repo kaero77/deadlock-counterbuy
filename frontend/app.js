@@ -57,7 +57,7 @@ function purchases(items, player=null, missing=[]) {
     const fresh=player?.new_items?.includes(item.class_name);
     const check=missing.includes(item.class_name);
     const remove=player ? `<button type="button" data-hero="${player.hero_id}" data-remove-item="${esc(item.class_name)}" aria-label="Remove ${esc(item.name)}" title="Remove sold or incorrect item">×</button>` : "";
-    return `<li title="${Number(item.cost)||"Unknown"} souls">${shopIcon(item)}<span>${item.class_name ? `<button type="button" class="item-guide" data-lookup="${esc(item.class_name)}">${esc(item.name || "Unknown item")}</button>` : esc(item.name || "Unknown item")}${check ? '<em class="check-item" title="Use × to remove now. Three distinct clear scans with two other purchases still visible can infer a sale.">Check sale</em>' : fresh ? '<em class="new-item">New</em>' : ""}</span>${remove}</li>`;
+    return `<li title="${Number(item.cost)||"Unknown"} souls">${shopIcon(item)}<span>${item.class_name ? `<button type="button" class="item-guide" data-lookup="${esc(item.class_name)}">${esc(item.name || "Unknown item")}</button>` : esc(item.name || "Unknown item")}${check ? '<em class="check-item" title="Use × to remove now. One missing item needs three clear scans with two stable purchases. Two missing items need four scans with three stable purchases.">Check sale</em>' : fresh ? '<em class="new-item">New</em>' : ""}</span>${remove}</li>`;
   });
   return `<ul class="purchases" aria-label="Purchased items">${cells.join("")}</ul>`;
 }
@@ -171,6 +171,7 @@ function paintRoster(players,local,rosterOnly,failed,snapshot,previous) {
   }
 }
 
+let lastLocalSession;
 function renderLiveDashboard(snapshot) {
   syncMatchField($("liveMatchIdInput"), snapshot, document.activeElement === $("liveMatchIdInput"));
   if (!$("tab-live").classList.contains("active")) return;
@@ -178,6 +179,9 @@ function renderLiveDashboard(snapshot) {
   const badge = $("liveConnectionBadge");
   const status = snapshot.connection_status || (snapshot.connected ? "connected" : "source_unavailable");
   const local = status === "local_game";
+  const session=local && snapshot.local_context?.session;
+  if(lastLocalSession && lastLocalSession!==session) $("myWallet").value="";
+  lastLocalSession=session;
   renderLocalControls(local, snapshot);
   const statusLabels = {
     local_game: "My Game · local",

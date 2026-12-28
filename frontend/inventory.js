@@ -338,7 +338,7 @@ function labelTemplates(refs) {
       g.font="bold "+size+"px Arial";
       g.fillText(name.toUpperCase(),192,30);
       const data=g.getImageData(32,6,320,24).data;
-      const values=new Float32Array(480);
+      const values=new Uint16Array(480);
       for(let y=0;y<24;y++) for(let x=0;x<320;x++)
         values[(y>>2)*80+(x>>2)]+=data[(y*320+x)*4+3];
       labels.push([id,values]);
@@ -449,6 +449,25 @@ function gridOffset(frame,center) {
   return peak>6000 && peak>scores[4]*1.4 ? scores.indexOf(peak)-4 : 0;
 }
 
+// A scaled HUD may round both columns a few pixels to the left or right.
+// Require a strong repeated edge across rows before moving the sample grid.
+function horizontalOffset(frame,center,dy) {
+  const scores=[];
+  for(let dx=-4;dx<=4;dx++) {
+    let score=0;
+    for(const edge of [-31,-4,4,31]) for(let row=0;row<6;row++) {
+      const p=((349+dy+row*35)*1920+center+edge+dx)*4+1;
+      for(let y=-10;y<=10;y+=2) {
+        const q=p+y*7680;
+        score+=Math.min(70,Math.abs(frame[q]-frame[q-4]));
+      }
+    }
+    scores.push(score);
+  }
+  const peak=Math.max(...scores);
+  return peak>3400 && peak>scores[4]*1.6 ? scores.indexOf(peak)-4 : 0;
+}
+
 // Integrate each 27px icon into 12x12 bins. Fractional pixel weights
 // preserve small strokes and reduce JPEG noise on translucent panels.
 const binWeights=Array.from({length:12},(_,i)=>{
@@ -458,7 +477,7 @@ const binWeights=Array.from({length:12},(_,i)=>{
   return weights;
 });
 
-function gridMatch(frame,x,y,templates,activeTemplates,strong) {
+function gridMatch(frame,x,y,templates,activeTemplates,strong,quality) {
   const normal=[],active=[],rgb=new Float32Array(432);
   for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) {
     const origin=((Math.round(y-13.5)+dy)*1920+Math.round(x-13.5)+dx)*4;
@@ -495,12 +514,16 @@ function gridMatch(frame,x,y,templates,activeTemplates,strong) {
   const reliable=score>=.71 && score-second>=.07;
   const distinct=score>=.65 && score-second>=.20;
   if(!strong && score<.85) return null;
-  return reliable || distinct ? key : null;
+  if(!reliable && !distinct) return null;
+  if(score<.72 || score-second<.09) quality.review.push(key);
+  return key;
 }
 
 function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=center,quality={}) {
   quality.clear_grid=true;
+  quality.review=[];
   const offset=gridOffset(frame,gridCenter);
+  gridCenter+=horizontalOffset(frame,gridCenter,offset);
   const keys=new Set(), rgb=new Uint8Array(432);
   let lastRow=-1;
   for(let row=0;row<6;row++) for(let col=0;col<2;col++) {
@@ -513,7 +536,7 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
     // Still check the exact artwork in both layouts for high-confidence hits.
     const isolated=row>lastRow+2;
     if(!isolated && (grid || legacy)) {
-      const match=gridMatch(frame,alignedX,alignedY,templates,activeTemplates,strong);
+      const match=gridMatch(frame,alignedX,alignedY,templates,activeTemplates,strong,quality);
       if(match) {
         if(keys.has(match)) quality.clear_grid=false;
         lastRow=row;
@@ -576,7 +599,11 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
       item=identifyItem(vectors,activeTemplates,true);
     }
     if(!item || keys.has(item.key)) quality.clear_grid=false;
-    if(item) { lastRow=row; keys.add(item.key); }
+    if(item) {
+      if(item.score<.77) quality.review.push(item.key);
+      lastRow=row;
+      keys.add(item.key);
+    }
   }
   return [...keys];
 }
@@ -589,7 +616,8 @@ function scanTeams(frame,refs,templates,left,hero) {
     const here=scans.find(p=>p.hero===hero), there=other.find(p=>p.hero===hero);
     if(Boolean(here)===Boolean(there)) throw Error("Couldn’t locate your hero reliably. Try another screenshot or choose Manual side.");
     if(here) { left=!left; scans=other; }
-    mine={hero, items:(here || there).items};
+    const selfCard=here || there;
+    mine={hero, items:selfCard.items, clear_grid:selfCard.clear_grid};
   }
   // Match the two score banners together so an obscured header stays unlabelled.
   function banner(x) {
@@ -618,6 +646,7 @@ function readScoreboard(frame,refs,templates,left) {
     const gridCenter=960+(left?-1:1)*(146+slot*88);
     const quality={};
     const items=tabInventory(frame,center,templates,activeTemplates,gridCenter,quality);
+    if(quality.review.length) quality.clear_grid=false;
     let hero=tabHero(frame,center,portraits,refs,gridCenter);
     if(seen.has(hero)) hero=0;
     if(!hero && !items.length) continue;
@@ -644,8 +673,9 @@ async function setupTabScan() {
   }
   channel.onmessage=report;
   new MutationObserver(report).observe(status,{childList:true});
-  let busy=false, worker, rejectPending, queued=false;
+  let busy=false, worker, rejectPending, queued=false, idleRelease;
   function releaseWorker() {
+    clearTimeout(idleRelease);
     worker?.terminate();
     worker=null;
     rejectPending?.(Error("Scan cancelled."));
@@ -683,6 +713,7 @@ async function setupTabScan() {
             const error=Error("Scan worker unavailable. Turn scans off and try again.");
             reject(error);
             rejectPending?.(error);
+            releaseWorker();
           };
           worker.postMessage({refs:refs.filter(([id])=>playable[id]),items:items.concat(events)});
         });
@@ -690,6 +721,7 @@ async function setupTabScan() {
   async function readBoard(file=null) {
     if((!file && !tabEnabled) || latestLiveSnapshot?.connection_status!=="local_game") return;
     if(busy) { if(!file) queued=true; return; }
+    clearTimeout(idleRelease);
     const generation=tabGeneration;
     const replace=$("replaceRoster").checked;
     $("replaceRoster").checked=false;
@@ -703,21 +735,37 @@ async function setupTabScan() {
       const board=await processFrame(data instanceof ArrayBuffer ? data : new Uint8Array(data).buffer,side.value==="left");
       const {scans}=board;
       board.replace_roster=replace;
+      board.watched=!file && tabEnabled;
+      const review=board.mine && !board.mine.clear_grid ? ["your inventory"] : [];
+      for(const scan of scans) {
+        const hero=localHeroes.find(h=>h.id===scan.hero)?.name || "Slot "+scan.slot;
+        const names=scan.review.map(key=>shopCatalog.find(t=>t[0]===key)?.[1] || "item");
+        if(!scan.hero || !scan.clear_grid)
+          review.push(hero+(names.length?" ("+names.join(", ")+")":""));
+        delete scan.review;
+      }
       if(!scans.length) throw Error("No clear scoreboard. Check the enemy side and capture while the items are visible.");
       if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") return;
       const result=await apiFetch("/api/live/scoreboard",{method:"POST",body:JSON.stringify(board)});
       if(generation!==tabGeneration) return;
+      if(result.confirm_lineup) {
+        status.textContent="Possible new match. Take another Tab + F12 screenshot within two minutes to confirm. Previous roster kept.";
+        return;
+      }
       side.value=board.side;
       const total=scans.reduce((count,s)=>count+s.items.length,0);
       const identified=scans.filter(s=>s.hero).length;
       status.textContent=new Date().toLocaleTimeString()+" · "+identified+"/6 enemies · "+total+(total===1?" item":" items")+" matched · "+
-        (result.updated?"Counters updated":"No new observations");
+        (result.auto_reset?"New match · previous roster cleared":result.updated?"Counters updated":"No new observations")+
+        (review.length?" · Review "+review.join(" · "):" · Grid clear");
     } catch(e) { if(generation===tabGeneration) status.textContent=String(e.message||e); }
     finally {
       busy=toggle.disabled=$("importBoard").disabled=$("replaceRoster").disabled=false;
       $("myHero").disabled=false;
       side.disabled=tabEnabled || !!$("myHero").value;
-      if(!tabEnabled) releaseWorker();
+      // Keep only the native directory watcher between infrequent scans.
+      if(!tabEnabled || state.performanceMode==="performance") releaseWorker();
+      else idleRelease=setTimeout(releaseWorker,45000);
       if(tabEnabled && latestLiveSnapshot?.connection_status!=="local_game") toggle.click();
       if(queued) { queued=false; if(tabEnabled) readBoard(); }
     }
@@ -741,10 +789,6 @@ async function setupTabScan() {
     toggle.disabled=$("importBoard").disabled=true;
     tabEnabled=false;
     try {
-      if(next) {
-        await prepare(generation);
-        if(generation!==tabGeneration) return;
-      }
       await core.invoke("watch_steam",{enabled:next});
       if(next && generation!==tabGeneration) { await core.invoke("watch_steam",{enabled:false}); return; }
       tabEnabled=next;
@@ -766,7 +810,7 @@ async function setupTabScan() {
 // The worker sleeps between requests and is terminated on leaving Tab mode.
 if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) {
   importScripts("hud.js");
-  let heroes, items;
+  let heroes, items, previousScan;
   self.onmessage=async({data})=>{
     if(data.refs) {
       heroes=data.refs;
@@ -798,12 +842,20 @@ if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) 
         const r=frame[i]; frame[i]=frame[i+2]; frame[i+2]=r;
       }
       canvas.width=canvas.height=1;
-      const board=scanTeams(frame,heroes,items,data.left,data.hero);
+      let frameId;
       // Fingerprint decoded pixels so re-importing a frame cannot confirm a sale.
       if(self.crypto?.subtle) {
         const digest=await self.crypto.subtle.digest("SHA-256",frame);
-        board.frame_id=Array.from(new Uint8Array(digest,0,16),v=>v.toString(16).padStart(2,"0")).join("");
+        frameId=Array.from(new Uint8Array(digest,0,16),v=>v.toString(16).padStart(2,"0")).join("");
       }
+      if(frameId && previousScan?.board.frame_id===frameId &&
+         previousScan.left===data.left && previousScan.hero===data.hero) {
+        self.postMessage(previousScan.board);
+        return;
+      }
+      const board=scanTeams(frame,heroes,items,data.left,data.hero);
+      board.frame_id=frameId;
+      previousScan={board,left:data.left,hero:data.hero};
       self.postMessage(board);
     } catch(e) { self.postMessage({error:e.message}); }
   };

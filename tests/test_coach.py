@@ -77,6 +77,38 @@ class CoachTests(unittest.TestCase):
                 self.assertTrue(scan(13, full))
                 self.assertFalse(scan(14))
 
+    def test_personalized_costs_and_intermediate_upgrades(self):
+        from backend.coach import build_preference
+        from backend.live_advice import upgrade_prices
+        base,mid,top="upgrade_magic_tempo","upgrade_cooldown_reduction","upgrade_transcendent_cooldown"
+        def row(key):
+            return dict(name=recipes()[key][1],cost=recipes()[key][4],class_name=key)
+        self.assertTrue(inventory_events([row(base)],[row(top)])[0].startswith("Upgraded"))
+        self.assertFalse(list(upgrade_prices([row(base),row(mid)],{top})))
+        self.assertEqual(next(upgrade_prices([row(top)],{base,mid}))["cost"],3200)
+        self.assertEqual(next(upgrade_prices([row(top)],{base}))["cost"],6400-row(base)["cost"])
+        self.assertEqual(build_preference(7, [], "balanced"),"weapon")
+        self.assertEqual(build_preference(7, [base,"upgrade_soaring_spirit"], "balanced"),"spirit")
+        self.assertEqual(build_preference(7, [base,"upgrade_soaring_spirit"], "vitality"),"vitality")
+
+    def test_two_sales_require_four_matching_clear_scans(self):
+        with tempfile.TemporaryDirectory() as tmp, TestClient(create_app(Path(tmp)/"db", AsyncMock())) as c:
+            c.post("/api/live/local")
+            keep=["upgrade_clip_size","upgrade_non_player_bonus","upgrade_close_range"]
+            def scan(n,items=keep,clear=True):
+                card=dict(hero=19,slot=1,clear_grid=clear,items=items)
+                return c.post("/api/live/scoreboard",json=dict(side="right",scans=[card],
+                              frame_id=f"{n:032x}")).json()["updated"]
+            self.assertTrue(scan(0,keep+["upgrade_metal_skin","upgrade_grit"]))
+            for n in [1,2,3]:
+                self.assertFalse(scan(n))
+            self.assertFalse(scan(4,clear=False))
+            for n in [5,5,6,7]:
+                self.assertFalse(scan(n))
+            self.assertTrue(scan(8))
+            timeline=c.get("/api/live").json()["timeline"]
+            self.assertEqual(len([v for v in timeline if v["event"].startswith("Likely sold")]),2)
+
     def test_snapshot_and_uncertain_removal(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"reviews.db"

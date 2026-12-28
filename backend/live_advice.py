@@ -16,17 +16,18 @@ def rank_enemies(enemies):
 
 
 def upgrade_prices(catalog, owned):
-    """Credit only directly listed ingredients with known prices."""
-    from .live_tracking import asset_index
+    """Exclude earlier tiers and credit owned parts using the shared recipe index."""
+    from . import coach
 
-    recipes = {v[0]: v for v in asset_index()["items"].values() if v[2] == "upgrade"}
+    recipes = coach.recipes()
+    covered = coach.covered_items(owned)
     for item in catalog:
         key = item["class_name"]
-        if key in owned:
+        if key in covered:
             continue
         recipe = recipes.get(key)
         if recipe and item.get("cost") and recipe[4] == item["cost"]:
-            credit = sum(recipes[k][4] or 0 for k in set(recipe[5]) & owned if k in recipes)
+            credit = sum(recipes[k][4] or 0 for k in coach.credit_parts(key, owned))
             if 0 < credit < item["cost"]:
                 item = dict(item, cost=item["cost"] - credit)
         yield item

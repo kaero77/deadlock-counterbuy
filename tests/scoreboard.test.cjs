@@ -112,6 +112,13 @@ for(let i=0;i<8;i++) draw(icons[i][2],12,12,Math.round(1106+(i%2?17.6:-17.6)-13.
 assert.equal(ctx.gridOffset(frame,1106),4);
 assert.deepEqual(Array.from(ctx.tabInventory(frame,1106,templates)),icons.slice(0,8).map(t=>t[0]));
 
+// Both columns can shift together after HUD rescaling.
+frame.fill(0);
+for(let i=0;i<8;i++) draw(icons[i][2],12,12,Math.round(1106+(i%2?17.6:-17.6)-13.5)+4,
+  336+35*Math.floor(i/2),27,27,3);
+assert.equal(ctx.horizontalOffset(frame,1106,0),4);
+assert.deepEqual(Array.from(ctx.tabInventory(frame,1106,templates)),icons.slice(0,8).map(t=>t[0]));
+
 // Event pairs that share identical artwork must not resolve by array order.
 const allIcons=icons.concat(require("../frontend/event-templates.json"));
 const unique=allIcons.filter(t=>allIcons.filter(u=>u[2]===t[2]).length===1);

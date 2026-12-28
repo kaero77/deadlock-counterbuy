@@ -69,7 +69,7 @@ function render() {
     document.getElementById("threats").innerHTML = threats.length
       ? threats.slice(0, 3).map((item) => `<div class="item">${escapeHtml(item.label || item.name || "Threat")}<span class="score">${Number(item.score || 0).toFixed(1)}</span></div>`).join("")
       : "No live threat data.";
-    const session=snapshot.match_id || snapshot.source;
+    const session=snapshot.match_id || snapshot.local_context?.session || snapshot.source;
     const stage=(session===phaseChoice.session && phaseChoice.stage) || snapshot.stage;
     const pick=analysis?.coach?.options[stage]?.[0];
     const ranked=analysis?.recommendations || [];

@@ -1,8 +1,20 @@
-# Deadlock Counterbuy | Windows v0.6.3 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.6.4 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.3) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.4) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Match changes and purchase advice in v0.6.4
+
+**New matches**. The log listener and game exit still clear the live session. With Steam watching enabled, the app can also detect a new match from two distinct screenshots within two minutes. Both must show the same complete lineup with at least four heroes absent from the prior six. Keep the same enemy side, or choose your hero to verify the side. The first scan prompts for another Tab + F12 and keeps the old roster. Confirmation starts a fresh timeline, phase and wallet. Imported images never trigger this shortcut. Use Clear observations for similar teams. Save any wanted snapshot before the next match.
+
+**Personalized advice**. Balanced team recommendations and phase options now share the same preference from your observed build or hero. Your explicit focus takes precedence. Recommendations exclude lower tiers already incorporated into upgrades. Upgrade prices use known components without double credit, and phase cards show the savings. Upgrades get an 8% phase ranking preference in addition to the existing 12% category preference. Uncertain scans of your inventory keep earlier items when space allows.
+
+**Purchase tracking**. The timeline recognizes skipped intermediate upgrades. A likely single sale needs three distinct clear scans with two retained purchases. A pair needs four with three retained purchases. The same observed build must remain stable throughout. Larger gaps and ambiguous scans need manual review. Use × to remove mistaken observations.
+
+**Scanner**. The scanner checks horizontal as well as vertical alignment. Review flags uncertain inventories and close item matches. These readings can still influence recommendations but cannot confirm sales for that hero. Grid clear means no warning was triggered. A screenshot cannot establish exact sales, cooldowns or cast history.
+
+**Resources and validation**. The watcher starts without loading a recognition worker. Performance mode releases it after each scan. Other modes release it after 45 idle seconds. While active, the worker can reuse the last result for an identical frame and hero/side selection. It keeps no screenshot in this cache. An isolated Edge test verified idle release and restart. No new whole-app memory benchmark was taken. The 150 MB target remains unconfirmed. All 54 Python tests and seven JavaScript suites passed. Replaying both sides of the three supplied boards preserved the previous counts, including 48 enemy and 52 friendly purchases at 15:57.
 
 ## Scoreboard recognition in v0.6.3
 

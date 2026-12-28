@@ -80,11 +80,13 @@ class ReviewRequest(BaseModel):
 
 
 class MyBuild(BaseModel):
+    clear_grid: bool = True
     hero: int = Field(gt=0)
     items: list[str] = Field(default_factory=list, max_length=12)
 
 
 class Scoreboard(BaseModel):
+    watched: bool = False
     replace_roster: bool = False
     frame_id: str | None = Field(default=None, pattern="^[a-f0-9]{32}$")
     team: Literal[0, 1] | None = None
@@ -151,6 +153,7 @@ def create_app(
     slot_heroes = {}
     local_context = {}
     sale_evidence = {}
+    pending_lineup = {}
     local_changes = {}
     local_clear = asyncio.Event()
     limited_until = 0.0
@@ -366,7 +369,7 @@ def create_app(
                 key = (inputs, owned, focus, buyer_id, patch_status.get("success"))
                 if signature != key:
                     live_current["analysis"], ranked = measure("recommendation", lambda: score_live(
-                        enemies, catalog, owned, focus))
+                        enemies, catalog, owned, coach.build_preference(buyer_id, owned, focus)))
                     analysis = live_current["analysis"]
                     analysis["coach"] = coach.phase_advice(analysis, enemies, buyer_id, owned, focus, coach_patch)
                     signature = key
@@ -489,8 +492,10 @@ def create_app(
     async def publish_local(missing=None, inferred=None):
         with get_db(db_path) as conn:
             team = local_context.get("team", 1)
+            owned = local_context.get("owned", ())
+            focus = coach.build_preference(local_context.get("hero"), owned, live_settings["build_focus"])
             players, analysis, ranked = measure("local_recommendation", lambda: analyze_local(
-                conn, local_builds, live_settings["build_focus"], local_context.get("owned", ()), team))
+                conn, local_builds, focus, owned, team))
         for player in players:
             player["new_items"] = local_changes.get(player["hero_id"], [])
         if players:
@@ -537,6 +542,7 @@ def create_app(
                         local_clear.clear()
                         last_team = None
                     slot_heroes.clear()
+                    pending_lineup.clear()
                     sale_evidence.clear()
                     new = {hero: local_builds.get(hero, []) for hero in team}
                     if new != local_builds or (not team and local_context):
@@ -1111,6 +1117,7 @@ def create_app(
         live_settings["local_only"] = False
         local_builds.clear()
         slot_heroes.clear()
+        pending_lineup.clear()
         sale_evidence.clear()
         local_context.clear()
         local_changes.clear()
@@ -1151,8 +1158,31 @@ def create_app(
         if not live_settings.get("local_only"):
             raise HTTPException(409, "Start My Game before scanning.")
         index = asset_index()
-        known = {v[0] for v in index["items"].values() if v[2] == "upgrade"}
+        known = coach.recipes().keys()
+        # Validate before collecting evidence or replacing any part of a roster.
+        lineup = tuple(c.hero for c in sorted(payload.scans, key=lambda c: c.slot))
+        if (len({c.slot for c in payload.scans}) != len(lineup)
+                or any((c.hero and str(c.hero) not in index["heroes"]) or not set(c.items) <= known
+                       for c in payload.scans)):
+            raise HTTPException(400, "Invalid scoreboard. Scan again.")
+        mine = payload.mine
+        if mine and (str(mine.hero) not in index["heroes"] or not set(mine.items) <= known or mine.hero in lineup):
+            raise HTTPException(400, "Check your hero and enemy side.")
         replace = payload.replace_roster
+        auto_reset = False
+        if (not replace and payload.watched and payload.frame_id and payload.side
+                and len(slot_heroes) == 6 and len(set(lineup)) == 6 and all(lineup)
+                and all(str(h) in coach.plans() for h in lineup)
+                and (payload.side == local_context.get("side") or mine)
+                and len(set(lineup) - set(slot_heroes.values())) >= 4):
+            signature = (payload.side, lineup, mine.hero if mine else None)
+            now = monotonic()
+            if (pending_lineup.get("signature") != signature or now > pending_lineup["until"]):
+                pending_lineup.update(signature=signature, until=now+120, frame=payload.frame_id)
+            if pending_lineup["frame"] == payload.frame_id:
+                return {"updated": False, "confirm_lineup": True}
+            replace = auto_reset = True
+        pending_lineup.clear()
         if replace and (not payload.side or len({c.hero for c in payload.scans if c.hero}) != 6):
             raise HTTPException(409, "Replacement requires six identified enemies. Previous observations kept.")
         new = {} if replace else dict(local_builds)
@@ -1169,22 +1199,23 @@ def create_app(
             if payload.mine is None:
                 context.pop("hero", None)
                 context.pop("owned", None)
-        if payload.mine:
-            mine = payload.mine
-            if str(mine.hero) not in index["heroes"] or not set(mine.items) <= known or any(
-                    card.hero == mine.hero for card in payload.scans):
-                raise HTTPException(400, "Check your hero and enemy side.")
+        if mine:
             if context.get("hero", mine.hero) != mine.hero and local_builds:
                 raise HTTPException(409, "Your hero changed. Clear observations before starting a new match.")
-            context.update(hero=mine.hero, owned=sorted(set(mine.items)))
+            owned = list(dict.fromkeys(mine.items))
+            if not mine.clear_grid:
+                covered = coach.covered_items(owned)
+                owned.extend(k for k in context.get("owned", ()) if k not in covered)
+            context.update(hero=mine.hero, owned=sorted(owned[:12]))
         conflicts = sum(bool(card.hero and slots.get(card.slot, card.hero) != card.hero) for card in payload.scans)
         if conflicts >= 3 or (conflicts and payload.side):
             raise HTTPException(409, "Hero lineup differs. Previous roster kept. Check the side or use Replace from next scan.")
-        seen = set()
+        if payload.side:
+            same = not replace or (tuple(slot_heroes.get(i) for i in range(1, 7)) == lineup
+                                   and payload.side == local_context.get("side")
+                                   and context.get("hero") == local_context.get("hero"))
+            context["session"] = (local_context.get("session") if same else None) or f"local-{monotonic()}"
         for card in payload.scans:
-            if card.slot in seen or (card.hero and str(card.hero) not in index["heroes"]) or any(k not in known for k in card.items):
-                raise HTTPException(400, "Invalid scoreboard. Scan again.")
-            seen.add(card.slot)
             # Unknown portraits stay in separate slots. A later clear portrait
             # promotes only that slot and keeps its previous observations.
             hero = slots.get(card.slot, card.hero or -card.slot)
@@ -1198,19 +1229,19 @@ def create_app(
             # Keep all current matches. Only carry over older observations where
             # space remains and the catalog does not show a direct upgrade.
             current = list(dict.fromkeys(card.items))
-            consumed = {part for v in index["items"].values() if v[0] in current and v[2] == "upgrade"
-                        for part in v[5]}
+            consumed = coach.covered_items(current)
             old = list(dict.fromkeys(new.get(hero, []) + items))
             keep = [key for key in old if key not in current and key not in consumed]
-            # Only a single disappearance on an otherwise corroborated build
-            # counts. Commit evidence after validation of the entire frame.
+            # A pair of missing items needs a fourth independent reading and
+            # three stable purchases. Larger gaps always need manual review.
             if (payload.side and payload.frame_id and card.hero and card.clear_grid
-                    and len(keep) == 1 and len(set(current).intersection(old)) >= 2
+                    and 1 <= len(keep) <= 2 and len(set(current).intersection(old)) >= len(keep)+1
                     and len(current) < 12 and slot_heroes.get(card.slot) == hero):
-                key = (payload.side, card.slot, hero, keep[0])
+                key = (payload.side, card.slot, hero, frozenset(keep), frozenset(current))
                 frames = sale_evidence.get(key, frozenset()) | {payload.frame_id}
-                if len(frames) >= 3:
-                    inferred[hero] = keep.pop()
+                if len(frames) >= 2 + len(keep):
+                    inferred[hero] = set(keep)
+                    keep.clear()
                 else:
                     evidence[key] = frames
             merged = current + keep[:12-len(current)]
@@ -1221,7 +1252,7 @@ def create_app(
         sale_evidence.update(evidence)
         if replace:
             # Only discard stale assignments after the entire request validates.
-            if slots != slot_heroes or context.get("side") != local_context.get("side"):
+            if slots != slot_heroes or context.get("session") != local_context.get("session"):
                 live_current.clear()
                 local_builds.clear()
                 local_changes.clear()
@@ -1247,7 +1278,7 @@ def create_app(
         local_builds.update((i,new[i]) for i in ordered if i in new)
         local_builds.update(new)
         await publish_local(missing, inferred)
-        return {"updated": True}
+        return {"updated": True, "auto_reset": auto_reset}
 
     @app.post("/api/live/observe")
     async def observe(payload: Observation):
@@ -1272,6 +1303,7 @@ def create_app(
                 new[payload.hero] = list(dict.fromkeys(payload.items))
             if len([i for i in new if i]) > 6:
                 raise HTTPException(400, "Clear old enemies before adding a seventh hero.")
+        pending_lineup.clear()
         sale_evidence.clear()
         if new != local_builds or (payload.roster == [] and local_context):
             if payload.roster == []:

@@ -44,10 +44,30 @@ def phase_hint(enemies):
             "Enemy net worth" if use_worth else "Visible enemy purchases")
 
 
-def phase_advice(analysis, enemies, buyer_id, owned, focus, patch):
-    owned = set(owned)
-    index = asset_index()
-    hero = index["heroes"].get(str(buyer_id), [None, ""])[1]
+@lru_cache(maxsize=512)
+def components(code):
+    """All earlier tiers, including intermediate purchases missed between scans."""
+    pending = [code]
+    seen = set()
+    while pending:
+        item = pending.pop()
+        if item not in seen and item in recipes():
+            seen.add(item)
+            pending.extend(recipes()[item][5])
+    return frozenset(seen - {code})
+
+
+def covered_items(owned):
+    return set(owned).union(*(components(k) for k in owned))
+
+
+def credit_parts(code, owned):
+    # Never credit a component twice if a stale scan lists both tiers.
+    found = components(code).intersection(owned)
+    return sorted(found.difference(*(components(k) for k in found)))
+
+
+def build_preference(buyer_id, owned, focus):
     # Gentle tie-breakers only. Keep manual focus and high threat scores dominant.
     preference = focus
     if focus == "balanced":
@@ -62,6 +82,15 @@ def phase_advice(analysis, enemies, buyer_id, owned, focus, patch):
             preference = "vitality"
         elif buyer_id in SKILLS:
             preference = "spirit"
+    return preference
+
+
+def phase_advice(analysis, enemies, buyer_id, owned, focus, patch):
+    owned = set(owned)
+    index = asset_index()
+    hero = index["heroes"].get(str(buyer_id), [None, ""])[1]
+    preference = build_preference(buyer_id, owned, focus)
+    covered = covered_items(owned)
     weights = {p["hero"]: p["score"] for p in analysis.get("enemy_ranking", [])}
     choices = {phase: {} for phase in PHASES}
     blocked = set(patch.get("affected", [])) | set(patch.get("retired", []))
@@ -75,18 +104,23 @@ def phase_advice(analysis, enemies, buyer_id, owned, focus, patch):
         for slot, (item_id, tip) in enumerate(match["plan"]):
             if str(item_id) in unavailable:
                 continue
-            code, name, _, kind, cost, parts = index["items"][str(item_id)]
-            if code in owned or not cost:
+            code, name, _, kind, cost, _ = index["items"][str(item_id)]
+            if code in covered or not cost:
                 continue
-            credit = sum(recipes()[k][4] or 0 for k in set(parts) & owned if k in recipes())
+            used = credit_parts(code, owned)
+            credit = sum(recipes()[k][4] or 0 for k in used)
+            if not 0 < credit < cost:
+                credit, used = 0, []
             ability = index["kits"][key][int(SKILLS[ident][slot])-1]
             entry = choices[PHASES[slot]].setdefault(code, dict(
-                name=name, class_name=code, cost=cost-credit if 0 < credit < cost else cost,
+                name=name, class_name=code, cost=cost-credit, credit=credit,
+                ingredients=[recipes()[k][1] for k in used],
                 reasons=[], weight=0, preferred=kind == preference))
             entry["reasons"].append(dict(hero=match["name"], ability=ability, tip=tip))
             entry["weight"] += 1 + weights.get(player.get("hero_name"), 0)
     def priority(row):
-        return (-row["weight"] * (1.12 if row["preferred"] else 1), row["cost"])
+        fit = (1.12 if row["preferred"] else 1) * (1.08 if row["credit"] else 1)
+        return (-row["weight"] * fit, row["cost"])
     return dict(hero=hero, preference=preference,
                 options={k: sorted(v.values(), key=priority) for k, v in choices.items()})
 
@@ -100,13 +134,13 @@ def inventory_events(before, after, inferred=None):
     for key in new:
         if key in old:
             continue
-        parts = [k for k in recipes()[key][5] if k in removed] if key in recipes() else []
+        parts = sorted(components(key) & removed)
         if parts:
             events.append("Upgraded " + ", ".join(old[k] for k in parts) + " → " + new[key])
             removed.difference_update(parts)
         else:
             events.append(("Major purchase · " if key in major else "Added ") + new[key])
-    return events + [("Likely sold " if k == inferred else "Removed ") + old[k] for k in sorted(removed)]
+    return events + [("Likely sold " if inferred and k in inferred else "Removed ") + old[k] for k in sorted(removed)]
 
 
 def local_timeline(previous, players, inferred=None):
