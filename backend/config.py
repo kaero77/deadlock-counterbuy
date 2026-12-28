@@ -10,7 +10,7 @@ from pathlib import Path
 import os
 
 APP_NAME = "Deadlock Counterbuy"
-APP_VERSION = "0.6.5"
+APP_VERSION = "0.6.6"
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = Path(os.getenv("DEADLOCK_DATA_DIR", str(ROOT_DIR / "data")))

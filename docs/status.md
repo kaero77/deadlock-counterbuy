@@ -1,8 +1,20 @@
-# Deadlock Counterbuy | Windows v0.6.5 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.6.6 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.5) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.6) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Team detection, purchase review and budget advice in v0.6.6
+
+- In My Game choose My hero → Auto · match my items, then hold Tab and press F12 with Steam watching enabled. Auto compares the bottom-left HUD inventory with both teams. It needs at least three distinct matches, 75% coverage and a lead of two. For the opening minutes, unusual HUD layouts or ambiguous results, select your hero manually. Manual side remains the default.
+- Select Review beside an uncertain enemy item to confirm or replace it. Unconfirmed readings still influence advice. Later scans can flag the item again. Use × for removals.
+- Enter available souls and choose a phase. Next purchase and the compact overlay now share an affordable phase pick, savings toward a higher priority target and a matchup reason when available. Wallet edits do not rerun the engine.
+- Inspect tier borders and hover over a purchase or ability for guide details. Sync & Roadmap → Diagnostics reports on-demand backend resources, recommendation time, messages and the latest scan time.
+- A stalled scanner times out and restarts on the next screenshot. Catalog validation now counts standard items separately from archived holiday items.
+
+**Validation** — 57 Python tests and seven JavaScript suites passed. Headless Edge replayed the supplied 0:49 and 15:57 frames at 1280×720, 1600×900, 1920×1080 and 2560×1440. The opening test selected Wraith manually and found only Melee Lifesteal on Calico. Auto matched Wraith at 15:57 and the six heroes and 48 enemy purchase names matched the expected roster at all four sizes. These were scaled copies of the same images. Other matches, native display settings and modified HUDs remain unverified.
+
+**Performance** — The existing Rust desktop host and on-demand recognition worker remain in place. In one simulated desktop run the diagnostics panel reported a 1,538 ms scan and 4.678 ms average local recommendation time. These timings include test environment effects. We have no comparable full desktop memory measurement or evidence that moving recognition into Rust would improve idle usage. No FPS testing was performed.
 
 ## Library and startup in v0.6.5
 

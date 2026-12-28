@@ -40,24 +40,28 @@ function portrait(id, name) {
   return `<span class="portrait" aria-hidden="true">${label}${valid ? `<img src="portraits/${id}.webp" alt="" loading="lazy">` : ""}</span>`;
 }
 function renderBudget(snapshot) {
-  const wallet=$("myWallet").valueAsNumber;
-  const choices=snapshot.prices || [], top=choices[0];
-  const affordable=choices.find(i=>i.cost<=wallet);
+  if(snapshot?.connection_status!=="local_game") return;
+  const {goal,now,primary,save,detail}=purchasePlan(snapshot,chosenPhase || snapshot.stage,liveWallet(snapshot));
   const count=snapshot.local_context?.owned?.length;
-  let text=count==null ? "" : count+" of your items recognized. ";
-  if(top && Number.isInteger(wallet) && wallet>=0) {
-    if(affordable) text+="Buy now · "+affordable.name+" ("+affordable.cost+"). ";
-    if(top.cost>wallet) text+="Save "+(top.cost-wallet)+" more for "+top.name+".";
-  }
-  $("budgetAdvice").textContent=text;
+  const summary=[];
+  if(count!=null) summary.push(count+" of your items recognized.");
+  if(save && now) summary.push("Alternatively, save "+formatSouls(save)+" for "+goal.name+".");
+  if(!Number.isFinite(liveWallet(snapshot))) summary.push("Enter available souls to see what you can buy.");
+  $("budgetAdvice").textContent=summary.join(" ");
+  const title=now?"Buy now":save?"Save "+formatSouls(save)+" for":"Target";
+  const text=primary ? title+" · "+primary.name+" ("+formatSouls(primary.cost)+")"+(detail?" · vs "+detail:"") :
+    "Add enemy observations for counter advice.";
+  if($("liveBuy").textContent!==text) $("liveBuy").textContent=text;
 }
-function purchases(items, player=null, missing=[]) {
+function purchases(items, player=null, missing=[], uncertain=[]) {
   if (!items?.length) return "";
   const cells=items.map(item=>{
+    const review=player && uncertain.includes(item.class_name)
+      ? `<button type="button" class="review-item" data-hero="${player.hero_id}" data-review="${esc(item.class_name)}" aria-label="Review ${esc(item.name)}">Review</button>` : "";
     const fresh=player?.new_items?.includes(item.class_name);
     const check=missing.includes(item.class_name);
     const remove=player ? `<button type="button" data-hero="${player.hero_id}" data-remove-item="${esc(item.class_name)}" aria-label="Remove ${esc(item.name)}" title="Remove sold or incorrect item">×</button>` : "";
-    return `<li title="${Number(item.cost)||"Unknown"} souls">${shopIcon(item)}<span>${item.class_name ? `<button type="button" class="item-guide" data-lookup="${esc(item.class_name)}">${esc(item.name || "Unknown item")}</button>` : esc(item.name || "Unknown item")}${check ? '<em class="check-item" title="Use × to remove now. One missing item needs three clear scans with two stable purchases. Two missing items need four scans with three stable purchases.">Check sale</em>' : fresh ? '<em class="new-item">New</em>' : ""}</span>${remove}</li>`;
+    return `<li data-tier="${Number(item.tier)||0}" title="${Number(item.cost)||"Unknown"} souls">${shopIcon(item)}<span>${item.class_name ? `<button type="button" class="item-guide" data-lookup="${esc(item.class_name)}">${esc(item.name || "Unknown item")}</button>` : esc(item.name || "Unknown item")}${review || (check ? '<em class="check-item" title="Use × to remove now. One missing item needs three clear scans with two stable purchases. Two missing items need four scans with three stable purchases.">Check sale</em>' : fresh ? '<em class="new-item">New</em>' : "")}</span>${remove}</li>`;
   });
   return `<ul class="purchases" aria-label="Purchased items">${cells.join("")}</ul>`;
 }
@@ -71,7 +75,7 @@ function abilityRow(player, observedOnly=false) {
   const entries=names.map(name=>{
     const slot=kit.indexOf(name);
     const icon=slot<0 ? "" : `<img src="abilities/${id}-${slot}.webp" width="24" height="24" alt="" loading="lazy">`;
-    return `<span class="kit-ability${icon ? "" : " no-icon"}" title="${esc(name)}" aria-label="${esc(name)}">${icon}<span>${esc(name)}</span></span>`;
+    return `<span tabindex="0" data-kit="${id}" data-slot="${slot}" class="kit-ability${icon ? "" : " no-icon"}" title="${esc(name)}" aria-label="${esc(name)}">${icon}<span>${esc(name)}</span></span>`;
   });
   return `<div class="kit-abilities" role="group" aria-label="${observedOnly?"Observed abilities":"Base abilities"}">${entries.join("")}</div>`;
 }
@@ -132,7 +136,7 @@ function paintRoster(players,local,rosterOnly,failed,snapshot,previous) {
       const observedItems = player.active_items || [];
       const missing = local ? snapshot.missing?.[player.hero_id] || [] : [];
       const current = observedItems.filter(item=>!missing.includes(item.class_name));
-      const items = purchases(current,local ? player : null);
+      const items = purchases(current,local ? player : null,[],snapshot.uncertain?.[player.hero_id]);
       const pending = purchases(observedItems.filter(item=>missing.includes(item.class_name)),player,missing);
       const ult = player.ultimate_ready === true
         ? "Ready"
@@ -247,11 +251,10 @@ function renderLiveDashboard(snapshot) {
   account.classList.toggle("pill-neutral", !confirmed);
   $("livePlayerCount").textContent = rosterOnly ? `${players.length} listed` : failed && !players.length ? "Unavailable" : `${players.length} observed`;
   if(local) {
-    renderBudget(snapshot);
     const team=snapshot.local_context?.team;
     if(team!=null) $("livePlayerCount").textContent+=" · "+(team===0?"Hidden King":"Archmother");
   }
-  const rosterState=[local,rosterOnly,failed,snapshot.enemy_team,snapshot.local_context?.team,JSON.stringify(snapshot.missing)].join("|");
+  const rosterState=[local,rosterOnly,failed,snapshot.enemy_team,snapshot.local_context?.team,JSON.stringify(snapshot.missing),JSON.stringify(snapshot.uncertain)].join("|");
   if (renderedPlayers!==players || rosterKey!==rosterState) {
     paintRoster(players,local,rosterOnly,failed,snapshot,rosterKey===rosterState ? renderedPlayers : null);
     renderedPlayers=players;
@@ -273,7 +276,7 @@ function renderLiveDashboard(snapshot) {
     if (!best) advice += "No unowned counters scored yet.";
     else if (best.cost > buyer.wallet) advice += "Save " + formatSouls(best.cost - buyer.wallet) + " more for " + best.name + ".";
   }
-  if ($("liveBuy").textContent !== advice) $("liveBuy").textContent = advice;
+  if (!local && $("liveBuy").textContent !== advice) $("liveBuy").textContent = advice;
   const analysis = snapshot.stale ? null : snapshot.analysis;
   if (renderedAnalysis !== analysis) {
     renderThreatBars($("liveThreatBars"), analysis?.threats || []);
@@ -284,6 +287,7 @@ function renderLiveDashboard(snapshot) {
     renderedAnalysis = analysis;
   }
   renderPlaybook(snapshot);
+  if(local) renderBudget(snapshot);
   const events = snapshot.timeline || [];
   const limit = state.performanceMode === "detailed" ? 60 : state.performanceMode === "performance" ? 5 : 15;
   if (renderedTimeline !== events || limit !== state.timelineLimit) {
@@ -1120,7 +1124,29 @@ async function loadSystemView() {
 
 /* ---------- Events ---------- */
 
+async function diagnostics() {
+  const button=$("refreshDiagnostics"), output=$("diagnostics");
+  button.disabled=true;
+  try {
+    const data=await apiFetch("/api/performance",{signal:AbortSignal.timeout(4000)});
+    const {working_set_mb:ram,cpu_percent_sample:cpu}=data.process;
+    const metric=data.local_recommendation;
+    const rows=[
+      state.liveSocket?.readyState===WebSocket.OPEN?"Stream connected":"Stream disconnected",
+      tabEnabled?"Watching Steam":"Watcher off",
+      $("tabStatus").dataset.duration ? "Last scan "+$("tabStatus").dataset.duration+" ms" : "No timed scan yet",
+      "Backend RAM "+(ram==null?"unavailable":ram+" MB"),
+      "CPU "+(cpu==null?"awaiting sample":cpu+"%"),
+      metric.count?"Local counters "+metric.average_ms+" ms average":"No local advice yet",
+      data.websocket.recent_messages_per_minute+" socket messages in the last minute"
+    ];
+    output.textContent=rows.join(" · ");
+  } catch(e) { output.textContent="Backend check failed. "+e.message; }
+  finally { button.disabled=false; }
+}
+
 function bindEvents() {
+  $("refreshDiagnostics").onclick=diagnostics;
   setupHud();
   setupInventory();
   setupTabScan();

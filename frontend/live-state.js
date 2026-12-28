@@ -51,3 +51,20 @@ function createStatLog(matchId, limit = 8 * 1024 * 1024) {
     return true;
   }};
 }
+
+// The window and overlay share a plan. Wallet edits never rerun the engine.
+function purchasePlan(snapshot, stage, wallet) {
+  if(snapshot.stale || snapshot.connection_status!=="local_game") return {};
+  const phase=snapshot.analysis?.coach?.options?.[stage] || [];
+  const ranked=snapshot.prices || [];
+  const goal=phase[0] || ranked[0];
+  const budget=Number.isInteger(wallet) && wallet>=0 && wallet<=1000000;
+  const affordable=item=>item.cost>0 && item.cost<=wallet;
+  const now=budget ? phase.find(affordable) || ranked.find(affordable) : null;
+  const primary=now || goal;
+  const save=budget && goal?.cost>wallet ? goal.cost-wallet : 0;
+  const reason=primary?.reasons?.[0];
+  const detail=reason ? reason.hero+" · "+reason.ability :
+    snapshot.analysis?.recommendations?.find(r=>r.class_name===primary?.class_name)?.countered_heroes?.join(", ");
+  return {goal,now,primary,save,detail};
+}

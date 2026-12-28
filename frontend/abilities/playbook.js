@@ -2,7 +2,8 @@ let chosenPhase="", lastPlan, lastSession, olderBefore;
 const phaseChannel = new BroadcastChannel("counterbuy-phase");
 const phaseLabel = stage => stage ? stage[0].toUpperCase()+stage.slice(1)+" game" : "Phase unknown";
 function sharePhase() {
-  phaseChannel.postMessage({stage:chosenPhase,session:lastSession});
+  const wallet=latestLiveSnapshot?.connection_status==="local_game" ? liveWallet(latestLiveSnapshot) : null;
+  phaseChannel.postMessage({stage:chosenPhase,session:lastSession,wallet});
 }
 phaseChannel.onmessage=sharePhase;
 function liveWallet(snapshot) {
@@ -79,6 +80,7 @@ function bindPlaybook() {
   for(const button of document.querySelectorAll("[data-stage]")) button.onclick=()=>{
     chosenPhase=button.dataset.stage;
     renderPlaybook(latestLiveSnapshot);
+    renderBudget(latestLiveSnapshot);
     sharePhase();
   };
   $("saveReview").onclick=async()=>{

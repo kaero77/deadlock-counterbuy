@@ -67,7 +67,15 @@ class Observation(BaseModel):
     roster: list[int] | None = Field(default=None, max_length=6)
 
 
+class ItemCorrection(BaseModel):
+    session: str
+    hero: int
+    item: str
+    replacement: str
+
+
 class ScannedCard(BaseModel):
+    review: list[str] = Field(default_factory=list, max_length=12)
     clear_grid: bool = False
     hero: int = Field(ge=0)
     slot: int = Field(ge=1, le=6)
@@ -489,7 +497,7 @@ def create_app(
             })
             await publish_live(force=True)
 
-    async def publish_local(missing=None, inferred=None):
+    async def publish_local(missing=None, inferred=None, uncertain=None, correction=None):
         with get_db(db_path) as conn:
             team = local_context.get("team", 1)
             owned = local_context.get("owned", ())
@@ -502,15 +510,28 @@ def create_app(
             analysis["coach"] = coach.phase_advice(analysis, players, local_context.get("hero"),
                                                    local_context.get("owned", []), live_settings["build_focus"], coach_patch)
         stage, source = coach.phase_hint(players)
-        timeline = coach.local_timeline(live_current, players, inferred)
+        if correction:
+            # A corrected observation is not evidence of a sale or a purchase.
+            hero, old, key = correction
+            label = next(p["hero_name"] for p in players if p["hero_id"] == hero)
+            event = f"Corrected {coach.recipes()[old][1]} → {coach.recipes()[key][1]}"
+            timeline = ([dict(hero=label, event=event, time=utc_now_iso())] + live_current.get("timeline", []))[:60]
+        else:
+            timeline = coach.local_timeline(live_current, players, inferred)
         if missing is None:
             missing = {k: [v for v in values if v in local_builds[int(k)]]
                        for k, values in live_current.get("missing", {}).items() if int(k) in local_builds}
+        if uncertain is None:
+            uncertain = {}
+            for hero, keys in local_builds.items():
+                flagged = live_current.get("uncertain", {}).get(str(hero), [])
+                if retained := [k for k in flagged if k in keys]:
+                    uncertain[str(hero)] = retained
         live_current.clear()
-        live_current.update(missing=missing, stage=stage, stage_source=source, timeline=timeline, connection_status="local_game", connected=False, source="local_game",
+        live_current.update(uncertain=uncertain, missing=missing, stage=stage, stage_source=source, timeline=timeline, connection_status="local_game", connected=False, source="local_game",
                             players=players, players_count=len(players), enemy_team=team, enemy_players=players,
                             local_context=dict(local_context), analysis=analysis,
-                            prices=[{"name":i["name"], "cost":i["cost"]} for i in ranked if i.get("cost")],
+                            prices=[{"name":i["name"], "cost":i["cost"], "class_name":i["class_name"]} for i in ranked if i.get("cost")],
                             source_note="Local observations only. No spectator or Watch requests.")
         await publish_live()
 
@@ -1189,6 +1210,7 @@ def create_app(
         slots = {} if replace else dict(slot_heroes)
         evidence, inferred = {}, {}
         missing = {} if replace else dict(live_current.get("missing", {}))
+        uncertain = {} if replace else dict(live_current.get("uncertain", {}))
         context = {} if replace else dict(local_context)
         if payload.side:
             if local_builds and context.get("side", payload.side) != payload.side:
@@ -1234,7 +1256,7 @@ def create_app(
             keep = [key for key in old if key not in current and key not in consumed]
             # A pair of missing items needs a fourth independent reading and
             # three stable purchases. Larger gaps always need manual review.
-            if (payload.side and payload.frame_id and card.hero and card.clear_grid
+            if (payload.side and payload.frame_id and card.hero and card.clear_grid and not card.review
                     and 1 <= len(keep) <= 2 and len(set(current).intersection(old)) >= len(keep)+1
                     and len(current) < 12 and slot_heroes.get(card.slot) == hero):
                 key = (payload.side, card.slot, hero, frozenset(keep), frozenset(current))
@@ -1245,6 +1267,13 @@ def create_app(
                 else:
                     evidence[key] = frames
             merged = current + keep[:12-len(current)]
+            if payload.side:
+                uncertain.pop(str(-card.slot), None)
+                flagged = [key for key in current if key in card.review]
+                if flagged:
+                    uncertain[str(hero)] = flagged
+                else:
+                    uncertain.pop(str(hero), None)
             if payload.side and card.hero:
                 missing[str(hero)] = [k for k in keep if k in merged]
             new[hero] = old if set(merged) == set(old) else merged
@@ -1260,7 +1289,8 @@ def create_app(
         slot_heroes.update(slots)
         missing = {k: v for k, v in missing.items() if v and int(k) in new}
         if local_builds == new and context == local_context:
-            if missing != live_current.get("missing", {}):
+            if missing != live_current.get("missing", {}) or uncertain != live_current.get("uncertain", {}):
+                live_current["uncertain"] = uncertain
                 live_current["missing"] = missing
                 await publish_live()
             return {"updated": False}
@@ -1277,8 +1307,32 @@ def create_app(
         ordered = [slot_heroes.get(i,-i) for i in range(1,7)]
         local_builds.update((i,new[i]) for i in ordered if i in new)
         local_builds.update(new)
-        await publish_local(missing, inferred)
+        await publish_local(missing, inferred, uncertain)
         return {"updated": True, "auto_reset": auto_reset}
+
+    @app.post("/api/live/correct")
+    async def correct_item(payload: ItemCorrection):
+        hero, old, key = payload.hero, payload.item, payload.replacement
+        flagged = live_current.get("uncertain", {}).get(str(hero), [])
+        items = local_builds.get(hero, [])
+        if (not live_settings.get("local_only") or payload.session != local_context.get("session")
+                or old not in flagged or old not in items):
+            raise HTTPException(409, "The roster changed. Review the latest scan.")
+        if key != old and (key in items or key not in coach.recipes() or key in SEASONAL_NAMES):
+            raise HTTPException(400, "Choose a different standard item.")
+        uncertain = dict(live_current["uncertain"])
+        uncertain.pop(str(hero))
+        if remaining := [k for k in flagged if k != old]:
+            uncertain[str(hero)] = remaining
+        if key == old:
+            live_current["uncertain"] = uncertain
+            await publish_live()
+        else:
+            local_builds[hero] = [key if k == old else k for k in items]
+            local_changes.clear()
+            sale_evidence.clear()
+            await publish_local(uncertain=uncertain, correction=(hero, old, key))
+        return {"updated": True}
 
     @app.post("/api/live/observe")
     async def observe(payload: Observation):

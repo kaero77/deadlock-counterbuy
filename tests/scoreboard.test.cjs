@@ -134,3 +134,11 @@ for(let start=0;start<allIcons.length;start+=12) {
   assert.deepEqual(Array.from(ctx.tabInventory(frame,1106,allTemplates)),
     batch.filter(t=>unique.includes(t)).map(t=>t[0]));
 }
+
+const inventory=["a","b","c","d"];
+const owner={hero:7,items:inventory};
+assert.equal(ctx.inferOwner([owner,{hero:8,items:["a","d"]}],inventory),7);
+assert.throws(()=>ctx.inferOwner([owner],["a","b","b"]),/verify your team/);
+assert.throws(()=>ctx.inferOwner([owner,{hero:8,items:["a","b","c"]}],inventory),/verify your team/);
+assert.throws(()=>ctx.inferOwner([{...owner,hero:0}],inventory),/verify your team/);
+assert.throws(()=>ctx.inferOwner([owner],[...inventory,"e","f"]),/verify your team/);

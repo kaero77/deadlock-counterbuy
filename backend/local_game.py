@@ -82,7 +82,7 @@ def analyze_local(conn, builds, focus, owned=(), team=1):
         for key in keys:
             item = by_code.get(key)
             if item:
-                inventory.append({"name": item["name"], "class_name": key, "cost": item.get("cost"),
+                inventory.append({"name": item["name"], "class_name": key, "cost": item.get("cost"), "tier": item.get("tier"),
                                   "threat_tags": item.get("threat_tags") or local_tags(key)})
         players.append({"account_id": f"local-{ident}", "hero_id": ident, "hero_name": hero.get("name", f"Enemy slot {-ident}" if ident < 0 else "Enemy items"),
                         "abilities": asset_index().get("kits", {}).get(str(ident), []),

@@ -137,3 +137,20 @@ async function guideLibrary() {
   $("guideMore").onclick=()=>{limit+=24;search();};
   search();
 }
+
+// Resolve details on first inspection, without loading the guide at launch.
+async function describePurchaseOrAbility(event) {
+  const target=event.target.closest?.("#liveRoster .kit-ability, #liveRoster .purchases li");
+  if(!target || target.dataset.described || (event.relatedTarget instanceof Node && target.contains(event.relatedTarget))) return;
+  target.dataset.described="1";
+  try {
+    const {heroes,records,byCode}=await loadGuide();
+    const code=target.querySelector("[data-lookup]")?.dataset.lookup;
+    const record=records[code ? byCode.get(code) : heroes[target.dataset.kit]?.kit[target.dataset.slot]];
+    if(!record || (!code && record.name!==target.getAttribute("aria-label"))) return;
+    const parts=[record.name,code && target.title,record.effect,record.response?.[1]];
+    target.title=parts.filter(Boolean).join("\n");
+  } catch { delete target.dataset.described; }
+}
+document.addEventListener("mouseover",describePurchaseOrAbility);
+document.addEventListener("focusin",describePurchaseOrAbility);

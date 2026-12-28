@@ -31,3 +31,14 @@ assert.equal(context.createStatLog(1, 1).append([player]), false);
 
 context.syncMatchField(field, {match_id: 456, local_log:true, stale:true}, false);
 assert.equal(field.value, "456");
+
+const goal={cost:3200,name:"Goal",class_name:"a",reasons:[{hero:"Shiv",ability:"Bloodletting"}]};
+const other={cost:800,name:"Other",class_name:"b"};
+const local={connection_status:"local_game",analysis:{coach:{options:{early:[goal,other]}}},prices:[other]};
+assert.equal(context.purchasePlan(local,"early",800).now,other);
+assert.equal(context.purchasePlan(local,"early",800).save,2400);
+assert.equal(context.purchasePlan(local,"early",3200).detail,"Shiv · Bloodletting");
+assert.equal(context.purchasePlan(local,"early",0).save,3200);
+assert.equal(context.purchasePlan(local,"early",null).primary,goal);
+assert.equal(context.purchasePlan(local,"late",800).primary,other);
+assert.equal(context.purchasePlan({...local,stale:true},"early",800).primary,undefined);

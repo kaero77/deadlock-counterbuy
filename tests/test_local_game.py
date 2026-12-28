@@ -31,6 +31,25 @@ class LocalTests(unittest.TestCase):
                 self.assertFalse({r["class_name"] for r in rows}.intersection(SEASONAL_NAMES))
                 self.assertEqual(client.get("/api/items?search=hand_warmers").json()["items"], [])
 
+    def test_review_is_session_scoped_and_does_not_fake_a_purchase(self):
+        with tempfile.TemporaryDirectory() as tmp, TestClient(create_app(Path(tmp)/"db", AsyncMock())) as c:
+            c.post("/api/live/local")
+            url = "/api/live/correct"
+            old, replacement = "upgrade_metal_skin", "upgrade_clip_size"
+            card = dict(slot=1, hero=3, items=[old], review=[old])
+            c.post("/api/live/scoreboard", json=dict(side="right", scans=[card])).raise_for_status()
+            first = c.get("/api/live").json()
+            self.assertEqual(first["uncertain"], {"3": [old]})
+            edit = dict(session=first["local_context"]["session"], hero=3, item=old, replacement=replacement)
+            self.assertEqual(c.post(url, json=dict(edit, session="stale")).status_code, 409)
+            self.assertEqual(c.post(url, json=dict(edit, replacement="upgrade_hand_warmers")).status_code, 400)
+            c.post(url, json=edit).raise_for_status()
+            current = c.get("/api/live").json()
+            self.assertEqual(current["uncertain"], {})
+            self.assertEqual(current["players"][0]["active_items"][0]["class_name"], replacement)
+            self.assertTrue(current["timeline"][0]["event"].startswith("Corrected"))
+            self.assertEqual(c.post(url, json=edit).status_code, 409)
+
     def test_buy_plan_team_only(self):
         text = "[Panorama] [BuyPlan] план: Kelvin vs Vindicta, Infernus | куплено 2 | дальше: Ricochet"
         self.assertEqual(buy_plan_event(text.encode()), (3, 1))

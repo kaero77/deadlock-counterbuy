@@ -45,6 +45,17 @@ class PatchTests(unittest.TestCase):
             self.assertTrue(c.get("/api/live").json()["patch_status"]["failed"])
             self.assertEqual(c.get("/api/guide-patch").json(), {})
 
+    def test_seasonal_entries_do_not_mask_missing_standard_items(self):
+        heroes = [dict(id=i, name=str(i), class_name=f"h{i}", player_selectable=True,
+                       items={f"signature{j}": f"a{j}" for j in range(1, 5)}) for i in range(42)]
+        items = [dict(id=i, name=str(i), class_name=f"a{i}", type="ability") for i in range(620)]
+        items += [dict(id=620+i, name=str(i), class_name=f"i{i}", type="upgrade", shopable=True,
+                       cost=800) for i in range(160)]
+        validate(heroes, items)
+        items[-1]["class_name"] = "upgrade_hand_warmers"
+        with self.assertRaisesRegex(ValueError, "Incomplete asset catalog"):
+            validate(heroes, items)
+
     def test_duplicate_id_rejected(self):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             validate([dict(id=1, class_name="a", name="one"), dict(id=1, class_name="b", name="two")], [])

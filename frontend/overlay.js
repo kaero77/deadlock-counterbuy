@@ -47,7 +47,7 @@ async function connect() {
   socket.addEventListener("message", ({ data }) => {
     delay = 1000;
     const frame = JSON.parse(data);
-    if (frame.delta && !("stage" in frame.delta || "analysis" in frame.delta || "connection_status" in frame.delta || "stale" in frame.delta)) return;
+    if (frame.delta && !("prices" in frame.delta || "local_context" in frame.delta || "stage" in frame.delta || "analysis" in frame.delta || "connection_status" in frame.delta || "stale" in frame.delta)) return;
     snapshot = frame.delta ? {...snapshot,...frame.delta} : frame;
     render();
   });
@@ -71,11 +71,20 @@ function render() {
       : "No live threat data.";
     const session=snapshot.match_id || snapshot.local_context?.session || snapshot.source;
     const stage=(session===phaseChoice.session && phaseChoice.stage) || snapshot.stage;
-    const pick=analysis?.coach?.options[stage]?.[0];
+    const wallet=session===phaseChoice.session ? phaseChoice.wallet : null;
+    const plan=draft ? {} : purchasePlan(snapshot,stage,wallet);
+    const pick=plan.primary || analysis?.coach?.options[stage]?.[0];
     const ranked=analysis?.recommendations || [];
-    const recommendations=pick ? [{...pick,priority:stage+" game"},...ranked.filter(r=>r.class_name!==pick.class_name)] : ranked;
+    const priority=plan.now ? "Buy · "+pick.cost.toLocaleString() : plan.save ? "Save "+plan.save.toLocaleString() :
+      stage ? stage+" game" : "Target";
+    const lead=pick ? [{...pick,priority}] : [];
+    if(plan.now && plan.save) lead.push({...plan.goal,priority:"Save "+plan.save.toLocaleString()});
+    const recommendations=[...lead,...ranked.filter(r=>!lead.some(i=>i.class_name===r.class_name))];
+    const reason=document.getElementById("reason");
+    reason.hidden=!plan.detail;
+    reason.textContent=plan.detail?"Against "+plan.detail:"";
     document.getElementById("recommendations").innerHTML = recommendations.length
-      ? recommendations.slice(0, 3).map((item) => `<div class="item">${shopIcon(item)}${escapeHtml(item.name || "Counter item")}<span class="score">${escapeHtml(item.priority || "")}</span></div>`).join("")
+      ? recommendations.slice(0, 3).map((item) => `<div class="item">${shopIcon(item)}${escapeHtml(item.name || "Counter item")}<span class="score">${escapeHtml(item.priority==="must_buy" ? "Must buy" : item.priority || "")}</span></div>`).join("")
       : "No live recommendations.";
 
 }

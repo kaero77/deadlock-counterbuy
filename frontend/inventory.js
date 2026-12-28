@@ -77,7 +77,7 @@ function renderLocalControls(local, snapshot) {
   }
   if (localHeroes.length) {
     const mine=$("myHero");
-    if(mine.options.length===1) {
+    if(mine.options.length===2) {
       for(const hero of localHeroes) mine.add(new Option(hero.name,String(hero.id)));
       mine.value=String(snapshot.local_context?.hero || "");
     }
@@ -245,13 +245,40 @@ function setupInventory() {
     } catch (e) { status.textContent = e.message; }
   }
   $("liveRoster").addEventListener("click",event=>{
+    const flagged=event.target.closest("[data-review]");
+    if(flagged && previousLocal) {
+      const hero=Number(flagged.dataset.hero), item=flagged.dataset.review;
+      const session=latestLiveSnapshot.local_context?.session;
+      const player=latestLiveSnapshot.players.find(p=>p.hero_id===hero);
+      const owned=new Set(player?.active_items.map(i=>i.class_name));
+      if(!session || !owned.has(item)) return;
+      const choice=$("fixChoice"), apply=$("fixApply");
+      $("fixDescription").textContent=player.hero_name+" · "+player.active_items.find(i=>i.class_name===item).name;
+      $("fixStatus").textContent="This reading affects advice. Confirm or replace it.";
+      choice.replaceChildren(...shopCatalog.filter(([k])=>k===item || !owned.has(k))
+        .sort((a,b)=>a[1].localeCompare(b[1])).map(([k,n])=>new Option(n,k)));
+      choice.value=item;
+      choice.onchange=()=>apply.textContent=choice.value===item?"Confirm":"Replace";
+      choice.onchange();
+      apply.onclick=async()=>{
+        apply.disabled=true;
+        try {
+          await apiFetch("/api/live/correct",{method:"POST",body:JSON.stringify({session,hero,item,replacement:choice.value})});
+          $("fixItem").close();
+          $("tabStatus").textContent="Purchase reviewed · check the roster for remaining flags.";
+        } catch(e) { $("fixStatus").textContent=e.message; }
+        finally { apply.disabled=false; }
+      };
+      $("fixItem").showModal();
+      return;
+    }
     const button=event.target.closest("[data-remove-item]");
     if(!button || !previousLocal) return;
     const hero=Number(button.dataset.hero);
     const player=latestLiveSnapshot.players.find(p=>p.hero_id===hero);
     if(player) send({hero,items:player.active_items.map(i=>i.class_name).filter(k=>k!==button.dataset.removeItem)});
   });
-  $("myWallet").oninput=()=>{renderBudget(latestLiveSnapshot);renderPlaybook(latestLiveSnapshot);};
+  $("myWallet").oninput=()=>{renderBudget(latestLiveSnapshot);renderPlaybook(latestLiveSnapshot);sharePhase();};
   apply.onclick = () => {
     const items = [...matches.querySelectorAll("input:checked")].map(c=>c.value);
     if (items.length) send({hero:Number($("observedHero").value),items});
@@ -524,21 +551,21 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
   const offset=gridOffset(frame,gridCenter);
   gridCenter+=horizontalOffset(frame,gridCenter,offset);
   const keys=new Set(), rgb=new Uint8Array(432);
-  let lastRow=-1;
+  let lastSlot=-1;
   for(let row=0;row<6;row++) for(let col=0;col<2;col++) {
     const cx=center+(col?17.6:-17.6), cy=346.6+row*35.2;
     const alignedX=gridCenter+(col?17.6:-17.6);
     const alignedY=349.5+row*35+offset;
     const grid=itemEdges(frame,alignedX,alignedY), legacy=itemEdges(frame,cx,cy);
     const aligned=grid>=legacy, strong=Math.max(grid,legacy)===2;
-    // An isolated pattern several rows below the build is usually scenery.
-    // Still check the exact artwork in both layouts for high-confidence hits.
-    const isolated=row>lastRow+2;
+    // Two consecutive empty slots before a candidate often indicate scenery.
+    // Still accept an exact artwork match in either layout across such a gap.
+    const slot=row*2+col, isolated=slot-lastSlot>2;
     if(!isolated && (grid || legacy)) {
       const match=gridMatch(frame,alignedX,alignedY,templates,activeTemplates,strong,quality);
       if(match) {
         if(keys.has(match)) quality.clear_grid=false;
-        lastRow=row;
+        lastSlot=slot;
         keys.add(match);
         continue;
       }
@@ -571,7 +598,7 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
         const exact=identifyItem(vectors,templates,true);
         if(exact?.score>=.90) {
           if(keys.has(exact.key)) quality.clear_grid=false;
-          lastRow=row;
+          lastSlot=slot;
           keys.add(exact.key);
         }
       }
@@ -600,7 +627,7 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
     if(!item || keys.has(item.key)) quality.clear_grid=false;
     if(item) {
       if(item.score<.77) quality.review.push(item.key);
-      lastRow=row;
+      lastSlot=slot;
       keys.add(item.key);
     }
   }
@@ -608,10 +635,35 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
 }
 
 const portraitCache=new WeakMap();
-function scanTeams(frame,refs,templates,left,hero) {
+// Only use strong, distinct inventory matches. A shared starter is not a team signal.
+function inferOwner(cards,owned) {
+  const keys=new Set(owned);
+  const scores=cards.map(card=>({card,hits:new Set(card.items.filter(k=>keys.has(k))).size}))
+    .sort((a,b)=>b.hits-a.hits);
+  const best=scores[0];
+  if(!best?.card.hero || best.hits<3 || best.hits<keys.size*.75 ||
+     best.hits-(scores[1]?.hits || 0)<2)
+    throw Error("Couldn’t verify your team. Select My hero and rescan, or try Auto after buying more items.");
+  return best.card.hero;
+}
+
+function hudInventory(ctx,image,templates) {
+  const scale=image.height/1080, keys=new Set();
+  // Sample just the twelve bottom-left slots, separately from the centred Tab panel.
+  for(let i=0;i<12;i++) {
+    const x=26+62*(i%6), y=946+62*Math.floor(i/6);
+    ctx.drawImage(image,x*scale,y*scale,54*scale,54*scale,0,0,12,12);
+    const hit=identifyItem([itemVector(ctx.getImageData(0,0,12,12).data,4)],templates,true);
+    if(hit && hit.score>=.78) keys.add(hit.key);
+  }
+  return [...keys];
+}
+
+function scanTeams(frame,refs,templates,left,hero,owned=[]) {
   let scans=readScoreboard(frame,refs,templates,left), mine=null;
   if(hero) {
     const other=readScoreboard(frame,refs,templates,!left);
+    if(hero===-1) hero=inferOwner([...scans,...other],owned);
     const here=scans.find(p=>p.hero===hero), there=other.find(p=>p.hero===hero);
     if(Boolean(here)===Boolean(there)) throw Error("Couldn’t locate your hero reliably. Try another screenshot or choose Manual side.");
     if(here) { left=!left; scans=other; }
@@ -673,18 +725,20 @@ async function setupTabScan() {
   channel.onmessage=report;
   new MutationObserver(report).observe(status,{childList:true});
   let busy=false, worker, rejectPending, queued=false, idleRelease;
-  function releaseWorker() {
+  function releaseWorker(error=Error("Scan cancelled.")) {
     clearTimeout(idleRelease);
     worker?.terminate();
     worker=null;
-    rejectPending?.(Error("Scan cancelled."));
+    rejectPending?.(error instanceof Error ? error : Error("Scan cancelled."));
     rejectPending=null;
   }
   $("myHero").onchange=()=>{side.disabled=tabEnabled || !!$("myHero").value;};
   function processFrame(buffer,left) {
     return new Promise((resolve,reject)=>{
-      rejectPending=reject;
+      const limit=setTimeout(()=>releaseWorker(Error("Scan timed out. Try another screenshot.")),12000);
+      rejectPending=error=>{clearTimeout(limit);reject(error);};
       worker.onmessage=({data})=>{
+        clearTimeout(limit);
         rejectPending=null;
         if(data.error) reject(Error(data.error));
         else resolve(data);
@@ -707,12 +761,11 @@ async function setupTabScan() {
         if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") throw Error("Scan cancelled.");
         worker=new Worker("inventory.js");
         await new Promise((resolve,reject)=>{
-          worker.onmessage=()=>resolve();
+          const limit=setTimeout(()=>releaseWorker(Error("Scanner took too long to start. Try again.")),8000);
+          rejectPending=error=>{clearTimeout(limit);reject(error);};
+          worker.onmessage=()=>{clearTimeout(limit);rejectPending=null;resolve();};
           worker.onerror=()=>{
-            const error=Error("Scan worker unavailable. Turn scans off and try again.");
-            reject(error);
-            rejectPending?.(error);
-            releaseWorker();
+            releaseWorker(Error("Scanner stopped. It will restart on the next screenshot."));
           };
           worker.postMessage({refs:refs.filter(([id])=>playable[id]),items});
         });
@@ -722,6 +775,7 @@ async function setupTabScan() {
     if(busy) { if(!file) queued=true; return; }
     clearTimeout(idleRelease);
     const generation=tabGeneration;
+    const started=performance.now();
     const replace=$("replaceRoster").checked;
     $("replaceRoster").checked=false;
     busy=toggle.disabled=$("importBoard").disabled=$("replaceRoster").disabled=true;
@@ -732,6 +786,7 @@ async function setupTabScan() {
       if(generation!==tabGeneration) return;
       status.textContent="Checking 72 enemy slots…";
       const board=await processFrame(data instanceof ArrayBuffer ? data : new Uint8Array(data).buffer,side.value==="left");
+      status.dataset.duration=String(Math.round(performance.now()-started));
       const {scans}=board;
       board.replace_roster=replace;
       board.watched=!file && tabEnabled;
@@ -741,7 +796,7 @@ async function setupTabScan() {
         const names=scan.review.map(key=>shopCatalog.find(t=>t[0]===key)?.[1] || "item");
         if(!scan.hero || !scan.clear_grid)
           review.push(hero+(names.length?" ("+names.join(", ")+")":""));
-        delete scan.review;
+        scan.review=[...new Set(scan.review)].filter(k=>scan.items.includes(k));
       }
       if(!scans.length) throw Error("No clear scoreboard. Check the enemy side and capture while the items are visible.");
       if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") return;
@@ -752,9 +807,11 @@ async function setupTabScan() {
         return;
       }
       side.value=board.side;
+      const owner=localHeroes.find(h=>h.id===board.mine?.hero);
+      const identity=owner ? owner.name+" · enemies "+board.side+" · " : "";
       const total=scans.reduce((count,s)=>count+s.items.length,0);
       const identified=scans.filter(s=>s.hero).length;
-      status.textContent=new Date().toLocaleTimeString()+" · "+identified+"/6 enemies · "+total+(total===1?" item":" items")+" matched · "+
+      status.textContent=new Date().toLocaleTimeString()+" · "+identity+identified+"/6 enemies · "+total+(total===1?" item":" items")+" matched · "+
         (result.auto_reset?"New match · previous roster cleared":result.updated?"Counters updated":"No new observations")+
         (review.length?" · Review "+review.join(" · "):" · Grid clear");
     } catch(e) { if(generation===tabGeneration) status.textContent=String(e.message||e); }
@@ -830,13 +887,31 @@ if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) 
       const image=await createImageBitmap(new Blob([data.buffer]));
       const canvas=new OffscreenCanvas(1920,576);
       const ctx=canvas.getContext("2d",{willReadFrequently:true});
+      const inputHeight=image.height;
+      let owned;
       try {
         if(image.width<960 || image.height<540) throw Error("Use a full resolution game screenshot.");
         const width=Math.min(image.width,image.height*16/9);
         ctx.imageSmoothingQuality="high";
+        if(data.hero===-1) owned=hudInventory(ctx,image,items);
         ctx.drawImage(image,(image.width-width)/2,0,width,width*.3,0,0,1920,576);
       } finally { image.close(); }
       const frame=ctx.getImageData(0,0,1920,576).data;
+      if(inputHeight!==1080) {
+        // Restore contrast only in the label and inventory strips after resampling.
+        const amount=inputHeight<900 ? .85 : .55;
+        for(const start of [308,1040]) for(const [top,height] of [[144,16],[320,252]]) {
+          const width=572, stride=width*4;
+          const source=ctx.getImageData(start,top,width,height).data;
+          for(let y=1;y<height-1;y++) for(let x=1;x<width-1;x++) {
+            const i=(width*y+x)*4, dest=(1920*(top+y)+start+x)*4;
+            for(let c=0;c<3;c++) {
+              const p=i+c;
+              frame[dest+c]=source[p]+amount*(4*source[p]-source[p-4]-source[p+4]-source[p-stride]-source[p+stride]);
+            }
+          }
+        }
+      }
       for(let i=0;i<frame.length;i+=4) {
         const r=frame[i]; frame[i]=frame[i+2]; frame[i+2]=r;
       }
@@ -847,14 +922,15 @@ if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) 
         const digest=await self.crypto.subtle.digest("SHA-256",frame);
         frameId=Array.from(new Uint8Array(digest,0,16),v=>v.toString(16).padStart(2,"0")).join("");
       }
-      if(frameId && previousScan?.board.frame_id===frameId &&
+      const hudKey=owned?.join("|");
+      if(frameId && previousScan?.board.frame_id===frameId && previousScan.hudKey===hudKey &&
          previousScan.left===data.left && previousScan.hero===data.hero) {
         self.postMessage(previousScan.board);
         return;
       }
-      const board=scanTeams(frame,heroes,items,data.left,data.hero);
+      const board=scanTeams(frame,heroes,items,data.left,data.hero,owned);
       board.frame_id=frameId;
-      previousScan={board,left:data.left,hero:data.hero};
+      previousScan={board,hudKey,left:data.left,hero:data.hero};
       self.postMessage(board);
     } catch(e) { self.postMessage({error:e.message}); }
   };

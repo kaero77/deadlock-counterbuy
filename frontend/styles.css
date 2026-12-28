@@ -1579,7 +1579,14 @@ kbd { padding:1px 5px; color:#d9c6ff; border:1px solid #493760; background:#2018
 #guideResults button { cursor:pointer; }
 #guideResults button:hover { border-color:#b58cf7; background:#332544; }
 #guideResults small, #guideBody small { display:block; color:#caa7ff; font-size:11px; letter-spacing:.04em; margin:3px 0; }
-#guideDialog { margin:auto; background:#120e1b; color:#f7f1ff; width:min(820px,94vw); max-height:85vh; border:1px solid #5f4581; border-radius:18px; padding:22px; overflow-wrap:anywhere; }
+.purchases button.review-item { color:#ffcf88; font-size:11px; font-weight:700; }
+.purchases [data-tier="1"] .shop-icon { outline:1px solid #c9bca3; }
+.purchases [data-tier="2"] .shop-icon { outline:1px solid #75cfb4; }
+.purchases [data-tier="3"] .shop-icon { outline:1px solid #ba8cff; }
+.purchases [data-tier="4"] .shop-icon { outline:1px solid #ffc46f; }
+#fixItem { max-width:420px; }
+#fixItem::backdrop { background:#05030bd6; }
+#fixItem, #guideDialog { margin:auto; background:#120e1b; color:#f7f1ff; width:min(820px,94vw); max-height:85vh; border:1px solid #5f4581; border-radius:18px; padding:22px; overflow-wrap:anywhere; }
 #guideDialog::backdrop { background:#05030bd6; }
 #guideDialog form { float:right; }
 #guideBody article { border-top:1px solid #322741; padding:12px 0; align-items:flex-start; }
@@ -1646,3 +1653,10 @@ kbd { padding:1px 5px; color:#d9c6ff; border:1px solid #493760; background:#2018
 }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none!important; transition:none!important; } }
 html.quiet *, html.quiet *::before, html.quiet *::after { animation:none!important; transition:none!important; }
+
+@media (prefers-reduced-motion:no-preference) {
+  #startup img { animation:enterPane 200ms ease-out both; }
+}
+#fixItem select { display:block; width:100%; margin:8px 0; }
+#fixStatus, #diagnostics { margin:12px 0; color:#d8caea; line-height:1.7; }
+#liveBuy { color:#e5d4ff; font-weight:600; }

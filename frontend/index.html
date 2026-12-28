@@ -185,7 +185,7 @@
             <div id="tabTools" class="hidden">
               <div class="record-controls">
                 <button class="btn btn-primary" type="button" id="tabToggle" aria-pressed="false">Watch Steam screenshots</button>
-                <label>My hero <select id="myHero"><option value="">Manual side</option></select></label>
+                <label>My hero <select id="myHero"><option value="">Manual side</option><option value="-1">Auto · match my items</option></select></label>
                 <label>Enemies <select id="tabSide"><option value="right">Right side</option><option value="left">Left side</option></select></label>
                 <button type="button" class="btn btn-ghost btn-sm" id="importBoard">Import scoreboard</button>
                 <input type="file" hidden id="boardFile" accept="image/jpeg,image/png,image/webp">
@@ -489,6 +489,11 @@
           <p id="patchInfo" role="status">Checking game data…</p>
           <p class="muted">Desktop checks Steam at startup and on build or game changes. Automatic downloads wait until Deadlock closes. The public catalog can lag a patch. Scanner artwork and curated counters ship with Counterbuy releases.</p>
         </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header"><h2>Diagnostics</h2><button class="btn btn-ghost btn-sm" id="refreshDiagnostics">Check now</button></div>
+          <p id="diagnostics" role="status">Check the live connection, scanner and backend on demand. Refresh twice to sample CPU.</p>
+          <p class="muted">Memory and CPU cover the Python backend only. No background sampling.</p>
+        </div>
         <div id="overlaySettings" class="card hidden" style="margin-bottom:16px">
           <div class="card-header"><h2>Overlay</h2><span class="card-tag">Made by Kayvee</span></div>
           <label><input type="checkbox" id="clickThrough"> Pass mouse clicks through the overlay</label>
@@ -601,6 +606,16 @@
   <script src="live-state.js"></script>
   <script src="inventory.js"></script>
   <script src="hud.js"></script>
+  <dialog id="fixItem" aria-labelledby="fixTitle">
+    <h2 id="fixTitle">Review purchase</h2>
+    <p id="fixDescription"></p>
+    <label>Correct item <select id="fixChoice"></select></label>
+    <p role="status" id="fixStatus"></p>
+    <form method="dialog" class="record-controls">
+      <button type="button" id="fixApply" class="btn btn-primary">Confirm</button>
+      <button class="btn btn-ghost">Cancel</button>
+    </form>
+  </dialog>
   <dialog id="reviewDialog" aria-label="Match history">
     <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
     <h2>Match history</h2>

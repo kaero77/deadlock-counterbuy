@@ -5,7 +5,7 @@ import re
 from time import time
 
 from .config import APP_VERSION, FRONTEND_DIR
-from .database import get_db, get_meta, set_meta
+from .database import SEASONAL_NAMES, get_db, get_meta, set_meta
 from .match_log import game_log
 
 
@@ -68,7 +68,8 @@ def validate(heroes, items):
                 raise ValueError("Duplicate assets")
     playable = [h for h in heroes if h.get("player_selectable") and not h.get("disabled")]
     abilities = {x["class_name"]: x["id"] for x in items if x.get("type") == "ability"}
-    shop = [x for x in items if x.get("type") == "upgrade" and x.get("shopable") and not x.get("disabled")]
+    shop = [x for x in items if x.get("type") == "upgrade" and x.get("shopable")
+            and not x.get("disabled") and x["class_name"] not in SEASONAL_NAMES]
     if len(playable) < 42 or len(shop) < 160 or len(abilities) < 350 or len(items) < 780:
         raise ValueError("Incomplete asset catalog")
     if any(type(x.get("cost")) is not int or not 0 < x["cost"] <= 100000 for x in shop):
