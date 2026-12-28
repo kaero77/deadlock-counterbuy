@@ -42,6 +42,41 @@ class CoachTests(unittest.TestCase):
                                    [{"name":"Final","class_name":code}])
         self.assertEqual(changes, ["Upgraded Part → Final"])
 
+    def test_sale_needs_three_distinct_corroborated_frames(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with TestClient(create_app(Path(tmp)/"sales.db", AsyncMock())) as c:
+                c.post("/api/live/local").raise_for_status()
+                keep = ["upgrade_clip_size", "upgrade_non_player_bonus"]
+                full = keep + ["upgrade_metal_skin"]
+
+                def scan(number, items=keep, clear=True, hero=19):
+                    card = dict(hero=hero, slot=1, items=items, clear_grid=clear)
+                    board = dict(side="right", scans=[card], frame_id=f"{number:032x}")
+                    result = c.post("/api/live/scoreboard", json=board)
+                    result.raise_for_status()
+                    return result.json()["updated"]
+
+                self.assertTrue(scan(0, full))
+                for reset in [dict(clear=False), dict(hero=0), dict(items=full)]:
+                    for n in (1, 2, 1, 2):
+                        self.assertFalse(scan(n))
+                    self.assertFalse(scan(3, **reset))
+                for n in (4, 5, 6):
+                    self.assertFalse(scan(n, keep[:1]))
+                for n in (7, 8):
+                    self.assertFalse(scan(n))
+                self.assertTrue(scan(9))
+                state = c.get("/api/live").json()
+                self.assertEqual(state["timeline"][0]["event"], "Likely sold Metal Skin")
+                self.assertEqual(state["missing"], {})
+                self.assertEqual(len(state["players"][0]["active_items"]), 2)
+                self.assertTrue(scan(10, full))
+                self.assertFalse(scan(11))
+                self.assertFalse(scan(12))
+                c.post("/api/live/observe", json={"roster":[]}).raise_for_status()
+                self.assertTrue(scan(13, full))
+                self.assertFalse(scan(14))
+
     def test_snapshot_and_uncertain_removal(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp)/"reviews.db"

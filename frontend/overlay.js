@@ -1,6 +1,5 @@
 const { invoke } = window.__TAURI__.core;
-window.addEventListener("load", async () => {
-  await window.__TAURI__.window.getCurrentWindow().show();
+window.addEventListener("load", () => {
   invoke("memory_mode", {low: true}).catch(() => {});
 }, {once: true});
 const opacity = document.getElementById("opacity");

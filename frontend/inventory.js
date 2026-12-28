@@ -353,7 +353,8 @@ function hasItemEdges(frame,cx,cy) {
   return edges>=3;
 }
 
-function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=center) {
+function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=center,quality={}) {
+  quality.clear_grid=true;
   const keys=new Set(), rgb=new Uint8Array(432);
   for(let row=0;row<6;row++) for(let col=0;col<2;col++) {
     const cx=center+(col?17.6:-17.6), cy=346.6+row*35.2;
@@ -384,6 +385,7 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
       for(const size of [26,28,30]) for(const dx of [-2,-1,0,1,2]) for(const dy of [-2,-1,0,1,2]) sample(size,dx,dy,true);
       item=identifyItem(vectors,activeTemplates,true);
     }
+    if(!item || keys.has(item.key)) quality.clear_grid=false;
     if(item) keys.add(item.key);
   }
   return [...keys];
@@ -424,12 +426,13 @@ function readScoreboard(frame,refs,templates,left) {
   for(let slot=0;slot<6;slot++) {
     const center=960+(left?-1:1)*(146+slot*88.75);
     const gridCenter=960+(left?-1:1)*(146+slot*88);
-    const items=tabInventory(frame,center,templates,activeTemplates,gridCenter);
+    const quality={};
+    const items=tabInventory(frame,center,templates,activeTemplates,gridCenter,quality);
     let hero=tabHero(frame,center,portraits);
     if(seen.has(hero)) hero=0;
     if(!hero && !items.length) continue;
     seen.add(hero);
-    scans.push({hero,slot:slot+1,items});
+    scans.push({hero,slot:slot+1,items,...quality});
   }
   return scans;
 }
@@ -593,7 +596,14 @@ if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) 
       for(let i=0;i<frame.length;i+=4) {
         const r=frame[i]; frame[i]=frame[i+2]; frame[i+2]=r;
       }
-      self.postMessage(scanTeams(frame,heroes,items,data.left,data.hero));
+      canvas.width=canvas.height=1;
+      const board=scanTeams(frame,heroes,items,data.left,data.hero);
+      // Fingerprint decoded pixels so re-importing a frame cannot confirm a sale.
+      if(self.crypto?.subtle) {
+        const digest=await self.crypto.subtle.digest("SHA-256",frame);
+        board.frame_id=Array.from(new Uint8Array(digest,0,16),v=>v.toString(16).padStart(2,"0")).join("");
+      }
+      self.postMessage(board);
     } catch(e) { self.postMessage({error:e.message}); }
   };
 }

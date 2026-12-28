@@ -95,6 +95,9 @@ CREATE INDEX IF NOT EXISTS idx_heroes_name ON heroes(name);
 CREATE INDEX IF NOT EXISTS idx_items_name ON items(name);
 CREATE INDEX IF NOT EXISTS idx_items_slot ON items(slot_type);
 CREATE INDEX IF NOT EXISTS idx_items_type ON items(item_type);
+-- Count counters without touching large raw catalog rows on each health check.
+CREATE INDEX IF NOT EXISTS idx_counter_upgrades ON items(item_type)
+    WHERE item_type = 'upgrade' AND counter_tags_json != '{}';
 """
 
 

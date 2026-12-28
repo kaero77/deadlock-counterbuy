@@ -68,6 +68,7 @@ class Observation(BaseModel):
 
 
 class ScannedCard(BaseModel):
+    clear_grid: bool = False
     hero: int = Field(ge=0)
     slot: int = Field(ge=1, le=6)
     items: list[str] = Field(default_factory=list, max_length=12)
@@ -84,6 +85,7 @@ class MyBuild(BaseModel):
 
 
 class Scoreboard(BaseModel):
+    frame_id: str | None = Field(default=None, pattern="^[a-f0-9]{32}$")
     team: Literal[0, 1] | None = None
     side: Literal["left", "right"] | None = None
     mine: MyBuild | None = None
@@ -147,6 +149,7 @@ def create_app(
     local_builds = {}
     slot_heroes = {}
     local_context = {}
+    sale_evidence = {}
     local_changes = {}
     local_clear = asyncio.Event()
     limited_until = 0.0
@@ -482,7 +485,7 @@ def create_app(
             })
             await publish_live(force=True)
 
-    async def publish_local(missing=None):
+    async def publish_local(missing=None, inferred=None):
         with get_db(db_path) as conn:
             team = local_context.get("team", 1)
             players, analysis, ranked = measure("local_recommendation", lambda: analyze_local(
@@ -493,7 +496,7 @@ def create_app(
             analysis["coach"] = coach.phase_advice(analysis, players, local_context.get("hero"),
                                                    local_context.get("owned", []), live_settings["build_focus"], coach_patch)
         stage, source = coach.phase_hint(players)
-        timeline = coach.local_timeline(live_current, players)
+        timeline = coach.local_timeline(live_current, players, inferred)
         if missing is None:
             missing = {k: [v for v in values if v in local_builds[int(k)]]
                        for k, values in live_current.get("missing", {}).items() if int(k) in local_builds}
@@ -533,6 +536,7 @@ def create_app(
                         local_clear.clear()
                         last_team = None
                     slot_heroes.clear()
+                    sale_evidence.clear()
                     new = {hero: local_builds.get(hero, []) for hero in team}
                     if new != local_builds or (not team and local_context):
                         if not team:
@@ -1106,6 +1110,7 @@ def create_app(
         live_settings["local_only"] = False
         local_builds.clear()
         slot_heroes.clear()
+        sale_evidence.clear()
         local_context.clear()
         local_changes.clear()
         with get_db(db_path) as conn:
@@ -1148,6 +1153,7 @@ def create_app(
         known = {v[0] for v in index["items"].values() if v[2] == "upgrade"}
         new = dict(local_builds)
         slots = dict(slot_heroes)
+        evidence, inferred = {}, {}
         missing = dict(live_current.get("missing", {}))
         context = dict(local_context)
         if payload.side:
@@ -1192,10 +1198,23 @@ def create_app(
                         for part in v[5]}
             old = list(dict.fromkeys(new.get(hero, []) + items))
             keep = [key for key in old if key not in current and key not in consumed]
+            # Only a single disappearance on an otherwise corroborated build
+            # counts. Commit evidence after validation of the entire frame.
+            if (payload.side and payload.frame_id and card.hero and card.clear_grid
+                    and len(keep) == 1 and len(set(current).intersection(old)) >= 2
+                    and len(current) < 12 and slot_heroes.get(card.slot) == hero):
+                key = (payload.side, card.slot, hero, keep[0])
+                frames = sale_evidence.get(key, frozenset()) | {payload.frame_id}
+                if len(frames) >= 3:
+                    inferred[hero] = keep.pop()
+                else:
+                    evidence[key] = frames
             merged = current + keep[:12-len(current)]
             if payload.side and card.hero:
                 missing[str(hero)] = [k for k in keep if k in merged]
             new[hero] = old if set(merged) == set(old) else merged
+        sale_evidence.clear()
+        sale_evidence.update(evidence)
         slot_heroes.update(slots)
         missing = {k: v for k, v in missing.items() if v and int(k) in new}
         if local_builds == new and context == local_context:
@@ -1216,7 +1235,7 @@ def create_app(
         ordered = [slot_heroes.get(i,-i) for i in range(1,7)]
         local_builds.update((i,new[i]) for i in ordered if i in new)
         local_builds.update(new)
-        await publish_local(missing)
+        await publish_local(missing, inferred)
         return {"updated": True}
 
     @app.post("/api/live/observe")
@@ -1242,6 +1261,7 @@ def create_app(
                 new[payload.hero] = list(dict.fromkeys(payload.items))
             if len([i for i in new if i]) > 6:
                 raise HTTPException(400, "Clear old enemies before adding a seventh hero.")
+        sale_evidence.clear()
         if new != local_builds or (payload.roster == [] and local_context):
             if payload.roster == []:
                 local_context.clear()

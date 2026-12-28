@@ -1,8 +1,35 @@
-# Deadlock Counterbuy | Windows v0.6.0 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.6.1 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.0) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.1) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Inventory and overlay in v0.6.1
+
+Hold Tab and take a Steam screenshot with F12 while watching, or import a scoreboard. Counterbuy can now mark **Likely sold** and update recommendations when three distinct clear scans show the same item missing. Each scan must recognize the same hero, slot and side, at least two previously observed purchases and no other unexplained missing item. Unidentified item edges, blank builds, manual edits and uncertain portraits interrupt the sequence. Reimporting the same pixels cannot advance it. The app keeps only short fingerprints in memory for pending sales. The scanner does not store the frames. Steam retains screenshots as usual.
+
+This is an inference. An item that reappears returns to the build. For small inventories or unclear scans use × to confirm removal. Known upgrades still replace their components immediately. A full set of 12 detected items still takes priority over older observations. Clear observations between matches.
+
+The Rust shell now shows the overlay directly after restoring its position, without waiting on a hidden web page. Startup reuses the successful readiness response, and SQLite uses a partial index for counter counts. The scan worker releases its large canvas backing store before matching portraits and items.
+
+49 Python tests and seven JavaScript suites passed. A headless Edge replay of the supplied scoreboard showed six enemies including Shiv, 21 purchased item icons and 24 abilities. Two inventories passed the stricter sale check on that frame. Synthetic tests covered repeated frames, missed portraits, incomplete builds, sales and reappearance.
+
+### Windows checks for v0.6.1
+
+Deadlock was closed. CPU is averaged across logical processors for the interval. Memory is the process tree at the end of the interval, including the Rust shell, one FastAPI backend and WebView2. Summed working sets can count shared pages multiple times. Cached startup used a separate launch.
+
+| State | Seconds | CPU | Private resident MiB | Summed working sets MiB | Private committed MiB |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Open after catalog sync | 12 | 0.024% | 155.2 | 429.6 | 324.4 |
+| Minimized | 12 | 0.057% | 86.7 | 157.9 | 330.7 |
+| Restored with 72 simulated purchases | 10 | 0.019% | 140.3 | 282.5 | 359.3 |
+| Ten changes to purchases | 10 | 0.283% | 154.2 | 308.6 | 376.1 |
+| Open with cached catalog | 6 | 0.049% | 139.1 | 409.0 | 298.7 |
+| Overlay opening with 72 purchases | 3 | 0.615% | 190.0 | 516.7 | 427.9 |
+
+The packaged overlay opened after restore, stayed visible with the main window minimized, closed, reopened and closed again. The first automation attempt did not find the button until the accessibility tree refreshed. Manual closure interrupted longer overlay measurements, so the overlay row covers initial rendering only.
+
+The 150 MB goal remains unmet after a fresh sync. Python accounted for 71.7 MiB after sync and 56.9 MiB on a cached launch. WebView2 used 75.7 and 74.4 MiB respectively. Twelve local recommendation calculations averaged 6.04 ms and peaked at 7.76 ms. These short samples do not establish in-game performance.
 
 ## Live companion in v0.6.0
 

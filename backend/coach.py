@@ -91,7 +91,7 @@ def phase_advice(analysis, enemies, buyer_id, owned, focus, patch):
                 options={k: sorted(v.values(), key=priority) for k, v in choices.items()})
 
 
-def inventory_events(before, after):
+def inventory_events(before, after, inferred=None):
     old = {i["class_name"]: i["name"] for i in before}
     new = {i["class_name"]: i["name"] for i in after}
     major = {i["class_name"] for i in after if (i.get("cost") or 0) >= 6400}
@@ -106,10 +106,10 @@ def inventory_events(before, after):
             removed.difference_update(parts)
         else:
             events.append(("Major purchase · " if key in major else "Added ") + new[key])
-    return events + ["Removed " + old[k] for k in sorted(removed)]
+    return events + [("Likely sold " if k == inferred else "Removed ") + old[k] for k in sorted(removed)]
 
 
-def local_timeline(previous, players):
+def local_timeline(previous, players, inferred=None):
     if not players or previous.get("source") != "local_game":
         return []
     old = {p["hero_id"]: p["active_items"] for p in previous.get("players", [])}
@@ -118,6 +118,6 @@ def local_timeline(previous, players):
         before = old.get(p["hero_id"])
         if before is None:
             continue
-        for text in inventory_events(before, p["active_items"]):
+        for text in inventory_events(before, p["active_items"], (inferred or {}).get(p["hero_id"])):
             events.append(dict(hero=p["hero_name"], event=text, time=utc_now_iso()))
     return (events + previous.get("timeline", []))[:60]

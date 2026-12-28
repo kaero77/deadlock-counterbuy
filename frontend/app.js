@@ -57,7 +57,7 @@ function purchases(items, player=null, missing=[]) {
     const fresh=player?.new_items?.includes(item.class_name);
     const check=missing.includes(item.class_name);
     const remove=player ? `<button type="button" data-hero="${player.hero_id}" data-remove-item="${esc(item.class_name)}" aria-label="Remove ${esc(item.name)}" title="Remove sold or incorrect item">×</button>` : "";
-    return `<li title="${Number(item.cost)||"Unknown"} souls">${shopIcon(item)}<span>${item.class_name ? `<button type="button" class="item-guide" data-lookup="${esc(item.class_name)}">${esc(item.name || "Unknown item")}</button>` : esc(item.name || "Unknown item")}${check ? '<em class="check-item" title="Missing on latest scan. If sold, use × to remove.">Check sale</em>' : fresh ? '<em class="new-item">New</em>' : ""}</span>${remove}</li>`;
+    return `<li title="${Number(item.cost)||"Unknown"} souls">${shopIcon(item)}<span>${item.class_name ? `<button type="button" class="item-guide" data-lookup="${esc(item.class_name)}">${esc(item.name || "Unknown item")}</button>` : esc(item.name || "Unknown item")}${check ? '<em class="check-item" title="Use × to remove now. Three distinct clear scans with two other purchases still visible can infer a sale.">Check sale</em>' : fresh ? '<em class="new-item">New</em>' : ""}</span>${remove}</li>`;
   });
   return `<ul class="purchases" aria-label="Purchased items">${cells.join("")}</ul>`;
 }
@@ -376,8 +376,7 @@ async function waitForBackend() {
   API_ORIGIN = `http://127.0.0.1:${port}`;
   for (let attempt = 0; attempt < 50; attempt += 1) {
     try {
-      await apiFetch("/api/health", { cache: "no-store" });
-      return;
+      return await apiFetch("/api/health", { cache: "no-store" });
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 200));
     }
@@ -567,8 +566,8 @@ function renderPatchStatus(status) {
   }
 }
 
-async function loadHealth() {
-  const data = await apiFetch("/api/health");
+async function loadHealth(initial) {
+  const data = initial ?? await apiFetch("/api/health");
   state.health = data;
   if (DESKTOP_MODE) $("updateStatusTag").textContent = `v${data.version || "unknown"}`;
   const pill = $("dataSourceBadge");
@@ -1402,8 +1401,7 @@ async function init() {
   if (DESKTOP_MODE) switchTab("live");
   if (DESKTOP_MODE) checkDesktopForUpdates(true);
   try {
-    await waitForBackend();
-    await loadHealth();
+    await loadHealth(await waitForBackend());
     const activeTab = document.querySelector(".nav-tab.active")?.dataset.tab;
     if (["library", "draft"].includes(activeTab)) switchTab(activeTab);
     baseKits = await fetch("abilities/kits.json").then(r=>r.json()).catch(()=>({}));

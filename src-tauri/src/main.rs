@@ -255,6 +255,7 @@ async fn toggle_overlay(app: tauri::AppHandle, passthrough: Option<bool>) -> Res
         WebviewWindowBuilder::new(&app, "overlay", WebviewUrl::App("overlay.html".into()))
             .title("Deadlock Counterbuy Overlay")
             .visible(false)
+            .focused(false)
             .inner_size(400.0, 330.0)
             .min_inner_size(320.0, 210.0)
             .resizable(true)
@@ -266,7 +267,9 @@ async fn toggle_overlay(app: tauri::AppHandle, passthrough: Option<bool>) -> Res
     #[cfg(windows)]
     set_taskbar_icon(&overlay);
     restore_overlay(&overlay);
-    overlay_passthrough(app, passthrough.unwrap_or(false))
+    overlay_passthrough(app, passthrough.unwrap_or(false))?;
+    // A hidden WebView can defer its load event after the host was minimized.
+    overlay.show().map_err(|error| error.to_string())
 }
 
 // Older WebView2 runtimes may not implement the memory target interface.
