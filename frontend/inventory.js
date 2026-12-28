@@ -154,7 +154,8 @@ function setupInventory() {
       else { image.drawImage(frame,0,0,source.width,source.height); frame.close(); }
       ctx.drawImage(source,0,0);
       if (!templates) {
-        const refs = await (await fetch("item-templates.json")).json();
+        const refs = (await Promise.all(["item-templates.json","event-templates.json"]
+          .map(async file=>(await fetch(file)).json()))).flat();
         templates = refs.map(([key,name,raw]) => ({
           key,name,vector:itemVector(Uint8Array.from(atob(raw), c=>c.charCodeAt(0)),3)
         }));
@@ -256,6 +257,24 @@ function setupInventory() {
     const items = [...matches.querySelectorAll("input:checked")].map(c=>c.value);
     if (items.length) send({hero:Number($("observedHero").value),items});
   };
+  const manual=$("manualItem");
+  $("manualTools").addEventListener("toggle",()=>{
+    if(!$("manualTools").open || manual.options.length>1) return;
+    for(const [key,name] of shopCatalog.slice().sort((a,b)=>a[1].localeCompare(b[1])))
+      manual.add(new Option(name,key));
+  });
+  $("addManualItem").onclick=async()=>{
+    const hero=Number($("observedHero").value);
+    const player=latestLiveSnapshot?.players?.find(p=>p.hero_id===hero);
+    if(!player || !manual.value) {
+      status.textContent="Choose an enemy already on the roster and a purchase.";
+      return;
+    }
+    const keys=player.active_items.map(item=>item.class_name);
+    if(keys.includes(manual.value)) { status.textContent="Already on this hero."; return; }
+    if(keys.length>=12) { status.textContent="Remove a sold or incorrect item first."; return; }
+    await send({hero,items:[...keys,manual.value]});
+  };
   $("addObserved").onclick = () => {
     const hero = Number($("observedHero").value);
     if (hero<=0) { status.textContent = "Choose an enemy hero first."; return; }
@@ -302,7 +321,52 @@ function correlation(x,y,mask,alpha) {
   return (n*sxy-sx*sy)/Math.sqrt((n*sxx-sx*sx)*(n*syy-sy*sy)) || 0;
 }
 
-function tabHero(frame,center,portraits) {
+// The small label under the player name identifies the hero even when a
+// countdown or critical-health tint obscures the portrait. Compare only
+// against playable hero names, entirely inside the screenshot worker.
+const labelCache=new WeakMap();
+function labelTemplates(refs) {
+  if(labelCache.has(refs)) return labelCache.get(refs);
+  if(typeof OffscreenCanvas==="undefined") return [];
+  const canvas=new OffscreenCanvas(384,36);
+  const g=canvas.getContext("2d",{willReadFrequently:true});
+  const labels=[];
+  for(const [id,,name] of refs) {
+    for(const size of [33,34,35,36,37]) {
+      g.clearRect(0,0,384,36);
+      g.textAlign="center";
+      g.font="bold "+size+"px Arial";
+      g.fillText(name.toUpperCase(),192,30);
+      const data=g.getImageData(32,6,320,24).data;
+      const values=new Float32Array(480);
+      for(let y=0;y<24;y++) for(let x=0;x<320;x++)
+        values[(y>>2)*80+(x>>2)]+=data[(y*320+x)*4+3];
+      labels.push([id,values]);
+    }
+  }
+  labelCache.set(refs,labels);
+  return labels;
+}
+
+function labelScores(frame,center,refs) {
+  const scores=new Map(), labels=labelTemplates(refs);
+  if(!labels.length) return [];
+  for(let dx=-1;dx<=1;dx++) {
+    const values=new Float32Array(480);
+    for(let x=0;x<80;x++) {
+      const pos=(148*1920+center-40+dx+x)*4+1;
+      const bg=(frame[pos-15360]+frame[pos+53760])/2;
+      for(let y=0;y<6;y++) values[80*y+x]=Math.max(0,frame[pos+7680*y]-bg);
+    }
+    for(const [id,label] of labels) {
+      const score=correlation(values,label,[]);
+      if(score>(scores.get(id)||0)) scores.set(id,score);
+    }
+  }
+  return [...scores].sort((a,b)=>b[1]-a[1]);
+}
+
+function tabHero(frame,center,portraits,refs,gridCenter) {
   // A countdown dims the portrait and covers the lower face.
   let red=0;
   for(let y=35;y<69;y+=2) for(let x=Math.round(center)-22;x<center+22;x+=2) {
@@ -331,6 +395,12 @@ function tabHero(frame,center,portraits) {
   }
   const ranked=[...scores].sort((a,b)=>b[1]-a[1]);
   const best=ranked[0];
+  if(refs && best && (best[1]<.70 || best[1]-(ranked[1]?.[1]||0)<.10)) {
+    const [label,next]=labelScores(frame,gridCenter,refs);
+    if(label && label[1]>=.60 && label[1]-(next?.[1]||0)>.055 &&
+       (label[0]===best[0] || (best[1]<.70 && label[1]>=.72) ||
+        (countdown && best[1]-(scores.get(label[0])||0)<.07))) return label[0];
+  }
   return best && best[1]>=minimum && best[1]-(ranked[1]?.[1]||0)>(countdown ? .085 : .055) ? best[0] : 0;
 }
 
@@ -361,15 +431,96 @@ function itemEdges(frame,cx,cy) {
   return edges>=3 && total>=104 ? 2 : faint>=3 ? 1 : 0;
 }
 
+// Long player labels can push just one column down. Find the strongest
+// repeated horizontal boundaries across that player's six item rows.
+function gridOffset(frame,center) {
+  const scores=[];
+  for(let dy=-4;dy<=6;dy++) {
+    let score=0;
+    for(let row=0;row<6;row++) for(const x of [center-18,center+18]) {
+      for(const y of [336+35*row+dy,363+35*row+dy]) {
+        const p=(y*1920+x)*4;
+        for(let q=-44;q<=44;q+=4) score+=Math.min(70,Math.abs(frame[p+q]-frame[p+q-7680]));
+      }
+    }
+    scores.push(score);
+  }
+  const peak=Math.max(...scores);
+  return peak>6000 && peak>scores[4]*1.4 ? scores.indexOf(peak)-4 : 0;
+}
+
+// Integrate each 27px icon into 12x12 bins. Fractional pixel weights
+// preserve small strokes and reduce JPEG noise on translucent panels.
+const binWeights=Array.from({length:12},(_,i)=>{
+  const start=i*2.25,end=start+2.25,weights=[];
+  for(let j=Math.floor(start);j<end;j++)
+    weights.push([j,(Math.min(end,j+1)-Math.max(start,j))/2.25]);
+  return weights;
+});
+
+function gridMatch(frame,x,y,templates,activeTemplates,strong) {
+  const normal=[],active=[],rgb=new Float32Array(432);
+  for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++) {
+    const origin=((Math.round(y-13.5)+dy)*1920+Math.round(x-13.5)+dx)*4;
+    let i=0;
+    for(const rows of binWeights) for(const cols of binWeights) {
+      let r=0,g=0,b=0;
+      for(const [v,wy] of rows) for(const [u,wx] of cols) {
+        const p=origin+v*7680+u*4,w=wx*wy;
+        r+=frame[p+2]*w; g+=frame[p+1]*w; b+=frame[p]*w;
+      }
+      rgb[i++]=r; rgb[i++]=g; rgb[i++]=b;
+    }
+    normal.push(itemVector(rgb,3));
+    if(activeTemplates.length) active.push(itemVector(rgb,3,8));
+  }
+  const scores=new Map();
+  for(const [pool,features] of [[templates,normal],[activeTemplates,active]]) {
+    for(const {key,vector:ref} of pool) {
+      if(!ref) continue;
+      for(const v of features) {
+        if(!v) continue;
+        const delta=v.brightness-ref.brightness;
+        if(delta>50 || delta< -100) continue;
+        let tint=0;
+        for(let c=0;c<3;c++) tint=Math.max(tint,Math.abs(v.mean[c]-ref.mean[c]-delta));
+        if(tint>50) continue;
+        let score=-Math.max(0,tint-15)/100;
+        for(let n=0;n<v.length;n++) score+=v[n]*ref[n];
+        if(score>(scores.get(key)||0)) scores.set(key,score);
+      }
+    }
+  }
+  const [[key,score]=[],[,second=0]=[]]=[...scores].sort((a,b)=>b[1]-a[1]);
+  const reliable=score>=.71 && score-second>=.07;
+  const distinct=score>=.65 && score-second>=.20;
+  if(!strong && score<.85) return null;
+  return reliable || distinct ? key : null;
+}
+
 function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=center,quality={}) {
   quality.clear_grid=true;
+  const offset=gridOffset(frame,gridCenter);
   const keys=new Set(), rgb=new Uint8Array(432);
+  let lastRow=-1;
   for(let row=0;row<6;row++) for(let col=0;col<2;col++) {
     const cx=center+(col?17.6:-17.6), cy=346.6+row*35.2;
     const alignedX=gridCenter+(col?17.6:-17.6);
-    const alignedY=349.5+row*35;
+    const alignedY=349.5+row*35+offset;
     const grid=itemEdges(frame,alignedX,alignedY), legacy=itemEdges(frame,cx,cy);
     const aligned=grid>=legacy, strong=Math.max(grid,legacy)===2;
+    // An isolated pattern several rows below the build is usually scenery.
+    // Still check the exact artwork in both layouts for high-confidence hits.
+    const isolated=row>lastRow+2;
+    if(!isolated && (grid || legacy)) {
+      const match=gridMatch(frame,alignedX,alignedY,templates,activeTemplates,strong);
+      if(match) {
+        if(keys.has(match)) quality.clear_grid=false;
+        lastRow=row;
+        keys.add(match);
+        continue;
+      }
+    }
     // Some dark icons blend into the background. Only accept them
     // without a strong boundary when the artwork closely matches.
     const vectors=[];
@@ -383,7 +534,7 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
       }
       vectors.push(itemVector(rgb,3,active?8:10));
     }
-    if(!strong) {
+    if(!strong || isolated) {
       for(const [x0,y0,size] of [[alignedX,alignedY,27],[cx,cy,26]]) {
         let i=0;
         for(let y=0;y<12;y++) for(let x=0;x<12;x++) {
@@ -398,6 +549,7 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
         const exact=identifyItem(vectors,templates,true);
         if(exact?.score>=.90) {
           if(keys.has(exact.key)) quality.clear_grid=false;
+          lastRow=row;
           keys.add(exact.key);
         }
       }
@@ -424,7 +576,7 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
       item=identifyItem(vectors,activeTemplates,true);
     }
     if(!item || keys.has(item.key)) quality.clear_grid=false;
-    if(item) keys.add(item.key);
+    if(item) { lastRow=row; keys.add(item.key); }
   }
   return [...keys];
 }
@@ -466,7 +618,7 @@ function readScoreboard(frame,refs,templates,left) {
     const gridCenter=960+(left?-1:1)*(146+slot*88);
     const quality={};
     const items=tabInventory(frame,center,templates,activeTemplates,gridCenter,quality);
-    let hero=tabHero(frame,center,portraits);
+    let hero=tabHero(frame,center,portraits,refs,gridCenter);
     if(seen.has(hero)) hero=0;
     if(!hero && !items.length) continue;
     seen.add(hero);
@@ -518,7 +670,7 @@ async function setupTabScan() {
     status.textContent="Enemy side changed. Clear previous observations if switching teams.";
   };
   async function prepare(generation) {
-        const [refs,items]=await Promise.all(["hud-templates.json","item-templates.json"].map(async file=>{
+        const [refs,items,playable,events]=await Promise.all(["hud-templates.json","item-templates.json","abilities/matchups.json","event-templates.json"].map(async file=>{
           const resp=await fetch(file);
           if(!resp.ok) throw Error("Missing local templates. Check for updates.");
           return resp.json();
@@ -532,7 +684,7 @@ async function setupTabScan() {
             reject(error);
             rejectPending?.(error);
           };
-          worker.postMessage({refs,items});
+          worker.postMessage({refs:refs.filter(([id])=>playable[id]),items:items.concat(events)});
         });
   }
   async function readBoard(file=null) {
@@ -557,7 +709,8 @@ async function setupTabScan() {
       if(generation!==tabGeneration) return;
       side.value=board.side;
       const total=scans.reduce((count,s)=>count+s.items.length,0);
-      status.textContent=new Date().toLocaleTimeString()+" · "+scans.length+"/6 enemies · "+total+(total===1?" item":" items")+" matched · "+
+      const identified=scans.filter(s=>s.hero).length;
+      status.textContent=new Date().toLocaleTimeString()+" · "+identified+"/6 enemies · "+total+(total===1?" item":" items")+" matched · "+
         (result.updated?"Counters updated":"No new observations");
     } catch(e) { if(generation===tabGeneration) status.textContent=String(e.message||e); }
     finally {
@@ -617,9 +770,15 @@ if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) 
   self.onmessage=async({data})=>{
     if(data.refs) {
       heroes=data.refs;
+      // Identical event artwork must remain tied even with an ACTIVE badge.
+      const seen=new Set(), shared=new Set();
+      for(const [,,raw] of data.items) {
+        if(seen.has(raw)) shared.add(raw);
+        seen.add(raw);
+      }
       items=data.items.map(([key,name,raw,active])=>{
         const pixels=Uint8Array.from(atob(raw),c=>c.charCodeAt(0));
-        return {key,name,vector:itemVector(pixels,3),activeVector:active ? itemVector(pixels,3,8) : null};
+        return {key,name,vector:itemVector(pixels,3),activeVector:active && !shared.has(raw) ? itemVector(pixels,3,8) : null};
       });
       self.postMessage({ready:true});
       return;

@@ -1,8 +1,18 @@
-# Deadlock Counterbuy | Windows v0.6.2 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.6.3 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.2) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.3) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Scoreboard recognition in v0.6.3
+
+The scanner detects the vertical position of each inventory separately and compares icon details at multiple offsets. When a portrait is ambiguous, a local check compares the small English hero label with the 44 playable names. It runs only on requested screenshots. It does not read account names, record the game, or access game memory.
+
+The 15:57 JPEG replay in Edge against the local backend returned 48 enemy purchases. The six counts were Violet 8, Apollo 8, Viscous 9, Calico 7, Rem 8 and Grey Talon 8. Viscous had Mystic Shot and Battle Vest. Calico had Torment Pulse and Spirit Snatch. Selecting the other side returned 52 purchases across Bebop, Infernus, Shiv, Deadman Danny, Solomon and Wraith. The two earlier JPEGs were also replayed on both sides. The enemy counts stayed at one and 21.
+
+The catalog includes 173 standard and 69 event purchases. All 242 have local icons and can be selected under **Manual scans & settings**. Select the enemy and the missed purchase, then choose **Add to selected enemy**. Remove mistakes with ×. White Elephant and White Elephant Gift share artwork. Six Geese A Laying and its Hatched variant also share artwork. Use the picker for these pairs. Event items have no dedicated curated counter plans. Advice uses supported hero and item signals only.
+
+Validation included 50 Python tests and seven JavaScript suites. Synthetic tests covered every playable portrait and 238 individually distinguishable purchase templates, with the four ambiguous items withheld. All 44 portraits, 176 base ability pictures and 242 purchase icons decoded. The guide contains 437 ability records including variants. Base abilities describe the recognized hero's kit. The scanner does not infer casts, levels or cooldowns from these pictures. The examples cannot establish perfect accuracy for other HUD layouts, languages, game effects or future artwork.
 
 ## Scoreboard recognition in v0.6.2
 

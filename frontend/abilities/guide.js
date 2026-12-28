@@ -120,7 +120,7 @@ async function guideLibrary() {
     $("guideMore").hidden=limit>=matches.length;
     $("guideResults").innerHTML=matches.slice(0,limit).map(row=>{
       const hero=row.group==="hero", item=data.records[row.id];
-      const icon=hero?portrait(Number(row.id),row.name):row.group==="shop"?shopIcon({class_name:item.code}):"";
+      const icon=hero?portrait(Number(row.id),row.name):["shop","special"].includes(row.group)?shopIcon({class_name:item.code}):"";
       return `<button data-${hero?"matchup":"record"}="${row.id}">${icon}<span>${esc(row.name)}
         <small>${guideGroups[row.group]} · ${row.id}</small></span></button>`;
     }).join("");

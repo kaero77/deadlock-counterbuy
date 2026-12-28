@@ -92,11 +92,38 @@ draw(melee[2],12,12,1340,336,27,27,3);
 const sparse=ctx.readScoreboard(frame,refs,templates,false);
 assert.deepEqual(Array.from(sparse,c=>[c.slot,c.hero,...c.items]),[[4,calico[0],melee[0]]]);
 
-// Check all bundled templates in the native grid, including dark-on-dark.
-for(let start=0;start<icons.length;start+=12) {
+// Exercise every playable hero, including those dimmed by real HUD effects
+// in the separate screenshot checks. Here the portraits are unobstructed.
+const roster=require("../frontend/abilities/matchups.json");
+const pool=refs.filter(t=>roster[t[0]]);
+assert.equal(pool.length,Object.keys(roster).length);
+for(let n=0;n<pool.length;n+=6) {
   frame.fill(0);
-  const batch=icons.slice(start,start+12);
+  const chunk=pool.slice(n,n+6);
+  chunk.forEach((t,i)=>draw(t[3].at(-1),14,19,1106+88*i-31,2,62,84,4));
+  const cards=ctx.readScoreboard(frame,pool,templates,false);
+  assert.deepEqual(Array.from(cards,c=>c.hero),chunk.map(t=>t[0]));
+}
+
+// A wrapped name can shift just one hero's entire grid down four pixels.
+frame.fill(0);
+for(let i=0;i<8;i++) draw(icons[i][2],12,12,Math.round(1106+(i%2?17.6:-17.6)-13.5),
+  340+35*Math.floor(i/2),27,27,3);
+assert.equal(ctx.gridOffset(frame,1106),4);
+assert.deepEqual(Array.from(ctx.tabInventory(frame,1106,templates)),icons.slice(0,8).map(t=>t[0]));
+
+// Event pairs that share identical artwork must not resolve by array order.
+const allIcons=icons.concat(require("../frontend/event-templates.json"));
+const unique=allIcons.filter(t=>allIcons.filter(u=>u[2]===t[2]).length===1);
+assert.equal(unique.length,238);
+const allTemplates=allIcons.map(([key,name,raw])=>({
+  key,name,vector:ctx.itemVector(Buffer.from(raw,"base64"),3)
+}));
+for(let start=0;start<allIcons.length;start+=12) {
+  frame.fill(0);
+  const batch=allIcons.slice(start,start+12);
   batch.forEach((t,i)=>draw(t[2],12,12,Math.round(1106+(i%2?17.6:-17.6)-13.5),
     336+35*Math.floor(i/2),27,27,3));
-  assert.deepEqual(Array.from(ctx.tabInventory(frame,1106,templates)),batch.map(t=>t[0]));
+  assert.deepEqual(Array.from(ctx.tabInventory(frame,1106,allTemplates)),
+    batch.filter(t=>unique.includes(t)).map(t=>t[0]));
 }

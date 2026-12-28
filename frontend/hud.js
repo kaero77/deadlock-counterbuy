@@ -83,7 +83,9 @@ function setupHud() {
     try {
       const pixels = await getPixels();
       status.textContent = "Checking portraits locally...";
-      const refs = await (await fetch("hud-templates.json")).json();
+      const [cards,playable] = await Promise.all(["hud-templates.json","abilities/matchups.json"]
+        .map(async file=>(await fetch(file)).json()));
+      const refs=cards.filter(([id])=>playable[id]);
       const matches = matchHud(pixels, refs, $("hudSide").value === "left");
       if (!matches.length) {
         status.textContent = "No clear portraits. Try a full game screenshot with the HUD visible, or use Live Draft.";
