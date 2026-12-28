@@ -274,7 +274,7 @@ function setupInventory() {
     const hero = Number($("observedHero").value);
     if (latestLiveSnapshot.players.some(p => p.hero_id === hero)) send({hero, items:[]});
   };
-  $("localClear").onclick = () => { tabGeneration++; $("myWallet").value=""; $("tabStatus").textContent=tabEnabled ? "Ready · Hold Tab and press F12." : "Steam watcher off."; lastArea = null; send({roster:[]}); };
+  $("localClear").onclick = () => { tabGeneration++; $("replaceRoster").checked=false; $("myWallet").value=""; $("tabStatus").textContent=tabEnabled ? "Ready · Hold Tab and press F12." : "Steam watcher off."; lastArea = null; send({roster:[]}); };
 }
 
 // The standard Tab view places six columns on either side of the clock.
@@ -323,9 +323,9 @@ function tabHero(frame,center,portraits) {
       : value>520 || a[2][i]>12);
     if(!countdown && mask.filter(Boolean).length>55) mask.fill(false);
     for(const [id,b] of portraits) {
-      const luma=correlation(a[0],b[0],mask,countdown ? b[3] : null);
+      const luma=correlation(a[0],b[0],mask,b[3]);
       if(luma<.35) continue;
-      const score=countdown ? luma : .62*luma+.26*correlation(a[1],b[1],mask)+.12*correlation(a[2],b[2],mask);
+      const score=countdown ? luma : .62*luma+.26*correlation(a[1],b[1],mask,b[3])+.12*correlation(a[2],b[2],mask,b[3]);
       if(score>(scores.get(id)||0)) scores.set(id,score);
     }
   }
@@ -336,21 +336,29 @@ function tabHero(frame,center,portraits) {
 
 // A translucent scoreboard also shows the map underneath empty slots.
 // Require edges on at least three sides before accepting a texture match.
-function hasItemEdges(frame,cx,cy) {
-  const origin=(Math.round(cy)*1920+Math.round(cx))*4;
-  let edges=0;
+function itemEdges(frame,cx,cy) {
+  const origin=(Math.floor(cy)*1920+Math.floor(cx))*4;
+  let edges=0, faint=0, total=0;
   for(const normal of [4,-4,7680,-7680]) {
     const tangent=Math.abs(normal)===4 ? 7680 : 4;
-    for(let d=9;d<=16;d++) {
+    let best=0;
+    // Score a straight boundary near the expected 27px square. Cap
+    // individual samples so a single bright map detail cannot win.
+    for(let d=11;d<=14;d++) {
       let sum=0;
-      for(let q=-10;q<=10;q+=2) {
+      for(let q=-10;q<=10;q++) {
         const pos=origin+normal*d+tangent*q;
-        for(let k=0;k<3;k++) sum+=Math.abs(frame[pos+k]-frame[pos+k+2*normal]);
+        let delta=0;
+        for(let k=0;k<3;k++) delta+=Math.abs(frame[pos+k]-frame[pos+k+2*normal]);
+        sum+=Math.min(270,delta);
       }
-      if(sum>11*3*12) { edges++; break; }
+      best=Math.max(best,sum/63);
     }
+    if(best>=7) faint++;
+    if(best>=20) edges++;
+    total+=best;
   }
-  return edges>=3;
+  return edges>=3 && total>=104 ? 2 : faint>=3 ? 1 : 0;
 }
 
 function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=center,quality={}) {
@@ -360,23 +368,53 @@ function tabInventory(frame,center,templates,activeTemplates=[],gridCenter=cente
     const cx=center+(col?17.6:-17.6), cy=346.6+row*35.2;
     const alignedX=gridCenter+(col?17.6:-17.6);
     const alignedY=349.5+row*35;
-    if(!hasItemEdges(frame,alignedX,alignedY)) continue;
+    const grid=itemEdges(frame,alignedX,alignedY), legacy=itemEdges(frame,cx,cy);
+    const aligned=grid>=legacy, strong=Math.max(grid,legacy)===2;
+    // Some dark icons blend into the background. Only accept them
+    // without a strong boundary when the artwork closely matches.
     const vectors=[];
     function sample(size,dx,dy,active=false) {
       let i=0;
       for(let y=0;y<12;y++) for(let x=0;x<12;x++) {
-        const px=Math.floor((active?alignedX:cx)+dx+(x-5.5)*size/12-.5);
-        const py=Math.floor((active?alignedY:cy)+dy+(y-5.5)*size/12-.5);
+        const px=Math.floor((aligned || active?alignedX:cx)+dx+(x-5.5)*size/12-.5);
+        const py=Math.floor((aligned || active?alignedY:cy)+dy+(y-5.5)*size/12-.5);
         const pos=(py*1920+px)*4;
         for(let k=2;k>=0;k--) rgb[i++]=(frame[pos+k]+frame[pos+k+4]+frame[pos+k+7680]+frame[pos+k+7684])/4;
       }
       vectors.push(itemVector(rgb,3,active?8:10));
+    }
+    if(!strong) {
+      for(const [x0,y0,size] of [[alignedX,alignedY,27],[cx,cy,26]]) {
+        let i=0;
+        for(let y=0;y<12;y++) for(let x=0;x<12;x++) {
+          const px=Math.round(x0-size/2)+Math.floor((x+.5)*size/12);
+          const py=Math.round(y0-size/2)+Math.floor((y+.5)*size/12);
+          const pos=(py*1920+px)*4;
+          for(let k=2;k>=0;k--) rgb[i++]=frame[pos+k];
+        }
+        vectors.push(itemVector(rgb,3));
+      }
+      if(vectors.some(Boolean)) {
+        const exact=identifyItem(vectors,templates,true);
+        if(exact?.score>=.90) {
+          if(keys.has(exact.key)) quality.clear_grid=false;
+          keys.add(exact.key);
+        }
+      }
+      continue;
     }
     for(const size of [26,28,30]) for(const dx of [-2,0,2]) for(const dy of [-2,0,2]) sample(size,dx,dy);
     let item=identifyItem(vectors,templates,true);
     if(!item && vectors.some(Boolean)) {
       // Retry only uncertain icons at intermediate offsets.
       for(const size of [26,28,30]) for(const dx of [-1,1]) for(const dy of [-1,1]) sample(size,dx,dy);
+      item=identifyItem(vectors,templates,true);
+    }
+    if(!item && aligned && legacy) {
+      // Some HUD scales round the item grid to the portrait pitch.
+      vectors.length=0;
+      for(const size of [26,28,30]) for(const dx of [-2,0,2]) for(const dy of [-2,0,2])
+        sample(size,dx+cx-alignedX,dy+cy-alignedY);
       item=identifyItem(vectors,templates,true);
     }
     if(!item && activeTemplates.length) {
@@ -417,7 +455,7 @@ function scanTeams(frame,refs,templates,left,hero) {
 
 function readScoreboard(frame,refs,templates,left) {
   if(frame.length!==1920*576*4) throw Error("Unexpected scoreboard resolution.");
-  const portraits=portraitCache.get(refs) || refs.flatMap(([id,,,images])=>images.map(raw=>[
+  const portraits=portraitCache.get(refs) || refs.filter(([,code,name])=>name!=="hero_testhero" && code!=="hero_testhero").flatMap(([id,,,images])=>images.map(raw=>[
     id,portraitFeatures(Uint8Array.from(atob(raw),c=>c.charCodeAt(0)),14,0,0,1,false)
   ]));
   portraitCache.set(refs,portraits);
@@ -440,6 +478,7 @@ function readScoreboard(frame,refs,templates,left) {
 let tabEnabled=false, tabGeneration=0;
 function stopTabScan() {
   tabGeneration++;
+  $("replaceRoster").checked=false;
   if(tabEnabled) $("tabToggle").click();
 }
 
@@ -500,7 +539,9 @@ async function setupTabScan() {
     if((!file && !tabEnabled) || latestLiveSnapshot?.connection_status!=="local_game") return;
     if(busy) { if(!file) queued=true; return; }
     const generation=tabGeneration;
-    busy=toggle.disabled=$("importBoard").disabled=true;
+    const replace=$("replaceRoster").checked;
+    $("replaceRoster").checked=false;
+    busy=toggle.disabled=$("importBoard").disabled=$("replaceRoster").disabled=true;
     $("myHero").disabled=side.disabled=true;
     try {
       if(!worker) await prepare(generation);
@@ -509,17 +550,18 @@ async function setupTabScan() {
       status.textContent="Checking 72 enemy slots…";
       const board=await processFrame(data instanceof ArrayBuffer ? data : new Uint8Array(data).buffer,side.value==="left");
       const {scans}=board;
+      board.replace_roster=replace;
       if(!scans.length) throw Error("No clear scoreboard. Check the enemy side and capture while the items are visible.");
       if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") return;
       const result=await apiFetch("/api/live/scoreboard",{method:"POST",body:JSON.stringify(board)});
       if(generation!==tabGeneration) return;
       side.value=board.side;
       const total=scans.reduce((count,s)=>count+s.items.length,0);
-      status.textContent=new Date().toLocaleTimeString()+" · "+scans.length+"/6 enemies · "+total+" items matched · "+
+      status.textContent=new Date().toLocaleTimeString()+" · "+scans.length+"/6 enemies · "+total+(total===1?" item":" items")+" matched · "+
         (result.updated?"Counters updated":"No new observations");
     } catch(e) { if(generation===tabGeneration) status.textContent=String(e.message||e); }
     finally {
-      busy=toggle.disabled=$("importBoard").disabled=false;
+      busy=toggle.disabled=$("importBoard").disabled=$("replaceRoster").disabled=false;
       $("myHero").disabled=false;
       side.disabled=tabEnabled || !!$("myHero").value;
       if(!tabEnabled) releaseWorker();

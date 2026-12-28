@@ -85,6 +85,7 @@ class MyBuild(BaseModel):
 
 
 class Scoreboard(BaseModel):
+    replace_roster: bool = False
     frame_id: str | None = Field(default=None, pattern="^[a-f0-9]{32}$")
     team: Literal[0, 1] | None = None
     side: Literal["left", "right"] | None = None
@@ -1151,11 +1152,14 @@ def create_app(
             raise HTTPException(409, "Start My Game before scanning.")
         index = asset_index()
         known = {v[0] for v in index["items"].values() if v[2] == "upgrade"}
-        new = dict(local_builds)
-        slots = dict(slot_heroes)
+        replace = payload.replace_roster
+        if replace and (not payload.side or len({c.hero for c in payload.scans if c.hero}) != 6):
+            raise HTTPException(409, "Replacement requires six identified enemies. Previous observations kept.")
+        new = {} if replace else dict(local_builds)
+        slots = {} if replace else dict(slot_heroes)
         evidence, inferred = {}, {}
-        missing = dict(live_current.get("missing", {}))
-        context = dict(local_context)
+        missing = {} if replace else dict(live_current.get("missing", {}))
+        context = {} if replace else dict(local_context)
         if payload.side:
             if local_builds and context.get("side", payload.side) != payload.side:
                 raise HTTPException(409, "Enemy side changed. Clear observations before scanning the other side.")
@@ -1174,8 +1178,8 @@ def create_app(
                 raise HTTPException(409, "Your hero changed. Clear observations before starting a new match.")
             context.update(hero=mine.hero, owned=sorted(set(mine.items)))
         conflicts = sum(bool(card.hero and slots.get(card.slot, card.hero) != card.hero) for card in payload.scans)
-        if conflicts >= 3:
-            raise HTTPException(409, "This looks like a different match. Clear observations to start fresh.")
+        if conflicts >= 3 or (conflicts and payload.side):
+            raise HTTPException(409, "Hero lineup differs. Previous roster kept. Check the side or use Replace from next scan.")
         seen = set()
         for card in payload.scans:
             if card.slot in seen or (card.hero and str(card.hero) not in index["heroes"]) or any(k not in known for k in card.items):
@@ -1215,6 +1219,13 @@ def create_app(
             new[hero] = old if set(merged) == set(old) else merged
         sale_evidence.clear()
         sale_evidence.update(evidence)
+        if replace:
+            # Only discard stale assignments after the entire request validates.
+            if slots != slot_heroes or context.get("side") != local_context.get("side"):
+                live_current.clear()
+                local_builds.clear()
+                local_changes.clear()
+            slot_heroes.clear()
         slot_heroes.update(slots)
         missing = {k: v for k, v in missing.items() if v and int(k) in new}
         if local_builds == new and context == local_context:

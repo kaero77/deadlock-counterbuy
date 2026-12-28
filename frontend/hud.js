@@ -25,6 +25,7 @@ function matchHud(pixels, references, left = false) {
   }
   const templates = [];
   for (const [id, code, name, images] of references) {
+    if(name==="hero_testhero" || code==="hero_testhero") continue;
     for (const image of images) {
       const raw = atob(image);
       const values = Float32Array.from(points, ([x,y]) => {

@@ -130,7 +130,10 @@ function paintRoster(players,local,rosterOnly,failed,snapshot,previous) {
     const card = player => {
       const teamClass = local && snapshot.local_context?.team==null ? "unknown" : player.team === 0 ? "amber" : player.team === 1 ? "sapphire" : "unknown";
       const observedItems = player.active_items || [];
-      const items = purchases(observedItems,local ? player : null,snapshot.missing?.[player.hero_id]);
+      const missing = local ? snapshot.missing?.[player.hero_id] || [] : [];
+      const current = observedItems.filter(item=>!missing.includes(item.class_name));
+      const items = purchases(current,local ? player : null);
+      const pending = purchases(observedItems.filter(item=>missing.includes(item.class_name)),player,missing);
       const ult = player.ultimate_ready === true
         ? "Ready"
         : player.ultimate_trained === true
@@ -147,7 +150,7 @@ function paintRoster(players,local,rosterOnly,failed,snapshot,previous) {
         </div>
         ${local ? "" : abilityRow(player)}
         ${guideButton(player)}
-        ${local ? `<div class="live-player-items"><div class="inventory-label">Purchased items <b>${observedItems.length}</b></div>${items || "No items detected"}</div>` : ""}
+        ${local ? `<div class="live-player-items"><div class="inventory-label">Purchased items <b>${current.length}</b></div>${items || "No items detected"}${pending ? `<div class="inventory-label">Previously seen · still in advice</div>${pending}` : ""}</div>` : ""}
         ${rosterOnly ? "" : `<div class="live-player-stats">
           <span><b>${formatStat(player.kills)}/${formatStat(player.deaths)}/${formatStat(player.assists)}</b><small>K / D / A</small></span>
           <span><b>${formatStat(player.souls)}</b><small>Net worth</small></span>

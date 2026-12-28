@@ -6,7 +6,7 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.6.1 desktop release)
+## What It Does Right Now (v0.6.2 desktop release)
 
 - **Made by Kayvee** | [Build status and remaining checks](docs/status.md)
 - **Phase advice** - Compare early, mid and late counters, see enemy abilities and upgrade history, then save a local match snapshot. The phase is estimated from net worth or observed spend and can be overridden.

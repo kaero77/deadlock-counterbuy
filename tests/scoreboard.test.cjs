@@ -81,3 +81,22 @@ assert.equal(auto.mine.hero,19);
 assert.equal(auto.side,"left");
 assert.equal(auto.team,0);
 assert.equal(ctx.scanTeams(frame,refs,templates,false,0).team,1);
+
+// Calico shares portrait art with an internal test hero. Only the playable
+// hero should compete for this slot. The other columns are empty.
+frame.fill(0);
+const calico=refs.find(t=>t[2]==="Calico");
+draw(calico[3].at(-1),14,19,1340,0,64,87,4);
+const melee=icons.find(t=>t[1]==="Melee Lifesteal");
+draw(melee[2],12,12,1340,336,27,27,3);
+const sparse=ctx.readScoreboard(frame,refs,templates,false);
+assert.deepEqual(Array.from(sparse,c=>[c.slot,c.hero,...c.items]),[[4,calico[0],melee[0]]]);
+
+// Check all bundled templates in the native grid, including dark-on-dark.
+for(let start=0;start<icons.length;start+=12) {
+  frame.fill(0);
+  const batch=icons.slice(start,start+12);
+  batch.forEach((t,i)=>draw(t[2],12,12,Math.round(1106+(i%2?17.6:-17.6)-13.5),
+    336+35*Math.floor(i/2),27,27,3));
+  assert.deepEqual(Array.from(ctx.tabInventory(frame,1106,templates)),batch.map(t=>t[0]));
+}

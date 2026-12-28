@@ -1,8 +1,18 @@
-# Deadlock Counterbuy | Windows v0.6.1 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.6.2 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.1) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.2) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Scoreboard recognition in v0.6.2
+
+If an older scan contains incorrect observations, select **Replace from next scan** and import a clear scoreboard or use Tab + F12 with Steam watching enabled. This applies once. A replacement needs all six enemy heroes and removes items the scanner cannot read. A changed lineup or enemy side also resets the timeline. Save a snapshot first if you need the history. In normal mode a conflicting hero in an assigned slot triggers a warning instead of silently mixing lineups.
+
+Previously seen items missing from a recognized enemy's latest scan appear separately from the purchase count. They still influence advice until removed, upgraded, replaced or marked as likely sold. Use × for a single correction. This preserves observations when a scan is blurry.
+
+The scanner now uses the item grid independently of portrait spacing, checks square boundaries against the scenery behind translucent slots and requires a close artwork match for weak boundaries. It masks transparent portrait regions and excludes an internal test hero sharing Calico's art.
+
+Two 1920 × 1080 JPEGs were replayed in Edge against the local API. The early frame identified Violet, Apollo, Viscous, Calico, Rem and Grey Talon. Only Calico had a visible purchase, Melee Lifesteal. An injected stale item moved to the previous section and disappeared after one replacement scan. The earlier scoreboard returned six enemies including Shiv, 21 item icons and 24 abilities. The scanner also recognized 173 bundled item templates on synthetic native grids and covered all 72 slots in a full synthetic lineup. These checks do not establish perfect recognition for every HUD scale, overlay or game patch. No game screenshots were included in the release.
 
 ## Inventory and overlay in v0.6.1
 

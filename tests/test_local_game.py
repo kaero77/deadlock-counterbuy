@@ -45,6 +45,32 @@ class LocalTests(unittest.TestCase):
             c.post("/api/live/observe",json={"roster":[]})
             self.assertEqual(c.get("/api/live").json()["local_context"], {})
 
+    def test_replace_stale_scoreboard_only_after_full_validation(self):
+        with tempfile.TemporaryDirectory() as tmp, TestClient(create_app(Path(tmp)/"db", AsyncMock())) as c:
+            c.post("/api/live/local")
+            url = "/api/live/scoreboard"
+            stale = dict(side="right", scans=[dict(slot=3, hero=3, items=["upgrade_metal_skin"])])
+            c.post(url, json=stale).raise_for_status()
+            heroes = [86, 77, 35, 16, 79, 17]
+            scans = [dict(slot=i, hero=h, items=[]) for i, h in enumerate(heroes, 1)]
+            scans[3]["items"] = ["upgrade_lifestrike_gauntlets"]
+            board = dict(side="right", scans=scans)
+            self.assertEqual(c.post(url, json=board).status_code, 409)
+            board["replace_roster"] = True
+            self.assertEqual(c.post(url, json=dict(board, scans=scans[:-1])).status_code, 409)
+            scans[-1]["items"] = ["invalid"]
+            self.assertEqual(c.post(url, json=board).status_code, 400)
+            self.assertEqual(c.get("/api/live").json()["players"][0]["hero_id"], 3)
+            scans[-1]["items"] = []
+            c.post(url, json=board).raise_for_status()
+            current = c.get("/api/live").json()
+            self.assertEqual([p["hero_id"] for p in current["players"]], heroes)
+            self.assertEqual([(p["hero_name"], i["name"]) for p in current["players"]
+                              for i in p["active_items"]], [("Calico", "Melee Lifesteal")])
+            self.assertFalse(current["missing"])
+            self.assertFalse(current["timeline"])
+            self.assertTrue(current["analysis"]["recommendations"])
+
     def test_full_scoreboard_and_replacement(self):
         import json
         templates = json.loads((Path(__file__).parents[1] / "frontend/item-templates.json").read_text("utf8"))
