@@ -13,7 +13,15 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-from .config import DB_PATH
+from .config import DB_PATH, FRONTEND_DIR
+
+# Archive the event by exact code so normal winter-themed items remain available.
+SEASONAL_NAMES = {
+    code: name for code, name, *_ in json.loads(
+        (FRONTEND_DIR / "event-templates.json").read_text(encoding="utf-8")
+    )
+}
+SHOP_WHERE = "item_type = 'upgrade' AND class_name NOT IN (" + ",".join("?" for _ in SEASONAL_NAMES) + ")"
 
 
 def utc_now_iso() -> str:
@@ -162,11 +170,15 @@ def row_to_hero(row: sqlite3.Row) -> dict[str, Any]:
 
 
 def row_to_item(row: sqlite3.Row) -> dict[str, Any]:
+    name = row["name"]
+    if not name or name.startswith("upgrade_"):
+        code = row["class_name"]
+        name = SEASONAL_NAMES.get(code) or code.removeprefix("upgrade_").replace("_", " ").title()
     return {
         "id": row["id"],
         "external_id": row["external_id"],
         "class_name": row["class_name"],
-        "name": row["name"],
+        "name": name,
         "item_type": row["item_type"],
         "slot_type": row["slot_type"],
         "tier": row["tier"],

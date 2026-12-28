@@ -10,6 +10,7 @@ from __future__ import annotations
 from typing import Any
 
 from .config import THREAT_LABELS
+from .database import SEASONAL_NAMES
 from .explainer import ExplanationProvider, GroundedTemplateExplainer
 
 
@@ -269,7 +270,7 @@ def recommend_counter_items(
     candidates: list[dict[str, Any]] = []
 
     for item in catalog_items:
-        if item.get("item_type") != "upgrade":
+        if item.get("item_type") != "upgrade" or item.get("class_name") in SEASONAL_NAMES:
             continue
         counter_tags = item.get("counter_tags") or {}
         if not counter_tags:

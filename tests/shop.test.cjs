@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const context = {document:{addEventListener(){}}};
-vm.runInNewContext(fs.readFileSync("frontend/shop/icons.js","utf8")+";this.icon=shopIcon;",context);
+vm.runInNewContext(fs.readFileSync("frontend/shop/icons.js","utf8")+";this.icon=shopIcon;this.active=shopCatalog;this.archived=seasonalCodes;",context);
 const catalog=require("../backend/live_ids.json").items;
 const rows=require("../frontend/item-templates.json").concat(require("../frontend/event-templates.json"));
 const unique=new Set();
@@ -18,5 +18,8 @@ for(const [key,name] of rows) {
   unique.add(id);
 }
 assert.equal(unique.size,242);
+assert.deepEqual(Array.from(context.active,t=>t[0]).sort(),require("../frontend/item-templates.json").map(t=>t[0]).sort());
+assert.deepEqual(Array.from(context.archived).sort(),require("../frontend/event-templates.json").map(t=>t[0]).sort());
+assert.equal(context.active.length,173);
 assert.equal(context.icon({name:"<unknown>"}),"");
 assert.equal(context.icon({class_name:"../private"}),"");

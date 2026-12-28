@@ -7,7 +7,12 @@
   <title>Deadlock Counterbuy | Made by Kayvee</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="starting">
+  <div id="startup" role="status">
+    <img src="shop/mark.svg" alt="" width="52" height="52">
+    <strong>Deadlock Counterbuy</strong>
+    <span class="muted">Made by Kayvee</span>
+  </div>
   <div class="bg-glow" aria-hidden="true"></div>
 
   <div class="app-shell">
@@ -431,6 +436,24 @@
             <h1>Verified Counter Library</h1>
             <p>Browse synced heroes and shop upgrades stored locally in SQLite. Baseline entries update automatically when you sync with deadlock-api.com.</p>
           </div>
+        </div>
+
+        <section id="guide" class="panel-card">
+          <h2>Hero matchups &amp; item counters</h2>
+          <p class="muted">Find a hero for their four abilities and three game phases, or look up a purchase. Use the menu to switch between heroes, abilities and items.</p>
+          <div class="record-controls">
+            <input id="guideQuery" type="search" placeholder="Hero name, ability or ID" aria-label="Search matchups and game records">
+            <select id="guideFilter" aria-label="Record type">
+              <option value="hero">Playable heroes</option>
+              <option value="ability">Abilities</option><option value="shop">Scannable items</option>
+            </select>
+            <span id="guideCount" class="muted" role="status"></span>
+          </div>
+          <div id="guideResults"></div>
+          <button class="btn btn-ghost btn-sm" id="guideMore" hidden>Show more</button>
+        </section>
+        <div class="hero-bar compact">
+          <h2>Shop items</h2>
           <div class="library-filters">
             <input id="librarySearch" class="search-input inline-search" type="search" placeholder="Search item name or effect..." />
             <select id="librarySlotFilter" aria-label="Filter by slot category">
@@ -445,23 +468,6 @@
             </label>
           </div>
         </div>
-
-        <section id="guide" class="panel-card">
-          <h2>Hero matchups &amp; item counters</h2>
-          <p class="muted">Find a hero for their four abilities and three game phases, or look up a purchase. Extra records include alternate forms and internal entries.</p>
-          <div class="record-controls">
-            <input id="guideQuery" type="search" placeholder="Hero, ability, item or ID" aria-label="Search matchups and game records">
-            <select id="guideFilter" aria-label="Record type">
-              <option value="">All records</option><option value="hero">Playable heroes</option>
-              <option value="ability">Abilities</option><option value="shop">Scannable items</option>
-              <option value="special">Other shop entries</option><option value="inactive">Unlisted upgrades</option>
-              <option value="weapon">Weapons</option>
-            </select>
-            <span id="guideCount" class="muted" role="status"></span>
-          </div>
-          <div id="guideResults"></div>
-          <button class="btn btn-ghost btn-sm" id="guideMore" hidden>Show more</button>
-        </section>
         <div id="libraryGrid" class="library-grid"></div>
       </section>
 

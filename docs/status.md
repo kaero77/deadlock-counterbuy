@@ -1,8 +1,16 @@
-# Deadlock Counterbuy | Windows v0.6.4 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.6.5 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.4) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.5) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Library and startup in v0.6.5
+
+- The desktop window shows the Counterbuy logo while restoring your saved Live Companion mode. The web dashboard still opens on Match Analyzer.
+- The guide opens on playable heroes. Switch to Abilities or Scannable items for separate results. The shop filters now sit beside the shop list.
+- The standard shop, picker, recommendations and screenshot scanner exclude 69 Christmas items. Archived purchases retain their names and icons. No saved data is deleted.
+
+**Checks** — 55 Python tests and seven JavaScript suites passed. Headless Edge with a simulated desktop bridge and delayed settings showed My Game on the first visible dashboard frame. The synced fixture returned 44 playable heroes and 173 standard shop items. The supplied early and mid-game scoreboard sequence matched all 48 expected enemy items and displayed 24 kit abilities. The scanner flagged Spirit Snatch, Guardian Ward and Healing Rite for review. This test covers the supplied screenshots. Native startup on the installed Windows copy remains unverified.
 
 ## Match changes and purchase advice in v0.6.4
 

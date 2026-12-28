@@ -40,6 +40,7 @@ function loadGuide() {
     }
     for(const [id,record] of Object.entries(records)) {
       byCode.set(record.code,id);
+      if(seasonalCodes.has(record.code)) continue;
       const owners=(record.heroes || []).map(h=>heroes[h]?.name).filter(Boolean);
       if(heroes[record.related]) owners.push(heroes[record.related].name);
       rows.push({id,group:record.group,name:record.name,terms:record.code+" "+owners.join(" ")});
@@ -114,7 +115,7 @@ async function guideLibrary() {
   let limit=12;
   function search() {
     const query=$("guideQuery").value.trim().toLowerCase(), filter=$("guideFilter").value;
-    const matches=data.rows.filter(r=>(!filter || filter===r.group) &&
+    const matches=data.rows.filter(r=>filter===r.group &&
       (!query || r.id===query || (r.name+" "+r.terms).toLowerCase().includes(query)));
     $("guideCount").textContent=matches.length+" results";
     $("guideMore").hidden=limit>=matches.length;
@@ -125,7 +126,14 @@ async function guideLibrary() {
         <small>${guideGroups[row.group]} · ${row.id}</small></span></button>`;
     }).join("");
   }
-  $("guideQuery").oninput=$("guideFilter").onchange=()=>{limit=12;search();};
+  $("guideQuery").oninput=()=>{limit=12;search();};
+  $("guideFilter").onchange=()=>{
+    const query=$("guideQuery");
+    query.value="";
+    query.placeholder={hero:"Hero name, ability or ID",ability:"Ability, hero or ID",shop:"Item name or ID"}[$("guideFilter").value];
+    limit=12;
+    search();
+  };
   $("guideMore").onclick=()=>{limit+=24;search();};
   search();
 }

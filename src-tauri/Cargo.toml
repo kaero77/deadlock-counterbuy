@@ -1,6 +1,6 @@
 [package]
 name = "deadlock-counterbuy"
-version = "0.6.4"
+version = "0.6.5"
 description = "Standalone Windows companion for Deadlock Counterbuy"
 authors = ["Deadlock Counterbuy contributors"]
 edition = "2021"

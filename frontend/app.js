@@ -399,6 +399,7 @@ async function loadLiveSettings() {
   $("performanceMode").value = state.performanceMode;
   $("liveFocus").value = settings.build_focus || "balanced";
   updateMemoryMode();
+  return settings;
 }
 
 /* ---------- Tabs ---------- */
@@ -1403,22 +1404,33 @@ function bindEvents() {
 }
 
 async function init() {
-  bindEvents();
-  bindPlaybook();
-  if (DESKTOP_MODE) switchTab("live");
-  if (DESKTOP_MODE) checkDesktopForUpdates(true);
+  if (!DESKTOP_MODE) document.body.classList.remove("starting");
   try {
+    bindEvents();
+    bindPlaybook();
+    if (DESKTOP_MODE) {
+      switchTab("live");
+      checkDesktopForUpdates(true);
+    }
     await loadHealth(await waitForBackend());
     const activeTab = document.querySelector(".nav-tab.active")?.dataset.tab;
     if (["library", "draft"].includes(activeTab)) switchTab(activeTab);
     baseKits = await fetch("abilities/kits.json").then(r=>r.json()).catch(()=>({}));
-    await loadLiveSettings();
+    const settings = await loadLiveSettings();
+    if (DESKTOP_MODE) {
+      // Restore My Game before the first paint, independently of WebSocket timing.
+      latestLiveSnapshot = await apiFetch("/api/live", {signal: AbortSignal.timeout(2500)})
+        .catch(() => ({connection_status: settings.local_only ? "local_game" : "backend_disconnected", players: []}));
+      renderLiveDashboard(latestLiveSnapshot);
+    }
     runDraftAnalysis();
     connectLiveStream();
     // Git-based self-update applies only to the source checkout, not the packaged app.
     if (!DESKTOP_MODE) setTimeout(() => checkForAppUpdates(true), 1200);
   } catch (err) {
     showToast(`Startup error: ${err.message}`);
+  } finally {
+    document.body.classList.remove("starting");
   }
 }
 

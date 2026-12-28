@@ -172,8 +172,9 @@ const shopCatalog = [["upgrade_clip_size", "Extended Magazine", 1548066885],
     ["upgrade_shadow_strike", "Shadow Strike", 2319629810],
     ["upgrade_bulletshredimbue", "Ballistic Enchantment", 3294954488],
     ["upgrade_rechargingbullets", "Recharging Rush", 1763073141],
-    ["upgrade_goose_egg", "Golden Goose Egg", 2462046703],
-    ["upgrade_hand_warmers", "Hand Warmers", 3600916897],
+    ["upgrade_goose_egg", "Golden Goose Egg", 2462046703]];
+// Keep archived purchases resolvable by name, code and ID.
+const seasonalCatalog = [["upgrade_hand_warmers", "Hand Warmers", 3600916897],
     ["upgrade_icicle_rounds", "Icicle Rounds", 547493558],
     ["upgrade_stocking_stuffer", "Stocking Stuffer", 1941450526],
     ["upgrade_christmas_cracker", "Christmas Cracker", 382309054],
@@ -242,9 +243,10 @@ const shopCatalog = [["upgrade_clip_size", "Extended Magazine", 1548066885],
     ["upgrade_not_a_snowman", "Not A Snowman", 71008798],
     ["upgrade_six_geese_a_laying", "Six Geese A Laying", 1708849286],
     ["upgrade_six_geese_a_laying_hatched", "Six Geese A Laying Hatched", 3644184391]];
+const seasonalCodes = new Set(seasonalCatalog.map(([code])=>code));
 const shopIcon = (() => {
   const files = new Map();
-  for (const [key,name,id] of shopCatalog) {
+  for (const [key,name,id] of shopCatalog.concat(seasonalCatalog)) {
     files.set(key,id);
     files.set(name,id);
     files.set(String(id),id);

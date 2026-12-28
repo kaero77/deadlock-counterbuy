@@ -154,8 +154,7 @@ function setupInventory() {
       else { image.drawImage(frame,0,0,source.width,source.height); frame.close(); }
       ctx.drawImage(source,0,0);
       if (!templates) {
-        const refs = (await Promise.all(["item-templates.json","event-templates.json"]
-          .map(async file=>(await fetch(file)).json()))).flat();
+        const refs = await (await fetch("item-templates.json")).json();
         templates = refs.map(([key,name,raw]) => ({
           key,name,vector:itemVector(Uint8Array.from(atob(raw), c=>c.charCodeAt(0)),3)
         }));
@@ -700,7 +699,7 @@ async function setupTabScan() {
     status.textContent="Enemy side changed. Clear previous observations if switching teams.";
   };
   async function prepare(generation) {
-        const [refs,items,playable,events]=await Promise.all(["hud-templates.json","item-templates.json","abilities/matchups.json","event-templates.json"].map(async file=>{
+        const [refs,items,playable]=await Promise.all(["hud-templates.json","item-templates.json","abilities/matchups.json"].map(async file=>{
           const resp=await fetch(file);
           if(!resp.ok) throw Error("Missing local templates. Check for updates.");
           return resp.json();
@@ -715,7 +714,7 @@ async function setupTabScan() {
             rejectPending?.(error);
             releaseWorker();
           };
-          worker.postMessage({refs:refs.filter(([id])=>playable[id]),items:items.concat(events)});
+          worker.postMessage({refs:refs.filter(([id])=>playable[id]),items});
         });
   }
   async function readBoard(file=null) {

@@ -34,7 +34,7 @@ from .config import (
     THREAT_LABELS,
 )
 from .counter_engine import parse_match_metadata, recommend_counter_items
-from .database import get_db, get_meta, init_db, row_to_hero, row_to_item, set_meta, utc_now_iso
+from .database import SEASONAL_NAMES, SHOP_WHERE, get_db, get_meta, init_db, row_to_hero, row_to_item, set_meta, utc_now_iso
 from .deadlock_client import DeadlockAPIClient, DeadlockAPIError
 from .live_advice import purchase_options, score_live
 from .live_tracking import LiveRateLimit, LiveTrackingError, RelayUnavailable, asset_index, fill_live_ids, player_patch, stream_live_table
@@ -714,10 +714,10 @@ def create_app(
     def api_health() -> dict[str, Any]:
         with get_db(db_path) as conn:
             hero_count = conn.execute("SELECT COUNT(*) FROM heroes").fetchone()[0]
-            item_count = conn.execute("SELECT COUNT(*) FROM items WHERE item_type = 'upgrade'").fetchone()[0]
-            counter_count = conn.execute(
-                "SELECT COUNT(*) FROM items WHERE item_type = 'upgrade' AND counter_tags_json != '{}'"
-            ).fetchone()[0]
+            item_count, counter_count = conn.execute(
+                f"SELECT COUNT(*), COUNT(NULLIF(counter_tags_json, '{{}}')) FROM items WHERE {SHOP_WHERE}",
+                tuple(SEASONAL_NAMES),
+            ).fetchone()
             match_count = conn.execute("SELECT COUNT(*) FROM matches").fetchone()[0]
             draft_count = conn.execute("SELECT COUNT(*) FROM saved_drafts").fetchone()[0]
             data_source = get_meta(conn, "data_source", "verified_baseline")
@@ -845,8 +845,8 @@ def create_app(
         threats_only: bool = Query(default=False),
         search: str = Query(default="", max_length=60),
     ) -> dict[str, Any]:
-        clauses = ["item_type = 'upgrade'"]
-        params: list[Any] = []
+        clauses = [SHOP_WHERE]
+        params: list[Any] = list(SEASONAL_NAMES)
         if slot_type.strip().lower() in ("weapon", "vitality", "spirit"):
             clauses.append("slot_type = ?")
             params.append(slot_type.strip().lower())

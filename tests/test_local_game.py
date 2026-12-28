@@ -6,12 +6,31 @@ from unittest.mock import AsyncMock, patch
 
 from fastapi.testclient import TestClient
 
+from backend.database import SEASONAL_NAMES, get_db, row_to_item
 from backend.local_game import buy_plan_event
 from backend.main import create_app
 from backend.match_log import LobbyTail
 
 
 class LocalTests(unittest.TestCase):
+    def test_event_items_archived_after_sync(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "db"
+            with TestClient(create_app(path, AsyncMock())) as client:
+                before = client.get("/api/health").json()["counts"]
+                with get_db(path) as conn:
+                    conn.executemany(
+                        "INSERT INTO items (class_name,name,updated_at,counter_tags_json) VALUES (?,?,?,?)",
+                        [(key, key, "today", '{"heal": 1}') for key in SEASONAL_NAMES],
+                    )
+                    archived = conn.execute("SELECT * FROM items WHERE class_name='upgrade_hand_warmers'").fetchone()
+                    self.assertEqual(row_to_item(archived)["name"], "Hand Warmers")
+                self.assertEqual(client.get("/api/health").json()["counts"], before)
+                rows = client.get("/api/items").json()["items"]
+                self.assertTrue(rows)
+                self.assertFalse({r["class_name"] for r in rows}.intersection(SEASONAL_NAMES))
+                self.assertEqual(client.get("/api/items?search=hand_warmers").json()["items"], [])
+
     def test_buy_plan_team_only(self):
         text = "[Panorama] [BuyPlan] план: Kelvin vs Vindicta, Infernus | куплено 2 | дальше: Ricochet"
         self.assertEqual(buy_plan_event(text.encode()), (3, 1))
