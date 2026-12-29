@@ -1,8 +1,17 @@
-# Deadlock Counterbuy | Windows v0.6.8 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.6.9 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.8) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.9) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Resume My Game in v0.6.9
+
+- If Counterbuy closes during a match, reopen it and choose **Resume match** within three hours of the last saved change. Check the time and enemy count first. Use **Discard** if you have moved on. New observations replace a pending save.
+- The roster starts empty until you choose. Resume restores local enemy builds, your scanned purchases, review flags, corrections and up to 60 timeline entries. Counterbuy recomputes advice. Check the selected hero, restart the Steam watcher if needed and scan a fresh scoreboard with Tab and F12.
+- The desktop and overlay label restored advice until a fresh scoreboard arrives. Clear observations or exit My Game between matches. Counterbuy also clears observations when it detects Deadlock closing.
+- One local SQLite save holds observations and a screenshot fingerprint. It excludes image files, account IDs, player names, the wallet, manual phase selection and public broadcasts. Steam manages the screenshots it saves separately. Recovery starts with this version. Install between matches.
+
+**Verification** — 69 Python tests and seven JavaScript suites passed. A forced shutdown of the packaged backend using an isolated database preserved a corrected purchase and its timeline. Clearing the roster prevented recovery after the next restart. Headless Edge with a simulated desktop bridge confirmed the resume prompt, side and hero selection, fresh-scan indicator, purchase edits and overlay budget changes. The later of two replayed scoreboards matched 48 enemy purchases and 24 ability entries, with three purchases marked for review. Other matches and layouts can differ. No new in-game resource measurement was taken for this release.
 
 ## Safer scans and enemy builds in v0.6.8
 

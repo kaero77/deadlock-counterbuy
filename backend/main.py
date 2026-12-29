@@ -35,6 +35,7 @@ from .config import (
     THREAT_LABELS,
 )
 from .counter_engine import parse_match_metadata, recommend_counter_items
+from .recovery import Decision, Recovery
 from .database import SEASONAL_NAMES, SHOP_WHERE, get_db, get_meta, init_db, row_to_hero, row_to_item, set_meta, utc_now_iso
 from .deadlock_client import DeadlockAPIClient, DeadlockAPIError
 from .live_advice import purchase_options, score_live
@@ -170,6 +171,7 @@ def create_app(
     refresh_advice = None
     local_builds = {}
     slot_heroes = {}
+    recovery = Recovery(db_path)
     local_context = {}
     sale_evidence = {}
     last_board = None
@@ -194,7 +196,7 @@ def create_app(
     patch_pending = asyncio.Event()
 
     def snapshot():
-        return {**live_current, "patch_status": dict(patch_status), "log_ready": log_ready, "watch_checked": watch_checked, "game_running": game_running, "auto_detect": live_settings["auto_detect"],
+        return {**live_current, "recovery": recovery.summary(), "recovery_warning": recovery.warning, "patch_status": dict(patch_status), "log_ready": log_ready, "watch_checked": watch_checked, "game_running": game_running, "auto_detect": live_settings["auto_detect"],
                 "account_saved": bool(live_settings.get("account_id"))}
 
     async def refresh_catalog(manual=False):
@@ -509,6 +511,18 @@ def create_app(
             })
             await publish_live(force=True)
 
+    def reset_local():
+        nonlocal last_board
+        if live_settings.get("local_only"):
+            recovery.clear()
+        last_board = None
+        local_builds.clear()
+        slot_heroes.clear()
+        pending_lineup.clear()
+        sale_evidence.clear()
+        local_context.clear()
+        local_changes.clear()
+
     def local_pairs(missing, uncertain):
         result = {}
         for hero, keys in local_builds.items():
@@ -558,6 +572,7 @@ def create_app(
                             prices=[{"name": i["name"], "cost": i["cost"], "class_name": i["class_name"],
                                      "credit": i.get("credit", 0)} for i in ranked if i.get("cost")],
                             source_note="Local observations only. No spectator or Watch requests.")
+        recovery.save(local_builds, slot_heroes, local_context, live_current, last_board)
         await publish_live()
 
     async def local_loop():
@@ -591,8 +606,10 @@ def create_app(
                     pending_lineup.clear()
                     sale_evidence.clear()
                     new = {hero: local_builds.get(hero, []) for hero in team}
-                    if new != local_builds or (not team and local_context):
+                    if new != local_builds or (not team and (local_context or recovery.pending)):
                         if not team:
+                            if recovery.pending:
+                                recovery.clear()
                             local_context.clear()
                         local_changes.clear()
                         local_builds.clear()
@@ -722,6 +739,7 @@ def create_app(
                 refresh_guide(json.loads(get_meta(conn, "guide_patch", "{}")))
             check_build()
             if live_settings.get("local_only"):
+                recovery.load()
                 await publish_local()
                 auto_detection_task = asyncio.create_task(local_loop())
             elif live_settings["auto_detect"] and live_settings["account_id"]:
@@ -1135,6 +1153,8 @@ def create_app(
         if auto_detection_task and not auto_detection_task.done():
             auto_detection_task.cancel()
             await asyncio.gather(auto_detection_task, return_exceptions=True)
+        if live_settings.get("local_only"):
+            reset_local()
         live_settings["local_only"] = False
         live_settings["auto_detect"] = enabled
         if "account_id" in payload.model_fields_set:
@@ -1160,13 +1180,8 @@ def create_app(
         live_task = None
         auto_detection_task = None
         live_settings["auto_detect"] = False
+        reset_local()
         live_settings["local_only"] = False
-        local_builds.clear()
-        slot_heroes.clear()
-        pending_lineup.clear()
-        sale_evidence.clear()
-        local_context.clear()
-        local_changes.clear()
         with get_db(db_path) as conn:
             set_meta(conn, "live_settings_json", json.dumps(live_settings))
         live_current.clear()
@@ -1205,8 +1220,32 @@ def create_app(
             await publish_local(missing, uncertain=uncertain)
             return {"updated": True}
         live_current.update(missing=missing, uncertain=uncertain)
+        recovery.save(local_builds, slot_heroes, local_context, live_current, last_board)
         await publish_live()
         return {"updated": False}
+
+    @app.post("/api/live/recovery")
+    async def recover(payload: Decision):
+        nonlocal last_board
+        saved = recovery.pending
+        if not live_settings.get("local_only") or local_builds or not saved or payload.token != recovery.token:
+            raise HTTPException(409, "This save is no longer available.")
+        if payload.action == "discard" or not saved.fresh():
+            recovery.clear()
+            await publish_live()
+            if payload.action == "resume":
+                raise HTTPException(409, "This save expired. Scan a new scoreboard.")
+            return {"resumed": False}
+        match = saved.match
+        recovery.pending = None
+        local_builds.update(match.builds)
+        slot_heroes.update(match.slots)
+        local_context.update(match.context.model_dump(exclude_unset=True, exclude_none=True))
+        local_context.update(session=f"local-{uuid4().hex}", restored=True)
+        last_board = (local_context["session"], (match.frame, match.context.side, match.context.hero))
+        live_current["timeline"] = [event.model_dump() for event in match.timeline]
+        await publish_local(match.missing, uncertain=match.uncertain)
+        return {"resumed": True}
 
     @app.post("/api/live/scoreboard")
     async def scoreboard(payload: Scoreboard):
@@ -1254,6 +1293,7 @@ def create_app(
         missing = {} if replace else dict(live_current.get("missing", {}))
         uncertain = {} if replace else dict(live_current.get("uncertain", {}))
         context = {} if replace else dict(local_context)
+        context.pop("restored", None)
         if payload.side:
             if local_builds and context.get("side", payload.side) != payload.side:
                 raise HTTPException(409, "Enemy side changed. Clear observations before scanning the other side.")
@@ -1423,8 +1463,9 @@ def create_app(
                 raise HTTPException(400, "Clear old enemies before adding a seventh hero.")
         pending_lineup.clear()
         sale_evidence.clear()
-        if new != local_builds or (payload.roster == [] and local_context):
+        if new != local_builds or (payload.roster == [] and (local_context or recovery.pending)):
             if payload.roster == []:
+                recovery.clear()
                 local_context.clear()
             local_changes.clear()
             local_builds.clear()

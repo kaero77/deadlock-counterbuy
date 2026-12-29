@@ -62,7 +62,7 @@ document.addEventListener("visibilitychange", render);
 function render() {
     if (document.hidden) return;
     tabNote.hidden=!!draft || !tabNote.textContent || snapshot.connection_status!=="local_game";
-    document.getElementById("status").textContent = draft ? "Manual draft" : snapshot.connection_status === "local_game" ? "My Game · local" : snapshot.connection_status === "in_match"
+    document.getElementById("status").textContent = draft ? "Manual draft" : snapshot.connection_status === "local_game" ? (snapshot.local_context?.restored ? "Restored · Scan to refresh" : "My Game · local") : snapshot.connection_status === "in_match"
       ? `Match #${snapshot.match_id || "Live"}` : snapshot.connection_status === "relay_unavailable" ? "No broadcast - use Live Draft" : "Live source unavailable";
     const analysis = draft || (snapshot.stale ? null : snapshot.analysis);
     const threats = analysis?.threats || [];

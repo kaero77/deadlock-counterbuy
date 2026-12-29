@@ -6,10 +6,11 @@ A free, open-source Deadlock counter-buying companion built with **Python + Fast
 
 ---
 
-## What It Does Right Now (v0.6.8 desktop release)
+## What It Does Right Now (v0.6.9 desktop release)
 
 - **Made by Kayvee** | [Build status and remaining checks](docs/status.md)
 - **Phase advice** - Compare early, mid and late counters, see enemy abilities and upgrade history, then save a local match snapshot. The phase is estimated from net worth or observed spend and can be overridden.
+- **Resume My Game** - Reopen within three hours of the last saved change and confirm the match before resuming local observations. Scan a fresh scoreboard to update advice. [Recovery details](docs/status.md#resume-my-game-in-v069).
 - **Deadlock updates** - The Windows app watches Steam build changes and refreshes catalog data while Deadlock is closed. See [sync behavior and limitations](docs/status.md#automatic-deadlock-data-updates-in-v052).
 - **Counter Library** - Search the offline ability and item catalog. Compare early, mid and late counters for 44 playable heroes from the library or roster.
 - **My Game** - Select your hero, then hold Tab and press F12 with Steam screenshot watching enabled. Check owned upgrades, enter available souls and remove incorrect observations.

@@ -82,6 +82,25 @@ function updateEditAction() {
   $("ownedApply").textContent=remove ? add?"Replace":"Remove" : "Add item";
 }
 
+let restoredSession;
+function renderRecovery(snapshot) {
+  const save=snapshot.recovery, context=snapshot.local_context;
+  const panel=$("recoveryPanel");
+  panel.classList.toggle("hidden", !save && !context?.restored && !snapshot.recovery_warning);
+  $("resumeGame").hidden=$("discardGame").hidden=!save;
+  panel.dataset.token=save?.token || "";
+  const text=save
+    ? `Saved at ${new Date(save.at*1000).toLocaleTimeString()} · ${save.enemies} ${save.enemies===1?"enemy":"enemies"} · ${save.items} ${save.items===1?"item":"items"}. Resume only if you’re still in this match. A new scan replaces this save.`
+    : context?.restored ? "Restored purchases · Scan a fresh scoreboard to update advice." : "";
+  $("recoveryText").textContent=[text,snapshot.recovery_warning].filter(Boolean).join(" ");
+  if(context?.restored && localHeroes.length && context.session!==restoredSession) {
+    restoredSession=context.session;
+    $("myHero").value=String(context.hero || "");
+    $("tabSide").value=context.side || "right";
+    $("tabSide").disabled=tabEnabled || !!context.hero;
+  }
+}
+
 function renderLocalControls(local, snapshot) {
   renderOwned(local ? snapshot.local_context : null);
   $("tab-live").classList.toggle("my-game-active",local);
@@ -107,6 +126,7 @@ function renderLocalControls(local, snapshot) {
   }
   previousLocal = local;
   if (!local) return;
+  renderRecovery(snapshot);
   const dropdown = $("observedHero");
   const saved = dropdown.value;
   dropdown.replaceChildren(new Option("Unassigned items","0"));
@@ -145,6 +165,15 @@ function renderLocalControls(local, snapshot) {
 }
 
 function setupInventory() {
+  for(const [button,action] of [["resumeGame","resume"],["discardGame","discard"]]) {
+    $(button).onclick=async()=>{
+      const token=$("recoveryPanel").dataset.token;
+      if(!token) return;
+      try {
+        await apiFetch("/api/live/recovery",{method:"POST",body:JSON.stringify({token,action})});
+      } catch(error) { showToast(error.message); }
+    };
+  }
   const status = $("itemStatus"), preview = $("itemPreview"), canvas = $("itemCanvas");
   const file = $("itemImage"), apply = $("applyItems"), matches = $("itemMatches");
   const ctx = canvas.getContext("2d");
