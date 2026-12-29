@@ -41,14 +41,14 @@ function portrait(id, name) {
 }
 function renderBudget(snapshot) {
   if(snapshot?.connection_status!=="local_game") return;
-  const {goal,now,primary,save,detail}=purchasePlan(snapshot,chosenPhase || snapshot.stage,liveWallet(snapshot));
+  const {goal,now,primary,save,detail,needsSlot}=purchasePlan(snapshot,chosenPhase || snapshot.stage,liveWallet(snapshot));
   const count=snapshot.local_context?.owned?.length;
   const summary=[];
-  if(count!=null) summary.push(count+" of your items recognized.");
+  if(count===12) summary.push("Inventory full · upgrades prioritised.");
   if(save && now) summary.push("Alternatively, save "+formatSouls(save)+" for "+goal.name+".");
   if(!Number.isFinite(liveWallet(snapshot))) summary.push("Enter available souls to see what you can buy.");
   $("budgetAdvice").textContent=summary.join(" ");
-  const title=now?"Buy now":save?"Save "+formatSouls(save)+" for":"Target";
+  const title=needsSlot?"Free a slot for":now?"Buy now":save?"Save "+formatSouls(save)+" for":"Target";
   const text=primary ? title+" · "+primary.name+" ("+formatSouls(primary.cost)+")"+(detail?" · vs "+detail:"") :
     "Add enemy observations for counter advice.";
   if($("liveBuy").textContent!==text) $("liveBuy").textContent=text;

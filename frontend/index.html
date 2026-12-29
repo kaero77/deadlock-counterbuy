@@ -193,6 +193,16 @@
                 <span id="tabStatus" role="status">Hold Tab and press F12 with the Steam overlay enabled.</span>
               </div>
               <div class="record-controls"><label>Souls <input type="number" min="0" id="myWallet" placeholder="Optional"></label><span id="budgetAdvice" role="status"></span></div>
+              <details id="myBuild" hidden>
+                <summary id="myBuildSummary"></summary>
+                <div id="ownedItems" aria-label="Your inventory"></div>
+                <div class="record-controls">
+                  <label>Change <select id="ownedFrom"></select></label>
+                  <label>To <select id="ownedTo"></select></label>
+                  <button type="button" id="ownedApply" class="btn btn-primary btn-sm">Add item</button>
+                </div>
+                <p class="muted" id="ownedStatus" role="status"></p>
+              </details>
               <p class="muted">Choose your hero to find enemies and check your purchases automatically. <kbd>Tab</kbd> + <kbd>F12</kbd> saves a Steam screenshot. Two distinct Steam scans can confirm a new match when four or more enemies change. Clear manually for similar lineups.</p>
             </div>
             <details id="manualTools"><summary>Manual scans &amp; settings</summary>

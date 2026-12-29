@@ -50,6 +50,36 @@ class LocalTests(unittest.TestCase):
             self.assertTrue(current["timeline"][0]["event"].startswith("Corrected"))
             self.assertEqual(c.post(url, json=edit).status_code, 409)
 
+    def test_owned_edits_survive_duplicate_and_reject_stale_inventory(self):
+        with tempfile.TemporaryDirectory() as tmp, TestClient(create_app(Path(tmp)/"db", AsyncMock())) as c:
+            c.post("/api/live/local")
+            url = "/api/live/scoreboard"
+            code = "upgrade_metal_skin"
+            card = dict(slot=1, hero=3, items=[code], review=[code])
+            board = dict(side="right", frame_id="a"*32, scans=[card], mine=dict(hero=7, items=[]))
+            c.post(url, json=board).raise_for_status()
+            first = c.get("/api/live").json()
+            session = first["local_context"]["session"]
+            correction = dict(session=session, hero=3, item=code, replacement="upgrade_clip_size")
+            c.post("/api/live/correct", json=correction).raise_for_status()
+            best = c.get("/api/live").json()["prices"][0]["class_name"]
+            edit = dict(session=session, hero=7, expected=[], add=best)
+            owned = "/api/live/owned"
+            self.assertEqual(c.post(owned, json=dict(edit, add="upgrade_hand_warmers")).status_code, 400)
+            c.post(owned, json=edit).raise_for_status()
+            self.assertEqual(c.post(owned, json=edit).status_code, 409)
+            self.assertTrue(c.post(url, json=board).json()["duplicate"])
+            result = c.get("/api/live").json()
+            self.assertEqual(result["local_context"]["owned"], [best])
+            self.assertNotIn(best, [row["class_name"] for row in result["prices"]])
+            self.assertEqual(result["uncertain"], {})
+            self.assertEqual(result["players"][0]["active_items"][0]["class_name"], "upgrade_clip_size")
+            c.post(url, json=dict(board, frame_id="b"*32)).raise_for_status()
+            self.assertEqual(c.get("/api/live").json()["local_context"]["owned"], [])
+            c.post("/api/live/observe", json={"roster": []}).raise_for_status()
+            self.assertEqual(c.post(owned, json=edit).status_code, 409)
+            self.assertTrue(c.post(url, json=board).json()["updated"])
+
     def test_buy_plan_team_only(self):
         text = "[Panorama] [BuyPlan] план: Kelvin vs Vindicta, Infernus | куплено 2 | дальше: Ricochet"
         self.assertEqual(buy_plan_event(text.encode()), (3, 1))

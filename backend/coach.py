@@ -31,6 +31,12 @@ def recipes():
     return {v[0]: v for v in asset_index()["items"].values() if v[2] == "upgrade"}
 
 
+@lru_cache(maxsize=1)
+def standard_items():
+    rows = json.loads((FRONTEND_DIR / "item-templates.json").read_text("utf8"))
+    return frozenset(row[0] for row in rows)
+
+
 def phase_hint(enemies):
     worth = [p["souls"] for p in enemies if isinstance(p.get("souls"), (float, int)) and p["souls"] > 0]
     values = [sum(i.get("cost") or 0 for i in p.get("active_items", [])) for p in enemies]

@@ -29,7 +29,7 @@ def upgrade_prices(catalog, owned):
         if recipe and item.get("cost") and recipe[4] == item["cost"]:
             credit = sum(recipes[k][4] or 0 for k in coach.credit_parts(key, owned))
             if 0 < credit < item["cost"]:
-                item = dict(item, cost=item["cost"] - credit)
+                item = dict(item, cost=item["cost"] - credit, upgrade_credit=credit)
         yield item
 
 
@@ -38,6 +38,10 @@ def score_live(enemies, catalog, owned, focus):
     analysis = recommend_counter_items(enemy_players=enemies, catalog_items=available,
                                        build_focus=focus, limit=max(1, len(available)))
     ranked = analysis["recommendations"]
+    credits = {i["class_name"]: i["upgrade_credit"] for i in available if i.get("upgrade_credit")}
+    for pick in ranked:
+        if pick["class_name"] in credits:
+            pick["credit"] = credits[pick["class_name"]]
     analysis["recommendations"] = ranked[:8]
     analysis["enemy_ranking"] = rank_enemies(enemies)
     analysis.pop("threat_map", None)

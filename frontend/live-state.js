@@ -57,14 +57,18 @@ function purchasePlan(snapshot, stage, wallet) {
   if(snapshot.stale || snapshot.connection_status!=="local_game") return {};
   const phase=snapshot.analysis?.coach?.options?.[stage] || [];
   const ranked=snapshot.prices || [];
-  const goal=phase[0] || ranked[0];
+  const full=snapshot.local_context?.owned?.length>=12;
+  const fits=item=>!full || item.credit>0;
+  const possible=phase.find(fits) || ranked.find(fits);
+  const goal=possible || phase[0] || ranked[0];
+  const needsSlot=!!goal && !possible;
   const budget=Number.isInteger(wallet) && wallet>=0 && wallet<=1000000;
-  const affordable=item=>item.cost>0 && item.cost<=wallet;
+  const affordable=item=>fits(item) && item.cost>0 && item.cost<=wallet;
   const now=budget ? phase.find(affordable) || ranked.find(affordable) : null;
   const primary=now || goal;
   const save=budget && goal?.cost>wallet ? goal.cost-wallet : 0;
   const reason=primary?.reasons?.[0];
   const detail=reason ? reason.hero+" · "+reason.ability :
     snapshot.analysis?.recommendations?.find(r=>r.class_name===primary?.class_name)?.countered_heroes?.join(", ");
-  return {goal,now,primary,save,detail};
+  return {goal,now,primary,save,detail,needsSlot};
 }

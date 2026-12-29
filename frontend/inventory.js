@@ -45,7 +45,45 @@ function identifyItem(features, templates, translucent=false) {
 }
 
 let previousLocal = false, localHeroes = [];
+let displayedBuild="";
+function renderOwned(context) {
+  const panel=$("myBuild");
+  panel.hidden=!context?.hero || !context.session;
+  if(panel.hidden) {
+    panel.open=false;
+    displayedBuild="";
+    return;
+  }
+  const {owned,session,hero}=context;
+  const signature=JSON.stringify([session,hero,owned]);
+  if(displayedBuild===signature) return;
+  displayedBuild=signature;
+  const from=$("ownedFrom"), to=$("ownedTo");
+  const names=new Map(shopCatalog);
+  const label=key=>names.get(key) || key.replace(/^upgrade_/,"").replaceAll("_"," ");
+  $("myBuildSummary").textContent="My inventory · "+owned.length+"/12 · Edit";
+  $("ownedItems").innerHTML=owned.map(key=>
+    `<button type="button" data-owned="${esc(key)}" title="Edit ${esc(label(key))}">${shopIcon({class_name:key})}${esc(label(key))}</button>`
+  ).join("") || "No items recognized.";
+  const add=new Option("Add a purchase","");
+  add.disabled=owned.length>=12;
+  from.replaceChildren(add,...owned.map(key=>new Option(label(key),key)));
+  from.value=add.disabled ? owned[0] : "";
+  to.replaceChildren(new Option("Choose purchase",""),...shopCatalog.filter(([key])=>!owned.includes(key))
+    .sort((a,b)=>a[1].localeCompare(b[1])).map(([key,name])=>new Option(name,key)));
+  $("ownedStatus").textContent="Changes update prices and counters until a new scan. Select an item to replace or remove it.";
+  updateEditAction();
+}
+
+function updateEditAction() {
+  const remove=$("ownedFrom").value, add=$("ownedTo").value;
+  $("ownedTo").options[0].textContent=remove?"Remove item":"Choose purchase";
+  $("ownedApply").disabled=!remove && !add;
+  $("ownedApply").textContent=remove ? add?"Replace":"Remove" : "Add item";
+}
+
 function renderLocalControls(local, snapshot) {
+  renderOwned(local ? snapshot.local_context : null);
   $("tab-live").classList.toggle("my-game-active",local);
   $("localClear").classList.toggle("hidden",!local);
   $("publicHint").classList.toggle("hidden",local);
@@ -278,6 +316,28 @@ function setupInventory() {
     const player=latestLiveSnapshot.players.find(p=>p.hero_id===hero);
     if(player) send({hero,items:player.active_items.map(i=>i.class_name).filter(k=>k!==button.dataset.removeItem)});
   });
+  $("ownedFrom").onchange=$("ownedTo").onchange=updateEditAction;
+  $("ownedItems").onclick=event=>{
+    const key=event.target.closest("[data-owned]")?.dataset.owned;
+    if(!key) return;
+    $("ownedFrom").value=key;
+    $("ownedTo").value="";
+    updateEditAction();
+    $("ownedTo").focus();
+  };
+  $("ownedApply").onclick=async()=>{
+    if(!displayedBuild) return;
+    const [session,hero,expected]=JSON.parse(displayedBuild);
+    const change={session,hero,expected,remove:$("ownedFrom").value || null,add:$("ownedTo").value || null};
+    $("ownedApply").disabled=true;
+    try {
+      await apiFetch("/api/live/owned",{method:"POST",body:JSON.stringify(change)});
+      showToast("Inventory updated.");
+    } catch(e) {
+      $("ownedStatus").textContent=e.message;
+      updateEditAction();
+    }
+  };
   $("myWallet").oninput=()=>{renderBudget(latestLiveSnapshot);renderPlaybook(latestLiveSnapshot);sharePhase();};
   apply.onclick = () => {
     const items = [...matches.querySelectorAll("input:checked")].map(c=>c.value);
@@ -802,6 +862,10 @@ async function setupTabScan() {
       if(generation!==tabGeneration || latestLiveSnapshot?.connection_status!=="local_game") return;
       const result=await apiFetch("/api/live/scoreboard",{method:"POST",body:JSON.stringify(board)});
       if(generation!==tabGeneration) return;
+      if(result.duplicate) {
+        status.textContent="Same screenshot · kept your edits. Press Tab + F12 for a new scan.";
+        return;
+      }
       if(result.confirm_lineup) {
         status.textContent="Possible new match. Take another Tab + F12 screenshot within two minutes to confirm. Previous roster kept.";
         return;

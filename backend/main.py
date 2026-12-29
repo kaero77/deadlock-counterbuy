@@ -67,6 +67,14 @@ class Observation(BaseModel):
     roster: list[int] | None = Field(default=None, max_length=6)
 
 
+class OwnedEdit(BaseModel):
+    session: str
+    hero: int
+    expected: list[str] = Field(max_length=12)
+    remove: str | None = None
+    add: str | None = None
+
+
 class ItemCorrection(BaseModel):
     session: str
     hero: int
@@ -161,6 +169,7 @@ def create_app(
     slot_heroes = {}
     local_context = {}
     sale_evidence = {}
+    last_board = None
     pending_lineup = {}
     local_changes = {}
     local_clear = asyncio.Event()
@@ -531,7 +540,8 @@ def create_app(
         live_current.update(uncertain=uncertain, missing=missing, stage=stage, stage_source=source, timeline=timeline, connection_status="local_game", connected=False, source="local_game",
                             players=players, players_count=len(players), enemy_team=team, enemy_players=players,
                             local_context=dict(local_context), analysis=analysis,
-                            prices=[{"name":i["name"], "cost":i["cost"], "class_name":i["class_name"]} for i in ranked if i.get("cost")],
+                            prices=[{"name": i["name"], "cost": i["cost"], "class_name": i["class_name"],
+                                     "credit": i.get("credit", 0)} for i in ranked if i.get("cost")],
                             source_note="Local observations only. No spectator or Watch requests.")
         await publish_live()
 
@@ -1176,6 +1186,7 @@ def create_app(
 
     @app.post("/api/live/scoreboard")
     async def scoreboard(payload: Scoreboard):
+        nonlocal last_board
         if not live_settings.get("local_only"):
             raise HTTPException(409, "Start My Game before scanning.")
         index = asset_index()
@@ -1189,7 +1200,14 @@ def create_app(
         mine = payload.mine
         if mine and (str(mine.hero) not in index["heroes"] or not set(mine.items) <= known or mine.hero in lineup):
             raise HTTPException(400, "Check your hero and enemy side.")
+        # Replaying the last screenshot must not undo manual corrections.
+        # A different buyer or side is an intentional reinterpretation.
+        frame_signature = (payload.frame_id, payload.side, mine.hero if mine else None)
         replace = payload.replace_roster
+        if (payload.frame_id and payload.side and not replace and local_context.get("session")
+                and last_board == (local_context["session"], frame_signature)):
+            pending_lineup.clear()
+            return {"updated": False, "duplicate": True}
         auto_reset = False
         if (not replace and payload.watched and payload.frame_id and payload.side
                 and len(slot_heroes) == 6 and len(set(lineup)) == 6 and all(lineup)
@@ -1288,6 +1306,8 @@ def create_app(
             slot_heroes.clear()
         slot_heroes.update(slots)
         missing = {k: v for k, v in missing.items() if v and int(k) in new}
+        if payload.side:
+            last_board = (context["session"], frame_signature)
         if local_builds == new and context == local_context:
             if missing != live_current.get("missing", {}) or uncertain != live_current.get("uncertain", {}):
                 live_current["uncertain"] = uncertain
@@ -1310,6 +1330,29 @@ def create_app(
         await publish_local(missing, inferred, uncertain)
         return {"updated": True, "auto_reset": auto_reset}
 
+    @app.post("/api/live/owned")
+    async def edit_owned(payload: OwnedEdit):
+        owned = local_context.get("owned", [])
+        if (not live_settings.get("local_only") or payload.session != local_context.get("session")
+                or payload.hero != local_context.get("hero") or payload.expected != owned):
+            raise HTTPException(409, "Inventory changed. Check the current items and try again.")
+        updated = set(owned)
+        if payload.remove is not None:
+            if payload.remove not in updated:
+                raise HTTPException(400, "Item is no longer in your inventory.")
+            updated.remove(payload.remove)
+        if payload.add is not None:
+            if payload.add not in coach.standard_items() or payload.add in updated:
+                raise HTTPException(400, "Choose a different standard item.")
+            if len(updated) >= 12:
+                raise HTTPException(400, "Inventory full. Select an item to replace.")
+            updated.add(payload.add)
+        if updated == set(owned):
+            return {"updated": False}
+        local_context["owned"] = sorted(updated)
+        await publish_local()
+        return {"updated": True}
+
     @app.post("/api/live/correct")
     async def correct_item(payload: ItemCorrection):
         hero, old, key = payload.hero, payload.item, payload.replacement
@@ -1318,7 +1361,7 @@ def create_app(
         if (not live_settings.get("local_only") or payload.session != local_context.get("session")
                 or old not in flagged or old not in items):
             raise HTTPException(409, "The roster changed. Review the latest scan.")
-        if key != old and (key in items or key not in coach.recipes() or key in SEASONAL_NAMES):
+        if key != old and (key in items or key not in coach.standard_items()):
             raise HTTPException(400, "Choose a different standard item.")
         uncertain = dict(live_current["uncertain"])
         uncertain.pop(str(hero))

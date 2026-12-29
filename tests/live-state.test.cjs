@@ -42,3 +42,12 @@ assert.equal(context.purchasePlan(local,"early",0).save,3200);
 assert.equal(context.purchasePlan(local,"early",null).primary,goal);
 assert.equal(context.purchasePlan(local,"late",800).primary,other);
 assert.equal(context.purchasePlan({...local,stale:true},"early",800).primary,undefined);
+
+const packed={...local,local_context:{owned:Array(12).fill("item")}};
+assert.equal(context.purchasePlan(packed,"early",9999).needsSlot,true);
+assert.equal(context.purchasePlan(packed,"early",9999).now,undefined);
+const upgrade={...other,credit:800};
+const withUpgrade={...packed,prices:[upgrade]};
+assert.equal(context.purchasePlan(withUpgrade,"early",800).now,upgrade);
+assert.equal(context.purchasePlan(withUpgrade,"early",700).save,100);
+assert.equal(context.purchasePlan(withUpgrade,"early",700).needsSlot,false);

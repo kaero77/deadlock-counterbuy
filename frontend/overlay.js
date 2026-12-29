@@ -75,7 +75,7 @@ function render() {
     const plan=draft ? {} : purchasePlan(snapshot,stage,wallet);
     const pick=plan.primary || analysis?.coach?.options[stage]?.[0];
     const ranked=analysis?.recommendations || [];
-    const priority=plan.now ? "Buy · "+pick.cost.toLocaleString() : plan.save ? "Save "+plan.save.toLocaleString() :
+    const priority=plan.needsSlot ? "Needs slot" : plan.now ? "Buy · "+pick.cost.toLocaleString() : plan.save ? "Save "+plan.save.toLocaleString() :
       stage ? stage+" game" : "Target";
     const lead=pick ? [{...pick,priority}] : [];
     if(plan.now && plan.save) lead.push({...plan.goal,priority:"Save "+plan.save.toLocaleString()});

@@ -1660,3 +1660,13 @@ html.quiet *, html.quiet *::before, html.quiet *::after { animation:none!importa
 #fixItem select { display:block; width:100%; margin:8px 0; }
 #fixStatus, #diagnostics { margin:12px 0; color:#d8caea; line-height:1.7; }
 #liveBuy { color:#e5d4ff; font-weight:600; }
+
+#myBuild { margin:10px 0; border-top:1px solid #372848; padding-top:9px; }
+#myBuild summary { color:#d4b6ff; font-weight:600; cursor:pointer; width:fit-content; }
+#ownedItems { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0; }
+#ownedItems button {
+  display:inline-flex; align-items:center; gap:6px; color:#eee5ff; background:#21182e;
+  border:1px solid #45335b; border-radius:8px; font:inherit; padding:4px 8px; cursor:pointer;
+}
+#ownedItems button:is(:hover,:focus-visible) { border-color:#bb8dff; }
+#ownedStatus { margin:6px 0; }

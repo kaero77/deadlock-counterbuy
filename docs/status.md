@@ -1,8 +1,27 @@
-# Deadlock Counterbuy | Windows v0.6.6 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.6.7 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.6) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.7) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Personal inventory and duplicate scans in v0.6.7
+
+- Open My inventory under My Game after scanning with your hero selected or detected. Add, replace or remove purchases to update upgrade costs and counter advice. A newer scan can change your inventory again.
+- Repeating the most recent screenshot with the same hero and side keeps manual corrections. Replace from next scan deliberately bypasses this protection.
+- With 12 recognized items, the desktop and overlay prioritise upgrades that use owned components. Other phase picks show when you need a free slot.
+
+**Checks** — 58 Python tests and seven JavaScript suites passed. The Edge replay of the supplied match confirmed 48 enemy purchases and 24 ability entries. Adding, replacing and removing Wraith's items worked. Replaying the last frame preserved both personal and enemy corrections. The window and overlay responded to wallet changes. Duplicate detection uses the most recent scanned scoreboard fingerprint in the current session. It does not keep the screenshot.
+
+**Windows measurements** — Standalone test build with a temporary database and synthetic inventory data. Deadlock was closed. CPU is averaged across logical processors. Memory is private resident memory across the process tree at the end of each interval.
+
+| State | Seconds | CPU | Private resident MiB |
+| --- | ---: | ---: | ---: |
+| Desktop open | 12 | 0.024% | 162.1 |
+| Minimised | 12 | 0.016% | 87.7 |
+| Six full enemy inventories | 10 | 0.049% | 144.7 |
+| Overlay and companion open | 8 | 0.085% | 203.2 |
+
+The open desktop exceeded the 150 MB target. WebView2 used 81.9 MiB, Python 72.4 MiB and the Rust shell 7.9 MiB. The overlay sample had 123.6 MiB in WebView2. Twelve local recommendation calls averaged 5.373 ms. The window was minimised during the changing-build sample, so that interval is excluded. These samples do not establish in-game performance.
 
 ## Team detection, purchase review and budget advice in v0.6.6
 

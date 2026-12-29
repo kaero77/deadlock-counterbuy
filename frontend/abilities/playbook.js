@@ -11,13 +11,14 @@ function liveWallet(snapshot) {
   const value=$("myWallet").valueAsNumber;
   return Number.isInteger(value) && value>=0 && value<=1000000 ? value : null;
 }
-function optionCard(item,wallet) {
+function optionCard(item,wallet,full=false) {
   const cost=item.cost.toLocaleString();
-  const budget=wallet==null ? cost+" souls" : wallet>=item.cost ? "Buy now · "+cost : "Save "+(item.cost-wallet).toLocaleString()+" more";
+  const blocked=full && !item.credit;
+  const budget=blocked?"Needs slot · "+cost:wallet==null ? cost+" souls" : wallet>=item.cost ? "Buy now · "+cost : "Save "+(item.cost-wallet).toLocaleString()+" more";
   const lines=item.reasons.map(r=>`<div><b>${esc(r.hero)} · ${esc(r.ability)}</b><p>${esc(r.tip)}</p></div>`);
   return `<article class="coach-option">
     <div class="coach-name">${shopIcon(item)}<strong>${esc(item.name)}</strong>
-      <span class="${wallet!=null && wallet>=item.cost?"in-budget":""}">${esc(budget)}</span></div>
+      <span class="${!blocked && wallet!=null && wallet>=item.cost?"in-budget":""}">${esc(budget)}</span></div>
     ${item.credit ? `<p>Upgrade from ${esc(item.ingredients.join(" + "))} · ${item.credit.toLocaleString()} souls credited</p>` : ""}
     ${lines[0]}${lines.length>1?`<details><summary>+ ${lines.length-1} more matchups</summary>${lines.slice(1).join("")}</details>`:""}
   </article>`;
@@ -38,20 +39,22 @@ function renderPlaybook(snapshot) {
   $("playbook").classList.toggle("hidden",!plan);
   if(!plan) { lastPlan=null; return; }
   const stage=chosenPhase || snapshot.stage, wallet=liveWallet(snapshot);
-  if(lastPlan?.plan===plan && lastPlan.stage===stage && lastPlan.wallet===wallet &&
+  const full=snapshot.local_context?.owned?.length>=12;
+  if(lastPlan?.plan===plan && lastPlan.full===full && lastPlan.stage===stage && lastPlan.wallet===wallet &&
      lastPlan.choice===chosenPhase && lastPlan.source===snapshot.stage_source) return;
-  lastPlan={plan,stage,wallet,choice:chosenPhase,source:snapshot.stage_source};
+  lastPlan={plan,stage,wallet,full,choice:chosenPhase,source:snapshot.stage_source};
   $("phaseTitle").textContent=phaseLabel(stage)+(plan.hero?" · "+plan.hero:"");
   $("phaseSource").textContent=(chosenPhase?"Manual phase":stage?"Estimate · "+snapshot.stage_source:snapshot.stage_source)+
     (plan.preference && plan.preference!=="balanced"?" · "+plan.preference+" focus":"");
   for(const btn of document.querySelectorAll("[data-stage]")) btn.setAttribute("aria-pressed",String(btn.dataset.stage===chosenPhase));
   const choices=[...(plan.options[stage] || [])];
+  if(full) choices.sort((a,b)=>Number(!!b.credit)-Number(!!a.credit));
   // Surface the best affordable alternative without losing the top overall choice.
   if(wallet!=null && choices.length>3) {
-    const first=choices.findIndex(item=>item.cost<=wallet);
+    const first=choices.findIndex(item=>(!full || item.credit) && item.cost<=wallet);
     if(first>=3) choices.splice(1,0,choices.splice(first,1)[0]);
   }
-  const cards=choices.map(x=>optionCard(x,wallet));
+  const cards=choices.map(x=>optionCard(x,wallet,full));
   $("phasePicks").innerHTML=cards.length?cards.slice(0,3).join("")+
     (cards.length>3?`<details class="extra-picks"><summary>All other options (${cards.length-3})</summary>${cards.slice(3).join("")}</details>`:""):
     `<p class="muted">${stage?"No unowned, reviewed picks for this phase. Check the team ranking below.":"Select a phase or track three enemy builds for an estimate."}</p>`;
@@ -63,7 +66,7 @@ function reviewCard(row) {
     <p>${row.match?"Match #"+esc(row.match):"My Game"} · ${row.wallet==null?"Wallet unknown":row.wallet.toLocaleString()+" souls"}</p>
     <p><b>Your purchases</b> · ${esc(row.owned.join(", ")||"None recorded")}</p>${enemies}
     <p><b>Team counters</b> · ${esc(row.counters.join(", ")||"No counters scored")}</p>
-    ${row.options.map(i=>optionCard(i,row.wallet)).join("")}
+    ${row.options.map(i=>optionCard(i,row.wallet,row.owned.length>=12)).join("")}
     ${events?`<details><summary>Purchase and match timeline</summary>${events}</details>`:""}
     <button class="btn btn-ghost btn-sm" data-delete-review="${row.id}">Delete snapshot</button></details>`;
 }
