@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Counterbuy Overlay</title>
+  <link rel="stylesheet" href="overlay.css" />
+</head>
+<body>
+  <main class="overlay-shell">
+    <header class="overlay-head" data-tauri-drag-region>
+      <img src="shop/mark.svg" alt="" width="24" height="24" data-tauri-drag-region><strong data-tauri-drag-region>COUNTERBUY <span>LIVE</span></strong><small data-tauri-drag-region>Made by Kayvee</small>
+      <button id="expand" title="Open full companion">↗</button>
+      <button id="close" title="Hide overlay">×</button>
+    </header>
+    <section class="overlay-body">
+      <div class="row"><span id="status">Connecting…</span><label>Transparency <input id="opacity" type="range" min="45" max="100" value="88" /></label></div>
+      <div id="tabNote" class="muted" hidden></div>
+      <h2>Top enemy threats</h2>
+      <div id="threats" class="muted">Waiting for a live match.</div>
+      <h2>Priority counters</h2>
+      <div id="reason" class="muted" hidden></div>
+      <div id="recommendations" class="muted">Recommendations appear when supported live data is available.</div>
+    </section>
+  </main>
+  <script src="shop/icons.js"></script>
+  <script src="live-state.js"></script>
+  <script src="overlay.js"></script>
+</body>
+</html>

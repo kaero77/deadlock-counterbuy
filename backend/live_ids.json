@@ -1,0 +1,6750 @@
+{
+ "heroes": {
+  "1": [
+   "hero_inferno",
+   "Infernus"
+  ],
+  "10": [
+   "hero_chrono",
+   "Paradox"
+  ],
+  "11": [
+   "hero_dynamo",
+   "Dynamo"
+  ],
+  "12": [
+   "hero_kelvin",
+   "Kelvin"
+  ],
+  "13": [
+   "hero_haze",
+   "Haze"
+  ],
+  "14": [
+   "hero_astro",
+   "Holliday"
+  ],
+  "15": [
+   "hero_bebop",
+   "Bebop"
+  ],
+  "16": [
+   "hero_nano",
+   "Calico"
+  ],
+  "17": [
+   "hero_orion",
+   "Grey Talon"
+  ],
+  "18": [
+   "hero_krill",
+   "Mo & Krill"
+  ],
+  "19": [
+   "hero_shiv",
+   "Shiv"
+  ],
+  "2": [
+   "hero_gigawatt",
+   "Seven"
+  ],
+  "20": [
+   "hero_tengu",
+   "Ivy"
+  ],
+  "21": [
+   "hero_kali",
+   "Kali"
+  ],
+  "25": [
+   "hero_warden",
+   "Warden"
+  ],
+  "27": [
+   "hero_yamato",
+   "Yamato"
+  ],
+  "3": [
+   "hero_hornet",
+   "Vindicta"
+  ],
+  "31": [
+   "hero_lash",
+   "Lash"
+  ],
+  "35": [
+   "hero_viscous",
+   "Viscous"
+  ],
+  "38": [
+   "hero_gunslinger",
+   "Gunslinger"
+  ],
+  "39": [
+   "hero_yakuza",
+   "The Boss"
+  ],
+  "4": [
+   "hero_ghost",
+   "Lady Geist"
+  ],
+  "48": [
+   "hero_wrecker",
+   "Wrecker"
+  ],
+  "49": [
+   "hero_rutger",
+   "Rutger"
+  ],
+  "50": [
+   "hero_synth",
+   "Pocket"
+  ],
+  "51": [
+   "hero_thumper",
+   "Thumper"
+  ],
+  "52": [
+   "hero_mirage",
+   "Mirage"
+  ],
+  "53": [
+   "hero_slork",
+   "Fathom"
+  ],
+  "54": [
+   "hero_cadence",
+   "Cadence"
+  ],
+  "56": [
+   "hero_bomber",
+   "Bomber"
+  ],
+  "57": [
+   "hero_shieldguy",
+   "Shield Guy"
+  ],
+  "58": [
+   "hero_viper",
+   "Vyper"
+  ],
+  "59": [
+   "hero_vandal",
+   "Vandal"
+  ],
+  "6": [
+   "hero_atlas",
+   "Abrams"
+  ],
+  "60": [
+   "hero_magician",
+   "Sinclair"
+  ],
+  "61": [
+   "hero_trapper",
+   "Trapper"
+  ],
+  "62": [
+   "hero_operative",
+   "Raven"
+  ],
+  "63": [
+   "hero_vampirebat",
+   "Mina"
+  ],
+  "64": [
+   "hero_drifter",
+   "Drifter"
+  ],
+  "65": [
+   "hero_priest",
+   "Venator"
+  ],
+  "66": [
+   "hero_frank",
+   "Victor"
+  ],
+  "67": [
+   "hero_bookworm",
+   "Paige"
+  ],
+  "68": [
+   "hero_boho",
+   "Boho"
+  ],
+  "69": [
+   "hero_doorman",
+   "The Doorman"
+  ],
+  "7": [
+   "hero_wraith",
+   "Wraith"
+  ],
+  "70": [
+   "hero_skyrunner",
+   "Skyrunner"
+  ],
+  "71": [
+   "hero_swan",
+   "Swan"
+  ],
+  "72": [
+   "hero_punkgoat",
+   "Billy"
+  ],
+  "73": [
+   "hero_druid",
+   "Druid"
+  ],
+  "74": [
+   "hero_graf",
+   "Graf"
+  ],
+  "75": [
+   "hero_fortuna",
+   "Fortuna"
+  ],
+  "76": [
+   "hero_necro",
+   "Graves"
+  ],
+  "77": [
+   "hero_fencer",
+   "Apollo"
+  ],
+  "78": [
+   "hero_deadpack",
+   "Deadman Danny"
+  ],
+  "79": [
+   "hero_familiar",
+   "Rem"
+  ],
+  "8": [
+   "hero_forge",
+   "McGinnis"
+  ],
+  "80": [
+   "hero_werewolf",
+   "Silver"
+  ],
+  "81": [
+   "hero_unicorn",
+   "Celeste"
+  ],
+  "82": [
+   "hero_opera",
+   "Opera"
+  ],
+  "83": [
+   "hero_testhero",
+   "hero_testhero"
+  ],
+  "84": [
+   "hero_ratking",
+   "Rat King"
+  ],
+  "85": [
+   "hero_chessmaster",
+   "Solomon"
+  ],
+  "86": [
+   "hero_artist",
+   "Violet"
+  ],
+  "87": [
+   "hero_nurse",
+   "Nurse Harrow"
+  ],
+  "88": [
+   "hero_baba",
+   "Baba"
+  ]
+ },
+ "items": {
+  "100068731": [
+   "ability_wrecker_ultimate",
+   "Magnetic Flux",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1009029159": [
+   "ability_nano_catform",
+   "Ava",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1009965641": [
+   "upgrade_non_player_bonus",
+   "Monster Rounds",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "1011349580": [
+   "ability_unicorn_luminousstrike",
+   "Radiant Daggers",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "10116178": [
+   "citadel_ability_tier3boss_drop_bombs",
+   "Patron",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1015591692": [
+   "ability_melee_viper",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1018021554": [
+   "ability_baba_bench_melee",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1020817390": [
+   "viscous_telepunch",
+   "Puddle Punch",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1026127931": [
+   "ability_deadpack_ultimate",
+   "Close The Deal",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1033019133": [
+   "ability_drifter_hunger",
+   "Bloodscent",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1034605902": [
+   "ability_priest_antispiritvest",
+   "Blessed Tac-Vest",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "103496908": [
+   "ability_doorman_bomb",
+   "Call Bell",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1047818222": [
+   "upgrade_debuff_reducer",
+   "Debuff Reducer",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "1048488396": [
+   "ability_swan_ult",
+   "ability_swan_ult",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1052584266": [
+   "upgrade_arcane_medallion",
+   "Arcane Medallion",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "1055679805": [
+   "upgrade_surging_power",
+   "Vampiric Burst",
+   "upgrade",
+   "vitality",
+   6400,
+   [
+    "upgrade_vampire"
+   ]
+  ],
+  "1065103387": [
+   "citadel_ability_lightning_ball",
+   "Lightning Ball",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1069317536": [
+   "ability_boho_ability04",
+   "ability_boho_ability04",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1074714947": [
+   "citadel_ability_static_charge",
+   "Static Charge",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1080948381": [
+   "ability_stacking_damage",
+   "Fixation",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1083734528": [
+   "citadel_ability_tier2boss_aoe_wave",
+   "citadel_ability_tier2boss_aoe_wave",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1084122747": [
+   "upgrade_eight_maids_a_milking",
+   "Eight Maids A Milking",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "109766091": [
+   "ability_doorman_doorway",
+   "Doorway",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1100809516": [
+   "upgrade_nearby_enemy_boost",
+   "Nearby Enemy Boost",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "1101238302": [
+   "operative_revelation",
+   "Revelation",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1102081447": [
+   "upgrade_magic_slow",
+   "Mystic Slow",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "1105433407": [
+   "ability_shieldguy_ability03",
+   "ability_shieldguy_ability03",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1109351073": [
+   "upgrade_attack_speed_1",
+   "Attack Speed 1",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "1113837674": [
+   "upgrade_proc_silence",
+   "Silencer",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "11154161": [
+   "ability_priest_beartrap",
+   "Hex-Lined Snap Trap",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "112198670": [
+   "upgrade_spirit_bubble",
+   "Spirit Shielding",
+   "upgrade",
+   "vitality",
+   1600,
+   [
+    "upgrade_grit"
+   ]
+  ],
+  "1128670012": [
+   "citadel_ability_chrono_kinetic_carbine",
+   "Kinetic Carbine",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1132564516": [
+   "upgrade_prism_blast",
+   "Prism Blast",
+   "upgrade",
+   "spirit",
+   9999,
+   []
+  ],
+  "1142270357": [
+   "ability_fire_bomb",
+   "Concussive Combustion",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1144549437": [
+   "upgrade_tech_defense_shredders",
+   "Spirit Shredder",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "1150006784": [
+   "upgrade_arcane_surge",
+   "Arcane Surge",
+   "upgrade",
+   "spirit",
+   1600,
+   [
+    "upgrade_improved_stamina"
+   ]
+  ],
+  "1152158042": [
+   "upgrade_aoe_root",
+   "Vortex Web",
+   "upgrade",
+   "spirit",
+   6400,
+   [
+    "upgrade_containment"
+   ]
+  ],
+  "1157620447": [
+   "cadence_ability_anthem",
+   "cadence_ability_anthem",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1162400897": [
+   "upgrade_warm_mittens",
+   "Warm Mittens",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "11664367": [
+   "citadel_ability_melee_shiv",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1168182161": [
+   "drifter_darkness",
+   "Eternal Night",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1169498311": [
+   "ability_baba_hexing_brew_throw",
+   "ability_baba_hexing_brew_throw",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1184405291": [
+   "ability_melee_drifter",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1192327851": [
+   "citadel_ability_melee_wraith",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1193964439": [
+   "upgrade_tech_range",
+   "Greater Expansion",
+   "upgrade",
+   "spirit",
+   3200,
+   [
+    "upgrade_magic_reach"
+   ]
+  ],
+  "1200177229": [
+   "upgrade_spellshield",
+   "Hexafoil Ward",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "1208692244": [
+   "citadel_ability_melee_thumper",
+   "citadel_ability_melee_thumper",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1219329868": [
+   "upgrade_spirit_sap",
+   "Spirit Sap",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "1224118768": [
+   "ability_melee_fencer",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1224888294": [
+   "ability_gunslinger_demon_carbine",
+   "Hellfire Salvo",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1233550373": [
+   "citadel_ability_tier2boss_stomp",
+   "Stomp",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1233782561": [
+   "ability_vampirebat_lovebites",
+   "Love Bites",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1234648014": [
+   "upgrade_mistletoe",
+   "Mistletoe",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "1235098866": [
+   "ability_explosive_barrel",
+   "Powder Keg",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1235347618": [
+   "upgrade_regenerating_bullet_shield",
+   "Battle Vest",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "12456023": [
+   "ability_magician_cloneturret",
+   "Spectral Assistant",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1247583368": [
+   "citadel_ability_tengu_airlift",
+   "Air Drop",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1248317188": [
+   "upgrade_new_years_countdown",
+   "New Years Countdown",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "1248737459": [
+   "upgrade_ammo_scavenger",
+   "Ammo Scavenger",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "1250307611": [
+   "upgrade_juggernaut",
+   "Juggernaut",
+   "upgrade",
+   "vitality",
+   6400,
+   [
+    "upgrade_cardio_calibrator"
+   ]
+  ],
+  "1252627263": [
+   "upgrade_boxing_glove",
+   "Lifestrike",
+   "upgrade",
+   "vitality",
+   3200,
+   [
+    "upgrade_lifestrike_gauntlets"
+   ]
+  ],
+  "1254091416": [
+   "upgrade_target_stun",
+   "Knockdown",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "1262508092": [
+   "citadel_ability_jump_ratking",
+   "Jump",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1264175662": [
+   "drifter_shadow_mark",
+   "Stalker's Mark",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1274698030": [
+   "ability_melee_skyrunner",
+   "ability_melee_skyrunner",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1282141666": [
+   "upgrade_siphon_bullets",
+   "Siphon Bullets",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "1282689113": [
+   "ability_baba_bubbling_brew",
+   "Threadsap",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1288133032": [
+   "citadel_ability_vandal_surge",
+   "citadel_ability_vandal_surge",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1288322878": [
+   "upgrade_bonus_ability_charge_3",
+   "Bonus Ability Charge 3",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "1289909147": [
+   "ability_trapper_fear",
+   "Spectral Silk",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1292979587": [
+   "upgrade_magic_storm",
+   "Surge of Power",
+   "upgrade",
+   "spirit",
+   3200,
+   [
+    "upgrade_improved_spirit"
+   ]
+  ],
+  "1298427343": [
+   "upgrade_bullet_damage_reduction_aura",
+   "Bullet Damage Reduction Aura",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "1307289689": [
+   "ability_health_swap",
+   "Soul Exchange",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1312339700": [
+   "ability_melee_nurse",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1318429798": [
+   "ability_melee_boho",
+   "ability_melee_boho",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1319649491": [
+   "upgrade_active_bullet_shield",
+   "Active Bullet Shield",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "1322882622": [
+   "ability_viper_hookdagger",
+   "Hook Blade",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1326137213": [
+   "upgrade_belt_fed_magazine",
+   "Belt Fed Magazine",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "1336069669": [
+   "mirage_tornado",
+   "Dust Devil",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1342610602": [
+   "upgrade_close_range",
+   "Close Quarters",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "1366719170": [
+   "citadel_ability_chrono_time_wall",
+   "Time Wall",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1371725689": [
+   "upgrade_phantom_strike",
+   "Phantom Strike",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "1372322902": [
+   "ability_melee_vampirebat",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1378931225": [
+   "upgrade_metal_skin",
+   "Metal Skin",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "138320648": [
+   "upgrade_heal_on_level",
+   "Patron's Healing",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "1385849824": [
+   "ability_werewolf_unloadgun",
+   "Slam Fire",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1388731643": [
+   "ability_melee_fortuna",
+   "ability_melee_fortuna",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1389230689": [
+   "ability_chessmaster_queen",
+   "Develop Queen",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1395618134": [
+   "upgrade_two_turtle_doves",
+   "Two Turtle Doves",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "1396247347": [
+   "upgrade_critshot",
+   "Lucky Shot",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "1400683724": [
+   "ability_melee_digger",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1409190604": [
+   "upgrade_fury_trance",
+   "Fury Trance",
+   "upgrade",
+   "vitality",
+   3200,
+   [
+    "upgrade_vampire"
+   ]
+  ],
+  "1410779535": [
+   "ability_magician_stage",
+   "Captive Audience",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1414025773": [
+   "upgrade_counterspell",
+   "Counterspell",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "1414319208": [
+   "upgrade_berserker",
+   "Berserker",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "1418303954": [
+   "ability_swan_acrobat",
+   "Acrobat",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1426567660": [
+   "ability_nano_dash",
+   "Leaping Slash",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1427630806": [
+   "upgrade_healbuff",
+   "Healing Tempo",
+   "upgrade",
+   "vitality",
+   6400,
+   [
+    "upgrade_healing_booster"
+   ]
+  ],
+  "1430464147": [
+   "ability_nano_pounce_instant",
+   "ability_nano_pounce_instant",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "143512191": [
+   "upgrade_stroke_of_midnight",
+   "Stroke Of Midnight",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "1437614329": [
+   "upgrade_lifestrike_gauntlets",
+   "Melee Lifesteal",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "1439347412": [
+   "upgrade_mystic_regeneration",
+   "Mystic Regeneration",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "1440185561": [
+   "citadel_ability_tier3boss_aoe_wave",
+   "Patron",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1448361452": [
+   "upgrade_toughness_3",
+   "Toughness 3",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "1454278799": [
+   "ability_intimidate",
+   "Scorn",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1458044103": [
+   "citadel_ability_shiv_dash",
+   "Slice and Dice",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1466127517": [
+   "citadel_ability_jump",
+   "Jump",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1469918191": [
+   "ability_viper_snakedash",
+   "Slither",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1472593493": [
+   "ability_frank_painaura",
+   "Aura of Suffering",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "147493976": [
+   "ability_fencer_lunge",
+   "Flawless Advance",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1497973293": [
+   "upgrade_glass_cannon2",
+   "Glass Cannon v2",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "1502050181": [
+   "ability_trapper_fear1",
+   "ability_trapper_fear1",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1503218332": [
+   "upgrade_proc_disarm",
+   "Proc Disarm",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "152191637": [
+   "ability_necro_nukemap",
+   "ability_necro_nukemap",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1531378655": [
+   "citadel_ability_tangotether",
+   "Kudzu Connection",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1532069386": [
+   "ability_werewolf_passive",
+   "ability_werewolf_passive",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1537272748": [
+   "citadel_ability_shiv_defer_damage",
+   "Bloodletting",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1544322593": [
+   "upgrade_stabilizer",
+   "Stabilizer",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "1548066885": [
+   "upgrade_clip_size",
+   "Extended Magazine",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "155791679": [
+   "upgrade_white_elephant",
+   "White Elephant",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "15584241": [
+   "synth_plasma_flux_trigger",
+   "synth_plasma_flux_trigger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1558545403": [
+   "upgrade_unstable_concoction",
+   "Unstable Concoction",
+   "upgrade",
+   "spirit",
+   9999,
+   []
+  ],
+  "1565699451": [
+   "ability_rolling_fireball",
+   "ability_rolling_fireball",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1566272751": [
+   "ability_chessmaster_forkpiece_trigger",
+   "Rook Battery",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1568845221": [
+   "ability_familiar_attach",
+   "Tag Along",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1575167590": [
+   "upgrade_health_regen_1",
+   "Health Regen 1",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "1584495732": [
+   "yakuza_protection_racket",
+   "yakuza_protection_racket",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1593133799": [
+   "ability_afterburn",
+   "Afterburn",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1594727071": [
+   "ability_viper_petrifybola",
+   "Petrifying Bola",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1613872264": [
+   "rutger_cheat_death",
+   "rutger_cheat_death",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1619999260": [
+   "citadel_ability_melee_hornet",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1621939436": [
+   "upgrade_snowblind",
+   "Snowblind",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "1627989937": [
+   "ability_ratking_standard_bearer",
+   "Rule, Ratannia!",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1633429680": [
+   "ability_melee_artist",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1641353616": [
+   "upgrade_quarantine",
+   "Quarantine",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "1644605047": [
+   "upgrade_vex_barrier",
+   "Reactive Barrier",
+   "upgrade",
+   "vitality",
+   1600,
+   [
+    "upgrade_grit"
+   ]
+  ],
+  "1656913918": [
+   "ability_warden_lock_down",
+   "Binding Word",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1662311306": [
+   "upgrade_divine_barrier",
+   "Divine Barrier",
+   "upgrade",
+   "vitality",
+   6400,
+   [
+    "upgrade_guardian_ward"
+   ]
+  ],
+  "1672893796": [
+   "upgrade_grit",
+   "Grit",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "1681330920": [
+   "citadel_ability_tier3boss_rocket_barrage",
+   "Patron",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1685078091": [
+   "yakuza_gang_activity_cancel",
+   "yakuza_gang_activity_cancel",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1690335039": [
+   "citadel_ability_fissure_wall_cancel",
+   "citadel_ability_fissure_wall_cancel",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1703045691": [
+   "ability_doorman_hotel",
+   "Hotel Guest",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1708849286": [
+   "upgrade_six_geese_a_laying",
+   "Six Geese A Laying",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "1710079648": [
+   "upgrade_health_stimpak",
+   "Healing Rite",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "1711193274": [
+   "upgrade_slow_immunity",
+   "Slow Immunity",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "1719512318": [
+   "ability_doorman_luggage_cart",
+   "Luggage Cart",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1725685134": [
+   "citadel_ability_fissure_wall",
+   "Spectral Wall",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1736094134": [
+   "upgrade_icarus_wings",
+   "Seraphim Wings",
+   "upgrade",
+   "vitality",
+   9999,
+   []
+  ],
+  "1751980904": [
+   "citadel_ability_trooper_zip_line",
+   "citadel_ability_trooper_zip_line",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1759542823": [
+   "ability_melee_bomber",
+   "ability_melee_bomber",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1761002877": [
+   "upgrade_lump_of_coal",
+   "Lump Of Coal",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "1763073141": [
+   "upgrade_rechargingbullets",
+   "Recharging Rush",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "1764146857": [
+   "ability_priest_knockback",
+   "Gutshot",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1770441818": [
+   "upgrade_headshot_booster2",
+   "Weakening Headshot",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "1773588524": [
+   "operative_blindside",
+   "Blindside",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1777250969": [
+   "ability_opera_ability02",
+   "ability_opera_ability02",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1777769116": [
+   "ability_necro_coffin",
+   "Back Off!",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1792773251": [
+   "ability_punkgoat_goatflip",
+   "Rising Ram",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1792983333": [
+   "citadel_ability_tier2boss_rocket_barrage",
+   "Rocket Barrage",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "17949280": [
+   "ability_melee_shieldguy",
+   "ability_melee_shieldguy",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1796564033": [
+   "citadel_ability_hornet_leap",
+   "Flight",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1797283378": [
+   "upgrade_infuser",
+   "Infuser",
+   "upgrade",
+   "vitality",
+   6400,
+   [
+    "upgrade_health_stealing_magic"
+   ]
+  ],
+  "1798666702": [
+   "upgrade_cloaking_device_active",
+   "Shadow Weave",
+   "upgrade",
+   "weapon",
+   3200,
+   [
+    "upgrade_sprint_booster"
+   ]
+  ],
+  "1804594021": [
+   "upgrade_rescue_beam",
+   "Rescue Beam",
+   "upgrade",
+   "vitality",
+   3200,
+   [
+    "upgrade_health_stimpak"
+   ]
+  ],
+  "1813726886": [
+   "upgrade_containment",
+   "Slowing Hex",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "1815345037": [
+   "ability_boho_ridebroom",
+   "ability_boho_ridebroom",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1825391146": [
+   "upgrade_high_impact_armor",
+   "High Impact Armor",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "1825399334": [
+   "upgrade_electric_slippers",
+   "Electric Slippers",
+   "upgrade",
+   "vitality",
+   9999,
+   []
+  ],
+  "1831181190": [
+   "ability_boho_skipgrenade",
+   "ability_boho_skipgrenade",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1835738020": [
+   "citadel_ability_shiv_killing_blow",
+   "Killing Blow",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1841661392": [
+   "ability_punkgoat_ult",
+   "Bashdown",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1841901343": [
+   "ability_bookworm_knightcharge",
+   "Rallying Charge",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1842576017": [
+   "citadel_ability_wraith_rapidfire",
+   "Full Auto",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "184951197": [
+   "upgrade_proc_tech_damage",
+   "Proc Tech Damage",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "1868703531": [
+   "upgrade_charity_kettle",
+   "Charity Kettle",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "1883017096": [
+   "upgrade_sugar_cookie",
+   "Sugar Cookie",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "1889173382": [
+   "ability_medic_trooper_heal",
+   "ability_medic_trooper_heal",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1889400890": [
+   "upgrade_small_attack_speed",
+   "Small Attack Speed",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "18921423": [
+   "ability_ice_grenade",
+   "Frost Grenade",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1897522810": [
+   "upgrade_christmas_snare",
+   "Christmas Snare",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "1904698842": [
+   "ability_deadpack_rocketeer",
+   "Chimera Mk1",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "191022746": [
+   "ability_magician_copyult",
+   "Audience Participation",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1914797280": [
+   "ability_throw_sand",
+   "Sand Blast",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1917840730": [
+   "ability_ult_combo",
+   "Combo",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1925087134": [
+   "upgrade_suppressor",
+   "Suppressor",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "1928108461": [
+   "citadel_ability_hook",
+   "Grapple Arm",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1932939246": [
+   "upgrade_thermal_detonator",
+   "Alchemical Fire",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "193508101": [
+   "ability_vampirebat_steallife",
+   "Rake",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1939833676": [
+   "citadel_ability_static_charge_v2",
+   "Static Charge",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "194116661": [
+   "upgrade_magic_missile",
+   "Conjure Missiles",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "1941450526": [
+   "upgrade_stocking_stuffer",
+   "Stocking Stuffer",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "1941842657": [
+   "upgrade_popgun",
+   "Popgun",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "1950738949": [
+   "ability_unicorn_prismaticguard",
+   "Dazzling Trick",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1955841979": [
+   "upgrade_spellbreaker",
+   "Spellbreaker",
+   "upgrade",
+   "vitality",
+   6400,
+   [
+    "upgrade_debuff_reducer"
+   ]
+  ],
+  "1959600032": [
+   "upgrade_imbued_ability",
+   "Imbued Ability",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "1962740586": [
+   "upgrade_camouflage",
+   "Camouflage",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "1963397252": [
+   "ability_icepath",
+   "Ice Path",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1976391348": [
+   "upgrade_cold_front",
+   "Cold Front",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "1976701714": [
+   "synth_plasma_flux",
+   "Flying Cloak",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1991038380": [
+   "ability_necro_haunt",
+   "Haunting Spectres",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "1993213427": [
+   "upgrade_long_range_slowing_tech",
+   "Long Range Slowing Tech",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "1998374645": [
+   "upgrade_magic_burst",
+   "Mystic Burst",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "1999680326": [
+   "citadel_ability_card_toss",
+   "Card Trick",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2000761890": [
+   "ability_boho_bouncyprojectile",
+   "ability_boho_bouncyprojectile",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2001589780": [
+   "ability_necro_zombiewall",
+   "Grasping Hands",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2003165630": [
+   "ability_baba_hexing_brew",
+   "Baba's Brew",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2006773718": [
+   "ability_fencer_riposte",
+   "Riposte",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2010028405": [
+   "upgrade_headshot_booster",
+   "Headshot Booster",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "201562678": [
+   "ability_skyrunner_swingline",
+   "Lifethread",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2031714424": [
+   "citadel_ability_void_sphere",
+   "Quantum Entanglement",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2037039379": [
+   "upgrade_inhibitor",
+   "Inhibitor",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "2039312305": [
+   "upgrade_frenzy",
+   "Frenzy",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "2043074967": [
+   "ability_frank_shocktarget2",
+   "Pain Battery",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2048438176": [
+   "citadel_ability_hornet_sting",
+   "Crow Familiar",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2052252881": [
+   "ability_viper_ult",
+   "Petrify",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2052857081": [
+   "ability_melee_ratking",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2054088113": [
+   "upgrade_mystical_piano",
+   "Mystical Piano",
+   "upgrade",
+   "spirit",
+   9999,
+   []
+  ],
+  "2054144742": [
+   "ability_nano_shadow_pulse",
+   "Return to Shadows",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2059712766": [
+   "upgrade_restorative_locket",
+   "Restorative Locket",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "2061574352": [
+   "citadel_ability_storm_cloud",
+   "Storm Cloud",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2061878743": [
+   "upgrade_greater_withering_whip",
+   "Disarming Hex",
+   "upgrade",
+   "spirit",
+   3200,
+   [
+    "upgrade_withering_whip"
+   ]
+  ],
+  "2064029594": [
+   "upgrade_pristine_emblem",
+   "Opening Rounds",
+   "upgrade",
+   "weapon",
+   1600,
+   [
+    "upgrade_high_velocity_mag"
+   ]
+  ],
+  "2067539397": [
+   "ability_melee_vandal",
+   "ability_melee_vandal",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2068250483": [
+   "upgrade_shivas_bracelet",
+   "Frostbite Charm",
+   "upgrade",
+   "spirit",
+   9999,
+   []
+  ],
+  "2073346996": [
+   "ability_npc_shield",
+   "ability_npc_shield",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2074867748": [
+   "ability_werewolf_hunt",
+   "ability_werewolf_hunt",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2081037738": [
+   "upgrade_magic_vulnerability",
+   "Mystic Vulnerability",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "2082403219": [
+   "ability_druid_helicopter_seeds",
+   "ability_druid_helicopter_seeds",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2086284285": [
+   "thumper_ability_2",
+   "thumper_ability_2",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "208809857": [
+   "ability_wrecker_salvage",
+   "Consume",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2090559952": [
+   "upgrade_shake_the_globe",
+   "Shake The Globe",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "2095565695": [
+   "upgrade_close_quarter_combat",
+   "Point Blank",
+   "upgrade",
+   "weapon",
+   3200,
+   [
+    "upgrade_close_range"
+   ]
+  ],
+  "2096857420": [
+   "upgrade_candy_cane_hook",
+   "Candy Cane Hook",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "2102154635": [
+   "upgrade_no_peeking",
+   "No Peeking",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "2108215830": [
+   "upgrade_dps_aura",
+   "Heroic Aura",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "2121044373": [
+   "upgrade_magic_shock",
+   "Tankbuster",
+   "upgrade",
+   "spirit",
+   3200,
+   [
+    "upgrade_magic_burst"
+   ]
+  ],
+  "2142213586": [
+   "ability_magician_animalhexarea",
+   "Rabbit Hex",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2142734020": [
+   "citadel_ability_mobile_resupply",
+   "Medicinal Specter",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2142980412": [
+   "upgrade_focus_lens",
+   "Focus Lens",
+   "upgrade",
+   "spirit",
+   6400,
+   [
+    "upgrade_spirit_sap"
+   ]
+  ],
+  "2152872419": [
+   "upgrade_sharpshooter",
+   "Sharpshooter",
+   "upgrade",
+   "weapon",
+   3200,
+   [
+    "upgrade_long_range",
+    "upgrade_high_velocity_mag"
+   ]
+  ],
+  "2153275594": [
+   "citadel_ability_wrecker_bouldergrenade",
+   "Wrecking Ball",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "21628267": [
+   "ability_kali_dust_storm",
+   "ability_kali_dust_storm",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2163598980": [
+   "upgrade_tech_purge",
+   "Spirit Resilience",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "2173193859": [
+   "ability_vampirebat_batblink_trigger",
+   "ability_vampirebat_batblink_trigger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "218284420": [
+   "ability_life_drain",
+   "Life Drain",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2207638101": [
+   "citadel_ability_dash",
+   "Dash",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2219528978": [
+   "gunslinger_rapid_fire",
+   "gunslinger_rapid_fire",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2221211450": [
+   "upgrade_enchanted_holsters",
+   "Spellslinger",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "2221949202": [
+   "mirage_sand_phantom",
+   "Djinn's Mark",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2226497419": [
+   "upgrade_tech_overflow",
+   "Spiritual Overflow",
+   "upgrade",
+   "weapon",
+   6400,
+   [
+    "upgrade_health_stealing_magic"
+   ]
+  ],
+  "223594321": [
+   "upgrade_tech_armor",
+   "Spirit Armor",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "2238059955": [
+   "upgrade_gingerbread_man",
+   "Gingerbread Man",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "2240607294": [
+   "ability_bounce_pad",
+   "Bounce Pad",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2247993425": [
+   "ability_melee_familiar",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2250508707": [
+   "yakuza_gang_activity",
+   "yakuza_gang_activity",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2260066289": [
+   "ability_priest_stackingdefense",
+   "Grit",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2278225876": [
+   "upgrade_snow_boots",
+   "Snow Boots",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "228680142": [
+   "ability_skyrunner_flakshot",
+   "Flakshot",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "230297145": [
+   "upgrade_eternal_gift",
+   "Eternal Gift",
+   "upgrade",
+   "vitality",
+   9999,
+   []
+  ],
+  "2319629810": [
+   "upgrade_shadow_strike",
+   "Shadow Strike",
+   "upgrade",
+   "vitality",
+   9999,
+   []
+  ],
+  "2322200384": [
+   "ability_shieldguy_ability02",
+   "ability_shieldguy_ability02",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2329546537": [
+   "upgrade_personal_rejuvenator",
+   "Rebirth",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "2331566268": [
+   "upgrade_superacolytes_glove",
+   "Hex-Sealed Knuckles",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "2335418656": [
+   "citadel_ability_slide",
+   "Slide",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2340315673": [
+   "yakuza_teleport_to_gangster",
+   "yakuza_teleport_to_gangster",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2350313356": [
+   "upgrade_christmas_morning",
+   "Christmas Morning",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "2351041382": [
+   "ability_icebeam",
+   "Arctic Beam",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2356412290": [
+   "upgrade_titan_round",
+   "Titanic Magazine",
+   "upgrade",
+   "weapon",
+   1600,
+   [
+    "upgrade_clip_size"
+   ]
+  ],
+  "2362587754": [
+   "ability_melee_werewolf",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2364803451": [
+   "ability_death_tax",
+   "ability_death_tax",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2366960452": [
+   "citadel_ability_healing_slash",
+   "Crimson Slash",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2372182196": [
+   "citadel_ability_melee_gigawatt",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2373292985": [
+   "citadel_ability_melee_bebop",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "239553513": [
+   "vanguard_aoe_buff",
+   "vanguard_aoe_buff",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2396527575": [
+   "ability_familiar_ability01",
+   "Naptime",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2397995982": [
+   "upgrade_snow_angel",
+   "Snow Angel",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "2398133749": [
+   "ability_vampirebat_batblink",
+   "Sanguine Retreat",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2406758797": [
+   "ability_burrow",
+   "Burrow",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2407033488": [
+   "upgrade_intensifying_clip",
+   "Intensifying Magazine",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "2407781327": [
+   "upgrade_colossus",
+   "Colossus",
+   "upgrade",
+   "vitality",
+   6400,
+   [
+    "upgrade_health"
+   ]
+  ],
+  "2414127321": [
+   "upgrade_dash_away_all",
+   "Dash Away All",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "2414191464": [
+   "ability_smoke_bomb",
+   "Smoke Bomb",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2417568017": [
+   "upgrade_discord",
+   "Scourge",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "2424652896": [
+   "ability_chessmaster_forkpiece",
+   "Rook Battery",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2443795083": [
+   "ability_priest_silencebomb",
+   "Choking Incense",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2447176615": [
+   "upgrade_cardio_calibrator",
+   "Enduring Speed",
+   "upgrade",
+   "vitality",
+   1600,
+   [
+    "upgrade_sprint_booster"
+   ]
+  ],
+  "2460791803": [
+   "citadel_ability_shiv_dagger",
+   "Serrated Knives",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2462046703": [
+   "upgrade_goose_egg",
+   "Golden Goose Egg",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "2462670856": [
+   "ability_necro_wither",
+   "Wither & Die",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2463759749": [
+   "ability_fencer_riposte_target_select",
+   "ability_fencer_riposte_target_select",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2463960640": [
+   "upgrade_reinforcing_casings",
+   "Escalating Resilience",
+   "upgrade",
+   "weapon",
+   3200,
+   [
+    "upgrade_clip_size"
+   ]
+  ],
+  "2480592370": [
+   "upgrade_ricochet",
+   "Ricochet",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "2481177645": [
+   "upgrade_bullet_armor_reduction_aura",
+   "Hunter's Aura",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "2487769573": [
+   "ability_chessmaster_queen_trigger",
+   "Develop Queen",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2489807574": [
+   "thumper_ability_3",
+   "thumper_ability_3",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2493171901": [
+   "ability_wrecker_teleport",
+   "Astral Walk",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "249410288": [
+   "citadel_ability_self_vacuum",
+   "Singularity",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2500675101": [
+   "ability_melee_ghost",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2506409938": [
+   "upgrade_snow_day",
+   "Snow Day",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "2510227556": [
+   "ability_druid_ult",
+   "ability_druid_ult",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2516700978": [
+   "ability_artist_bamboogrove",
+   "Abstract Landscape",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2519598785": [
+   "upgrade_boundless_spirit",
+   "Boundless Spirit",
+   "upgrade",
+   "spirit",
+   6400,
+   [
+    "upgrade_soaring_spirit"
+   ]
+  ],
+  "2521299219": [
+   "ability_golden_idol",
+   "Soul Urn",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2521902222": [
+   "citadel_ability_sticky_bomb",
+   "Sticky Bomb",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2524015798": [
+   "ability_magician_shadowclone",
+   "The Great Homunculus!",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2533252781": [
+   "upgrade_self_bubble",
+   "Ethereal Shift",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "253917113": [
+   "upgrade_burst_fire_actuator",
+   "Burst Fire Actuator",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "2547577593": [
+   "upgrade_ghost_of_christmas_present",
+   "Ghost Of Christmas Present",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "2554327994": [
+   "ability_werewolf_onthehunt",
+   "On The Hunt",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2559648467": [
+   "ability_melee_priest",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2560018361": [
+   "upgrade_cloaking_device",
+   "Cloaking Device",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "2561043068": [
+   "ability_graf_ult",
+   "ability_graf_ult",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2563620507": [
+   "thumper_ability_4",
+   "thumper_ability_4",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2565763509": [
+   "ability_werewolf_frenzy",
+   "Go For The Throat",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2566573207": [
+   "citadel_ability_flying_strike",
+   "Flying Slash",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2566692615": [
+   "upgrade_healing_booster",
+   "Healing Booster",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "2573821048": [
+   "citadel_ability_zip_line",
+   "Knocked off Zipline",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2574520834": [
+   "upgrade_predator_precision",
+   "Predator Precision",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "2579383466": [
+   "upgrade_sleigh_bell",
+   "Sleigh Bell",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "2581589262": [
+   "upgrade_wind_up_toy",
+   "Wind Up Toy",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "2590796390": [
+   "ability_unicorn_dazzlingorb",
+   "Shining Wonder",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "26002154": [
+   "upgrade_melee_charge",
+   "Melee Charge",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "2603013853": [
+   "ability_deadpack_chargeblast",
+   "Strix Salvo",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2603935618": [
+   "upgrade_healbane",
+   "Healbane",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "2604653402": [
+   "mirage_teleport",
+   "Traveler",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2605250528": [
+   "ability_melee_swan",
+   "ability_melee_swan",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2606535388": [
+   "upgrade_santas_suit",
+   "Santas Suit",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "2610344982": [
+   "ability_empowerbullet",
+   "Sleight of Hand",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2613762411": [
+   "ability_melee_chessmaster",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2614530871": [
+   "ability_melee_graf",
+   "ability_melee_graf",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2617435668": [
+   "upgrade_glitch",
+   "Cursed Relic",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "2619369142": [
+   "ability_swan_featherboomerang",
+   "ability_swan_featherboomerang",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2627122290": [
+   "ability_graf_ability01",
+   "ability_graf_ability01",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2641680935": [
+   "ability_item_pickup_effects",
+   "ability_item_pickup_effects",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2645639421": [
+   "upgrade_disarm",
+   "Disarm",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "2656490109": [
+   "ability_warden_crowd_control",
+   "Alchemical Flask",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2660222379": [
+   "citadel_ability_melee_engineer",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2670099061": [
+   "citadel_ability_lash",
+   "Grapple",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2674556961": [
+   "ability_boho_ability03",
+   "ability_boho_ability03",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2675680636": [
+   "ability_trapper_poisonjar",
+   "Bottled Phantasmicide",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "267712790": [
+   "ability_nurse_leech_therapy",
+   "Leech Therapy",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2678489038": [
+   "upgrade_hollow_point_rounds",
+   "Hollow Point",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "2697859853": [
+   "ability_melee_wrecker",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2702908623": [
+   "ability_warden_riot_protocol",
+   "Last Stand",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2717130900": [
+   "ability_werewolf_kickflip",
+   "Boot Kick",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2717142638": [
+   "upgrade_arcane_eater",
+   "Arcane Eater",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "2717651715": [
+   "upgrade_imbued_duration_extender",
+   "Superior Duration",
+   "upgrade",
+   "spirit",
+   3200,
+   [
+    "upgrade_arcane_extension"
+   ]
+  ],
+  "271801138": [
+   "upgrade_aerial_assault",
+   "Aerial Assault",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "2731697713": [
+   "upgrade_rolling_snowball",
+   "Rolling Snowball",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "2739107182": [
+   "upgrade_burst_fire",
+   "Burst Fire",
+   "upgrade",
+   "weapon",
+   3200,
+   [
+    "upgrade_rapid_rounds"
+   ]
+  ],
+  "2750845124": [
+   "ability_necro_killsummon",
+   "Borrow Life",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2751689917": [
+   "ability_warden_high_alert",
+   "Willpower",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2792879300": [
+   "ability_werewolf_transformation_trigger",
+   "End the Curse",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2794662248": [
+   "ability_melee_baba",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2800600819": [
+   "ability_druid_sprout",
+   "ability_druid_sprout",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2800629741": [
+   "upgrade_magic_carpet",
+   "Magic Carpet",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "2820116164": [
+   "upgrade_diviners_kevlar",
+   "Diviner's Kevlar",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "2824119765": [
+   "citadel_ability_bull_charge",
+   "Shoulder Charge",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2824729668": [
+   "ability_shieldguy_ult",
+   "ability_shieldguy_ult",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2829638276": [
+   "upgrade_endurance",
+   "Extra Regen",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "2833514487": [
+   "ability_vandal_pillar",
+   "ability_vandal_pillar",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2839987102": [
+   "gunslinger_demonMark",
+   "Infernal Brand",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2840115251": [
+   "citadel_ability_melee_tengu",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "28521455": [
+   "ability_magician_magicbolt_trigger",
+   "ability_magician_magicbolt_trigger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2858617477": [
+   "upgrade_health_2",
+   "Toughness",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "2861048274": [
+   "upgrade_clip_size_fixed_t3",
+   "Clip Size Fixed T3",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "2867233108": [
+   "ability_melee_deadpack",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2868007498": [
+   "upgrade_snow_shovel",
+   "Snow Shovel",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "2873104323": [
+   "upgrade_letter_to_santa",
+   "Letter To Santa",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "2876116869": [
+   "ability_trapper_spiderwave",
+   "Crawling Plague",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "289749826": [
+   "gunslinger_knockbackblast",
+   "gunslinger_knockbackblast",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2903891855": [
+   "ability_melee_doorman",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2917891787": [
+   "citadel_ability_chrono_swap",
+   "Paradoxical Swap",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2918874166": [
+   "ability_priest_weaponswap",
+   "Ira Domini",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2922054143": [
+   "upgrade_withering_whip",
+   "Rusted Barrel",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "2935955509": [
+   "ability_shieldguy_ability01",
+   "ability_shieldguy_ability01",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2947183272": [
+   "upgrade_resonant_healing",
+   "Radiant Regeneration",
+   "upgrade",
+   "spirit",
+   3200,
+   [
+    "upgrade_mystic_regeneration"
+   ]
+  ],
+  "2948410412": [
+   "ability_sleep_dagger",
+   "Sleep Dagger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2949458312": [
+   "ability_graf_ability03",
+   "ability_graf_ability03",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2950623773": [
+   "citadel_ability_melee_kali",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2951612397": [
+   "upgrade_arcane_extension",
+   "Duration Extender",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "2954330093": [
+   "synth_affliction",
+   "Affliction",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2956256701": [
+   "upgrade_health_nova",
+   "Healing Nova",
+   "upgrade",
+   "vitality",
+   3200,
+   [
+    "upgrade_health_stimpak"
+   ]
+  ],
+  "2970038317": [
+   "upgrade_gift_exchange",
+   "Gift Exchange",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "2971868509": [
+   "upgrade_bullet_resist_shredder",
+   "Bullet Resist Shredder",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "2975289954": [
+   "ability_familiar_attach_trigger",
+   "Hop To Ally",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2981692841": [
+   "citadel_ability_psychic_lift",
+   "Telekinesis",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2984400727": [
+   "yakuza_kobun",
+   "yakuza_kobun",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "2985482185": [
+   "upgrade_magic_clarity",
+   "Magic Clarity",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "2995140627": [
+   "ability_gunslinger_spreadingfire",
+   "Flame Imp",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "299875845": [
+   "ability_baba_ultimate_2",
+   "Feed The Birds",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3002308408": [
+   "ability_ratking_scrap_grenade",
+   "Scrap Grenade",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3005970438": [
+   "upgrade_escalating_exposure",
+   "Escalating Exposure",
+   "upgrade",
+   "spirit",
+   6400,
+   [
+    "upgrade_magic_vulnerability"
+   ]
+  ],
+  "3013879715": [
+   "upgrade_slowing_tech",
+   "Slowing Tech",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "3021389868": [
+   "ability_melee_unicorn",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3023323617": [
+   "ability_melee_punkgoat",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3028234315": [
+   "upgrade_absorbing_armor",
+   "Witchmail",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "3038950099": [
+   "upgrade_regenerative_armor",
+   "Regenerative Armor",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "3054993162": [
+   "ability_bookworm_aoemagic",
+   "Captivating Read",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3064545951": [
+   "upgrade_full_spectrum",
+   "Full Spectrum",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "3071536463": [
+   "upgrade_jack_in_the_box",
+   "Jack In The Box",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "3074274290": [
+   "upgrade_trophy_collector",
+   "Trophy Collector",
+   "upgrade",
+   "vitality",
+   1600,
+   [
+    "upgrade_sprint_booster"
+   ]
+  ],
+  "3077079169": [
+   "upgrade_high_velocity_mag",
+   "High-Velocity Rounds",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "3083953864": [
+   "upgrade_yule_log",
+   "Yule Log",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "308607838": [
+   "ability_druid_plant_healing_tree",
+   "ability_druid_plant_healing_tree",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3089858203": [
+   "citadel_ability_uppercut",
+   "Exploding Uppercut",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3091091464": [
+   "upgrade_gift_of_the_magi",
+   "Gift Of The Magi",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "3093645682": [
+   "ability_priest_selfheal",
+   "Potent Vapors",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "309803113": [
+   "ability_fortuna_ability01",
+   "ability_fortuna_ability01",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3104292528": [
+   "ability_melee_haze",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3108273022": [
+   "yakuza_shakedown",
+   "yakuza_shakedown",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3113315799": [
+   "ability_magician_bigbolt",
+   "Grand Finale!",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3117047651": [
+   "ability_werewolf_cripplingslash",
+   "Tail Whack",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3120550633": [
+   "drifter_blood_blast",
+   "Rend",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3122124161": [
+   "ability_baba_bench_run",
+   "Granny Long Legs",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3123925900": [
+   "citadel_ability_melee_architect",
+   "citadel_ability_melee_architect",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3133167885": [
+   "upgrade_silencer",
+   "Silencer",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "3133377790": [
+   "citadel_ability_shieldedsentry",
+   "Mini Turret",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3140772621": [
+   "upgrade_improved_bullet_armor",
+   "Bullet Resilience",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "3144988365": [
+   "upgrade_rupture",
+   "Decay",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "3152475531": [
+   "ability_punkgoat_slide",
+   "ability_punkgoat_slide",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "315518818": [
+   "upgrade_weapon_instant_reload",
+   "Weapon Instant Reload",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "3156905386": [
+   "ability_magician_magicbolt",
+   "Vexing Bolt",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3165371247": [
+   "upgrade_peppermint",
+   "Peppermint",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "3176860010": [
+   "yakuza_fealty",
+   "yakuza_fealty",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "318567870": [
+   "citadel_ability_fissure_wall_trigger",
+   "citadel_ability_fissure_wall_trigger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3190606822": [
+   "ability_gravity_lasso",
+   "Spirit Lasso",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3190916303": [
+   "upgrade_spirit_snatch",
+   "Spirit Snatch",
+   "upgrade",
+   "spirit",
+   3200,
+   [
+    "upgrade_acolytes_glove"
+   ]
+  ],
+  "3200615766": [
+   "ability_werewolf_trackingbomb",
+   "ability_werewolf_trackingbomb",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3204148430": [
+   "ability_melee_druid",
+   "ability_melee_druid",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3214055642": [
+   "ability_necro_hauntingskull",
+   "Jar of Dead",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3218191344": [
+   "upgrade_boxing_day",
+   "Boxing Day",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "3219375905": [
+   "citadel_ability_kali_disruptive_charge",
+   "citadel_ability_kali_disruptive_charge",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3230530872": [
+   "ability_blood_shards",
+   "Malice",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3232290270": [
+   "ability_bomber_ult",
+   "ability_bomber_ult",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "323884032": [
+   "upgrade_naughty_list",
+   "Naughty List",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "3242902780": [
+   "ability_guided_arrow",
+   "Guided Owl",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3247040238": [
+   "viscous_goo_grenade",
+   "Splatter",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3248109871": [
+   "ability_gunslinger_salvo",
+   "Demontrigger Blitz",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3254119279": [
+   "upgrade_christmas_miracle",
+   "Christmas Miracle",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "3255651252": [
+   "citadel_ability_power_slash",
+   "Power Slash",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3261353684": [
+   "upgrade_cooldown_reduction",
+   "Superior Cooldown",
+   "upgrade",
+   "spirit",
+   3200,
+   [
+    "upgrade_magic_tempo"
+   ]
+  ],
+  "3269957497": [
+   "upgrade_infinite_rounds",
+   "Infinite Rounds",
+   "upgrade",
+   "weapon",
+   9999,
+   []
+  ],
+  "3270001687": [
+   "upgrade_warp_stone",
+   "Warp Stone",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "3276909180": [
+   "upgrade_reload_speed",
+   "Reload Speed",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "3283820257": [
+   "ability_melee_lash",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3294954488": [
+   "upgrade_bulletshredimbue",
+   "Ballistic Enchantment",
+   "upgrade",
+   "weapon",
+   3200,
+   [
+    "upgrade_magic_reach"
+   ]
+  ],
+  "3296031213": [
+   "ability_punkgoat_blasted",
+   "Blasted",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3299584775": [
+   "citadel_ability_melee_gunslinger",
+   "citadel_ability_melee_gunslinger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3303049331": [
+   "ability_bebop_stickybomb2",
+   "Sticky Bomb",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3316018900": [
+   "upgrade_galvanic_storm",
+   "Galvanic Storm",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "3319782965": [
+   "citadel_ability_infinity_slash",
+   "Shadow Transformation",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3321728133": [
+   "upgrade_health_regen_aura",
+   "Health Regen Aura",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "3322902852": [
+   "ability_trapper_spidershield",
+   "Pest Barrier",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3326957253": [
+   "ability_melee_opera",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3331811235": [
+   "upgrade_long_range",
+   "Long Range",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "3334760137": [
+   "ability_melee_yamato",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3338528319": [
+   "ability_charged_bomb",
+   "ability_charged_bomb",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3339604099": [
+   "upgrade_advent_calendar",
+   "Advent Calendar",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "334300056": [
+   "upgrade_superior_stamina",
+   "Stamina Mastery",
+   "upgrade",
+   "vitality",
+   3200,
+   [
+    "upgrade_improved_stamina"
+   ]
+  ],
+  "3346798998": [
+   "upgrade_infinitemagazine",
+   "Endless Magazine",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "3356256357": [
+   "cadence_ability_grandfinale",
+   "cadence_ability_grandfinale",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3357231760": [
+   "upgrade_unstoppable",
+   "Unstoppable",
+   "upgrade",
+   "vitality",
+   6400,
+   [
+    "upgrade_debuff_reducer"
+   ]
+  ],
+  "3359246481": [
+   "gunslinger_tenacity",
+   "gunslinger_tenacity",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3360792911": [
+   "ability_trapper_webwall",
+   "Silktrap",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3361075077": [
+   "upgrade_return_fire",
+   "Return Fire",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "3361811174": [
+   "upgrade_cheat_death",
+   "Cheat Death",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "337723920": [
+   "citadel_ability_tier3boss_laser_beam",
+   "Patron Laser",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3377867107": [
+   "ability_perched_predator",
+   "Sekhmet's Spirit",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3379486147": [
+   "ability_vampirebat_batswarm",
+   "Nox Nostra",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3380228790": [
+   "ability_perched_predator_trigger",
+   "ability_perched_predator_trigger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3387869212": [
+   "upgrade_deep_freeze_rounds",
+   "Deep Freeze Rounds",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "3389503777": [
+   "ability_artist_rollingprojectile",
+   "Flow State",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "339443430": [
+   "upgrade_fervor",
+   "Frenzy",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "3399065363": [
+   "upgrade_sprint_booster",
+   "Sprint Boots",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "3403085434": [
+   "upgrade_fleetfoot_boots",
+   "Fleetfoot",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "3403409980": [
+   "ability_melee_kelvin",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3415298717": [
+   "citadel_ability_melee_bull",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3422822440": [
+   "ability_scrap_blast",
+   "Bio Blast",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3426178920": [
+   "citadel_ability_wrecker_garbage_suck",
+   "Overload",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3427093887": [
+   "ability_nurse_fear",
+   "Lurking Terrors",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3428732129": [
+   "ability_viper_venom",
+   "Lethal Venom",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3433765565": [
+   "citadel_ability_melee_warden",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "343572757": [
+   "upgrade_spirit_burn",
+   "Spirit Burn",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "3443575800": [
+   "ability_unicorn_radiantblast",
+   "Light Eater",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3449296332": [
+   "upgrade_clip_size_3",
+   "Clip Size 3",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "3449758496": [
+   "ability_skyrunner_magic_beam",
+   "ability_skyrunner_magic_beam",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3452399392": [
+   "ability_power_jump",
+   "Rain of Arrows",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3456645009": [
+   "upgrade_shadow_step",
+   "Shadow Step",
+   "upgrade",
+   "vitality",
+   9999,
+   []
+  ],
+  "3467292895": [
+   "ability_nano_pounce",
+   "Pounce",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "348689004": [
+   "thumper_ability_1",
+   "thumper_ability_1",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3491113888": [
+   "citadel_ability_tangotether_trigger",
+   "citadel_ability_tangotether_trigger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3491236900": [
+   "upgrade_deflecting_armor",
+   "Plated Armor",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "3493884851": [
+   "ability_frank_revive",
+   "Shocking Reanimation",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3503044146": [
+   "citadel_ability_rocket_barrage",
+   "Heavy Barrage",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "350509971": [
+   "upgrade_static_sweater",
+   "Static Sweater",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "3516947824": [
+   "ability_flame_dash",
+   "Flame Dash",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3523480953": [
+   "upgrade_cloak_of_opportunity",
+   "Cloak of Opportunity",
+   "upgrade",
+   "vitality",
+   9999,
+   []
+  ],
+  "3534684567": [
+   "drifter_shadow_mark_teleport",
+   "Ambush",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3534969709": [
+   "citadel_ability_chain_lightning",
+   "citadel_ability_chain_lightning",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3535785353": [
+   "upgrade_clip_size_fixed",
+   "Clip Size Fixed",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "3553292912": [
+   "ability_bookworm_knightbarrier",
+   "Plot Armor",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3561817145": [
+   "citadel_ability_lash_down_strike",
+   "Ground Strike",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3568217437": [
+   "upgrade_eldritch_shot",
+   "Haunting Shot",
+   "upgrade",
+   "weapon",
+   9999,
+   []
+  ],
+  "356935139": [
+   "ability_ratking_standard_bearer_trigger",
+   "ability_ratking_standard_bearer_trigger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3571834135": [
+   "citadel_ability_melee_yakuza",
+   "citadel_ability_melee_yakuza",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3572021243": [
+   "upgrade_charmed_wraps",
+   "Charmed Wraps",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "3577477084": [
+   "yakuza_shakedown_target",
+   "yakuza_shakedown_target",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3577481646": [
+   "upgrade_mystic_reverb",
+   "Mystic Reverb",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "3585132399": [
+   "upgrade_chonky",
+   "Fortitude",
+   "upgrade",
+   "vitality",
+   3200,
+   [
+    "upgrade_health"
+   ]
+  ],
+  "3600916897": [
+   "upgrade_hand_warmers",
+   "Hand Warmers",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "3610020756": [
+   "ability_melee_magician",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3612874202": [
+   "ability_artist_tether",
+   "Still Life",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3621314027": [
+   "ability_nurse_adrenaline_rush",
+   "Wretched Vapors",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3632058121": [
+   "ability_fortuna_ult",
+   "ability_fortuna_ult",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "363299194": [
+   "rutger_pulse",
+   "rutger_pulse",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3633614685": [
+   "upgrade_health",
+   "Extra Health",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "3642273386": [
+   "citadel_ability_tengu_stone_form",
+   "Stone Form",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3644184391": [
+   "upgrade_six_geese_a_laying_hatched",
+   "Six Geese A Laying Hatched",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "3647584222": [
+   "upgrade_split_shot",
+   "Split Shot",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "365620721": [
+   "upgrade_glass_cannon",
+   "Glass Cannon",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "3662153307": [
+   "upgrade_fire_rate_aura",
+   "Fire Rate Aura",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "3672737523": [
+   "citadel_ability_melee_chrono",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3679258313": [
+   "ability_druid_plant_invis_bush",
+   "ability_druid_plant_invis_bush",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3681399397": [
+   "ability_ratking_ratnibble",
+   "Rat Swarm",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3692321247": [
+   "ability_familiar_ability02",
+   "Pillow Toss",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3696726732": [
+   "upgrade_toxic_bullets",
+   "Toxic Bullets",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "370209602": [
+   "ability_boho_damageshare",
+   "ability_boho_damageshare",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3706135393": [
+   "citadel_ability_magewalk",
+   "Misdirection",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3708354687": [
+   "ability_necro_killsummon_trigger",
+   "ability_necro_killsummon_trigger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "37090126": [
+   "ability_chessmaster_throwbishop_trigger",
+   "Setup Bishop",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3713423303": [
+   "upgrade_bullet_armor",
+   "Bullet Armor",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "371372145": [
+   "ability_haunt",
+   "ability_haunt",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3720109443": [
+   "ability_doorman_doorway_close",
+   "Close Doors",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3724628144": [
+   "ability_artist_bamboogrove_trigger",
+   "ability_artist_bamboogrove_trigger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3727084744": [
+   "ability_frank_selfzap",
+   "Jumpstart",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3729138568": [
+   "upgrade_celestial_guidance",
+   "Celestial Blessing",
+   "upgrade",
+   "vitality",
+   9999,
+   []
+  ],
+  "3731635960": [
+   "upgrade_reduce_debuff_duration",
+   "Dispel Magic",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "3733594387": [
+   "mirage_fire_beetles",
+   "Fire Scarabs",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "374042410": [
+   "ability_deadpack_flamethrower",
+   "Jettison Fuel",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3745177128": [
+   "ability_melee_frank",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3747867012": [
+   "synth_pulse",
+   "Enchanter's Satchel",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3760705623": [
+   "citadel_ability_stomp",
+   "Kinetic Pulse",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3762861984": [
+   "ability_punkgoat_tether",
+   "Chain Gang",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3776945997": [
+   "upgrade_extra_charge",
+   "Extra Charge",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "3788152387": [
+   "viscous_restorative_goo",
+   "The Cube",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3789823638": [
+   "upgrade_duration_extender",
+   "Duration Extender",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "3791295884": [
+   "upgrade_attack_speed_2",
+   "Attack Speed 2",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "3791587546": [
+   "upgrade_weighted_shots",
+   "Weighted Shots",
+   "upgrade",
+   "weapon",
+   3200,
+   [
+    "upgrade_slowing_bullets"
+   ]
+  ],
+  "3793541808": [
+   "ability_boho_ability02",
+   "ability_boho_ability02",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3803152704": [
+   "ability_fortuna_ability02",
+   "ability_fortuna_ability02",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "380694629": [
+   "upgrade_long_winters_nap",
+   "Long Winters Nap",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "380806748": [
+   "upgrade_magic_tempo",
+   "Compress Cooldown",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "3812615317": [
+   "upgrade_arctic_blast",
+   "Arctic Blast",
+   "upgrade",
+   "spirit",
+   6400,
+   [
+    "upgrade_cold_front"
+   ]
+  ],
+  "3819597066": [
+   "ability_opera_ability03",
+   "ability_opera_ability03",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "381961617": [
+   "upgrade_active_reload",
+   "Active Reload",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "382309054": [
+   "upgrade_christmas_cracker",
+   "Christmas Cracker",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "3826390464": [
+   "ability_ice_dome",
+   "Frozen Shelter",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3828288251": [
+   "ability_druid_plant_something",
+   "ability_druid_plant_something",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3830846077": [
+   "upgrade_rocket_boots",
+   "Majestic Leap - Disabled",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "3832675871": [
+   "citadel_ability_bebop_laser_beam",
+   "Hyper Beam",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3842681306": [
+   "upgrade_ghost_of_christmas_yet_to_come",
+   "Ghost Of Christmas Yet To Come",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "384715776": [
+   "citadel_ability_melee_genericperson",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3850113264": [
+   "ability_melee_bookworm",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3850116880": [
+   "upgrade_return_to_sender",
+   "Return To Sender",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "385745034": [
+   "upgrade_stasis_bomb",
+   "Stasis Bomb",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "3861289372": [
+   "ability_melee_nano",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3862866912": [
+   "upgrade_medic_bullets",
+   "Restorative Shot",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "3867044190": [
+   "ability_werewolf_leap",
+   "Crushing Leap",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3875361929": [
+   "ability_bomber_ability02",
+   "ability_bomber_ability02",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3884003354": [
+   "upgrade_banshee_slugs",
+   "Crippling Headshot",
+   "upgrade",
+   "weapon",
+   6400,
+   [
+    "upgrade_headshot_booster2"
+   ]
+  ],
+  "389243496": [
+   "upgrade_weapon_eater",
+   "Weapon Eater",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "3893702034": [
+   "upgrade_timeless_emblem",
+   "Timeless Emblem",
+   "upgrade",
+   "spirit",
+   9999,
+   [
+    "upgrade_transcendent_cooldown"
+   ]
+  ],
+  "3908497730": [
+   "yakuza_setting_sun",
+   "yakuza_setting_sun",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3913864662": [
+   "upgrade_corpse_explosion",
+   "Soul Explosion",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "3914911135": [
+   "ability_melee_viscous",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3919289022": [
+   "upgrade_ethereal_bullets",
+   "Mercurial Magnum",
+   "upgrade",
+   "spirit",
+   6400,
+   [
+    "upgrade_quick_silver"
+   ]
+  ],
+  "3923533266": [
+   "ability_druid_leech_seed",
+   "ability_druid_leech_seed",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3923763717": [
+   "upgrade_star_of_wonder",
+   "Star Of Wonder",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "3927044172": [
+   "upgrade_haunting_scream",
+   "Haunting Scream",
+   "upgrade",
+   "spirit",
+   9999,
+   []
+  ],
+  "393974127": [
+   "upgrade_slowing_bullets",
+   "Slowing Bullets",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "3949773228": [
+   "upgrade_nullification_aura",
+   "Nullification Burst",
+   "upgrade",
+   "vitality",
+   9999,
+   []
+  ],
+  "3954890388": [
+   "citadel_ability_charged_tackle",
+   "citadel_ability_charged_tackle",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "395867183": [
+   "upgrade_crackshot",
+   "Mystic Shot",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "395944548": [
+   "upgrade_tech_damage_pulse",
+   "Torment Pulse",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "3962304265": [
+   "ability_boho_doublehit",
+   "ability_boho_doublehit",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "397010810": [
+   "citadel_ability_lash_ultimate",
+   "Death Slam",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3970837787": [
+   "upgrade_magic_shield",
+   "Enchanter's Emblem",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "3975527743": [
+   "ability_nano_catform_pounce",
+   "ability_nano_catform_pounce",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "3977876567": [
+   "upgrade_kinetic_sash",
+   "Kinetic Dash",
+   "upgrade",
+   "weapon",
+   1600,
+   [
+    "upgrade_improved_stamina"
+   ]
+  ],
+  "3983754897": [
+   "ability_werewolf_netshot",
+   "Entangling Bola",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4003032160": [
+   "upgrade_rebirth",
+   "Soul Rebirth",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "4009459244": [
+   "ability_werewolf_maulingleap",
+   "Mauling Leap",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4011110259": [
+   "ability_chessmaster_throwbishop",
+   "Setup Bishop",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4016285240": [
+   "ability_wrecking_ball_throw",
+   "ability_wrecking_ball_throw",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "401807582": [
+   "upgrade_wish_you_were_here",
+   "Wish You Were Here",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "4022609210": [
+   "upgrade_white_elephant_gift",
+   "White Elephant Gift",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "4050229048": [
+   "ability_melee_trapper",
+   "ability_melee_trapper",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4050602737": [
+   "upgrade_patrons_blessing",
+   "Mystic Conduit",
+   "upgrade",
+   "spirit",
+   9999,
+   []
+  ],
+  "40510815": [
+   "upgrade_to_all_a_good_night",
+   "To All A Good Night",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "4053935515": [
+   "upgrade_headhunter",
+   "Headhunter",
+   "upgrade",
+   "weapon",
+   3200,
+   [
+    "upgrade_headshot_booster"
+   ]
+  ],
+  "4054195768": [
+   "upgrade_krampusnacht",
+   "Krampusnacht",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "4062064977": [
+   "ability_wrecking_ball",
+   "Wrecking Ball",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4064595550": [
+   "upgrade_ugly_sweater",
+   "Ugly Sweater",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "406697186": [
+   "ability_melee_necro",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4072270083": [
+   "citadel_ability_bull_heal",
+   "Siphon Life",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4075861416": [
+   "upgrade_spellslinger_headshots",
+   "Spirit Rend",
+   "upgrade",
+   "weapon",
+   3200,
+   [
+    "upgrade_tech_defense_shredders"
+   ]
+  ],
+  "4081368554": [
+   "ability_nano_shadow_step",
+   "Queen of Shadows",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4081662205": [
+   "ability_bomber_ability03",
+   "ability_bomber_ability03",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4100490041": [
+   "upgrade_ghost_of_christmas_past",
+   "Ghost Of Christmas Past",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "4101890370": [
+   "citadel_ability_tier2boss_laser_beam",
+   "Laser",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4104549924": [
+   "upgrade_blitz_bullets",
+   "Swift Striker",
+   "upgrade",
+   "weapon",
+   1600,
+   [
+    "upgrade_rapid_rounds"
+   ]
+  ],
+  "4109126631": [
+   "citadel_ability_mantle",
+   "Mantle",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4110547059": [
+   "ability_necro_gravestone",
+   "Borrowed Decree",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4111222521": [
+   "citadel_ability_tengu_urn",
+   "Entangling Thorns",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4121584236": [
+   "upgrade_shrink_ray",
+   "Shrink Ray",
+   "upgrade",
+   "spirit",
+   9999,
+   []
+  ],
+  "4131517918": [
+   "ability_nano_clustergrenade",
+   "Gloom Bombs",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4134140617": [
+   "upgrade_christmas_truce",
+   "Christmas Truce",
+   "upgrade",
+   "vitality",
+   6400,
+   []
+  ],
+  "4139877411": [
+   "upgrade_improved_stamina",
+   "Extra Stamina",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "4147641675": [
+   "citadel_ability_projectmind",
+   "Project Mind",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4149380528": [
+   "upgrade_apex_combat",
+   "Apex Combat",
+   "upgrade",
+   "weapon",
+   9999,
+   [
+    "upgrade_ricochet"
+   ]
+  ],
+  "4163013390": [
+   "upgrade_nutcracker",
+   "Nutcracker",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "4179229681": [
+   "ability_crackshot",
+   "Crackshot",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4180486641": [
+   "ability_chessmaster_knightbuff",
+   "Kingside Knight",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4182904284": [
+   "rutger_rocket",
+   "rutger_rocket",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4190165534": [
+   "upgrade_drum_magazine",
+   "Drum Magazine",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "4197612718": [
+   "ability_graf_ability02",
+   "ability_graf_ability02",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4204808176": [
+   "upgrade_melee_rebuttal",
+   "Rebuttal",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "4206531918": [
+   "viscous_goo_bowling_ball",
+   "Goo Ball",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4210991587": [
+   "operative_umbrella_maneuver",
+   "Umbrella Maneuver",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "421275722": [
+   "cadence_ability_silencecontraptions",
+   "cadence_ability_silencecontraptions",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4220996204": [
+   "ability_melee_archer",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4236831017": [
+   "upgrade_santas_workshop",
+   "Santas Workshop",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "4238249888": [
+   "upgrade_ancient_shield",
+   "Ancient Shield",
+   "upgrade",
+   "vitality",
+   9999,
+   []
+  ],
+  "4245766497": [
+   "upgrade_charge_mastery",
+   "Charge Mastery",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "424779525": [
+   "upgrade_omnicharge_pendant",
+   "Omnicharge Signet",
+   "upgrade",
+   "spirit",
+   9999,
+   []
+  ],
+  "4249800570": [
+   "upgrade_tech_cleave",
+   "Tech Cleave",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "425769687": [
+   "ability_skyrunner_ult",
+   "ability_skyrunner_ult",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4260284622": [
+   "citadel_ability_kali_spinning_blade",
+   "citadel_ability_kali_spinning_blade",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4261702459": [
+   "citadel_ability_climb_rope",
+   "citadel_ability_climb_rope",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "4278293532": [
+   "upgrade_spiked_eggnog",
+   "Spiked Eggnog",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "4279740251": [
+   "upgrade_scrooges_ledger",
+   "Scrooges Ledger",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "4284855775": [
+   "upgrade_clip_size_2",
+   "Clip Size 2",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "436205884": [
+   "ability_artist_rollingprojectile_trigger",
+   "ability_artist_rollingprojectile_trigger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "463497510": [
+   "ability_opera_ult",
+   "ability_opera_ult",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "463867210": [
+   "upgrade_home_for_christmas",
+   "Home For Christmas",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "465043967": [
+   "upgrade_acolytes_glove",
+   "Spirit Strike",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "471704443": [
+   "upgrade_weapon_power_and_health_drain",
+   "Weapon Power And Health Drain",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "471745408": [
+   "upgrade_secret_santa",
+   "Secret Santa",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "476551004": [
+   "ability_priest_smokegrenade",
+   "Teargas Grenade",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "481022061": [
+   "upgrade_mod_disruptor",
+   "Mod Disruptor",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "486220748": [
+   "upgrade_aoe_silence",
+   "Aoe Silence",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "488392205": [
+   "ability_kali_trappers_bolo",
+   "ability_kali_trappers_bolo",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "491391007": [
+   "ability_incendiary_projectile",
+   "Napalm",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "492030745": [
+   "citadel_ability_nikuman",
+   "Rejuvenating Aurora",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "493591231": [
+   "upgrade_ultimate_burst",
+   "Lightning Scroll",
+   "upgrade",
+   "spirit",
+   6400,
+   [
+    "upgrade_magic_slow"
+   ]
+  ],
+  "494112189": [
+   "ability_fencer_ultimate",
+   "Itani Lo Sahn",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "499683006": [
+   "upgrade_vampire",
+   "Bullet Lifesteal",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "509856396": [
+   "citadel_ability_bull_leap",
+   "Seismic Impact",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "511336372": [
+   "ability_charged_bomb_throw",
+   "ability_charged_bomb_throw",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "511524160": [
+   "ability_melee_mirage",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "512733154": [
+   "ability_immobilize_trap",
+   "Spirit Snare",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "515791019": [
+   "ability_werewolf_transformation",
+   "Lycan Curse",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "519124136": [
+   "ability_lash_flog",
+   "Flog",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "519260576": [
+   "ability_melee_astro",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "523691429": [
+   "yakuza_summon_gangster",
+   "yakuza_summon_gangster",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "528063619": [
+   "upgrade_icicle_drop",
+   "Icicle Drop",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "536278136": [
+   "ability_familiar_helpinghands",
+   "Lil Helpers",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "537527508": [
+   "citadel_ability_hornet_chain",
+   "Stake",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "539192269": [
+   "ability_power_surge",
+   "Power Surge",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "547493558": [
+   "upgrade_icicle_rounds",
+   "Icicle Rounds",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "548943648": [
+   "ability_charged_shot",
+   "Charged Shot",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "558396679": [
+   "upgrade_resilience",
+   "Enduring Spirit",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "564937160": [
+   "upgrade_aerial_supremacy",
+   "Aerial Supremacy",
+   "upgrade",
+   "vitality",
+   9999,
+   [
+    "upgrade_superior_stamina"
+   ]
+  ],
+  "5742079": [
+   "ability_ratking_entertunnel",
+   "Squeezing In...",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "58655583": [
+   "citadel_ability_chrono_pulse_grenade",
+   "Pulse Grenade",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "597292183": [
+   "ability_digger_entertunnel",
+   "Digging...",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "599532073": [
+   "cadence_ability_crescendo",
+   "cadence_ability_crescendo",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "600033864": [
+   "upgrade_rocket_booster",
+   "Majestic Leap",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "604448162": [
+   "ability_bookworm_dragonfire",
+   "Bookwyrm",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "607292868": [
+   "upgrade_weapon_overdrive_clip",
+   "Weapon Overdrive Clip",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "609857027": [
+   "ability_druid_plant_branch_wall",
+   "ability_druid_plant_branch_wall",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "616118051": [
+   "seasonal_ability_eat_halloween_candy",
+   "seasonal_ability_eat_halloween_candy",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "619484391": [
+   "upgrade_targeted_silence",
+   "Silence Wave",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "620778714": [
+   "ability_fortuna_ability03",
+   "ability_fortuna_ability03",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "629925354": [
+   "ability_necro_fear",
+   "Essence Theft",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "630839635": [
+   "upgrade_ability_power_shard",
+   "Echo Shard",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "639385332": [
+   "rutger_force_field",
+   "rutger_force_field",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "64550694": [
+   "upgrade_runed_gauntlets",
+   "Runed Gauntlets",
+   "upgrade",
+   "weapon",
+   9999,
+   []
+  ],
+  "645773760": [
+   "ability_viper_debuffdagger",
+   "Screwjab Dagger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "653642027": [
+   "ability_magician_cloneturret_trigger",
+   "Spectral Assistant",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "664285540": [
+   "citadel_ability_melee_parry",
+   "Parry",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "668299740": [
+   "upgrade_rapid_rounds",
+   "Rapid Rounds",
+   "upgrade",
+   "weapon",
+   800,
+   []
+  ],
+  "673001892": [
+   "upgrade_aprounds",
+   "Armor Piercer",
+   "upgrade",
+   "weapon",
+   6400,
+   [
+    "upgrade_high_velocity_mag"
+   ]
+  ],
+  "677666973": [
+   "ability_melee_butcher",
+   "ability_melee_butcher",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "677738769": [
+   "upgrade_ability_refresher",
+   "Refresher",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "682591488": [
+   "ability_swan_leap",
+   "Jeté",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "683490631": [
+   "ability_nurse_healing_needles",
+   "Healing Needles",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "690412829": [
+   "ability_ratking_ratarmor",
+   "Royal Pestments",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "690458959": [
+   "upgrade_express_shot",
+   "Express Shot",
+   "upgrade",
+   "weapon",
+   3200,
+   [
+    "upgrade_high_velocity_mag"
+   ]
+  ],
+  "709540378": [
+   "upgrade_non_player_bonus_sacrifice",
+   "Cultist Sacrifice",
+   "upgrade",
+   "weapon",
+   3200,
+   [
+    "upgrade_non_player_bonus"
+   ]
+  ],
+  "71008798": [
+   "upgrade_not_a_snowman",
+   "Not A Snowman",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "710436191": [
+   "upgrade_capacitor",
+   "Capacitor",
+   "upgrade",
+   "weapon",
+   6400,
+   [
+    "upgrade_chain_lightning"
+   ]
+  ],
+  "715325746": [
+   "ability_blood_bomb",
+   "Essence Bomb",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "715762406": [
+   "citadel_ability_passive_beefy",
+   "Infernal Resilience",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "725153709": [
+   "ability_fencer_throwblade",
+   "Disengaging Sigil",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "726306979": [
+   "ability_viper_slide",
+   "ability_viper_slide",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "731943444": [
+   "ability_bullet_flurry",
+   "Bullet Dance",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "732324797": [
+   "upgrade_santas_sleigh",
+   "Santas Sleigh",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "7409189": [
+   "upgrade_soaring_spirit",
+   "Improved Spirit",
+   "upgrade",
+   "spirit",
+   1600,
+   [
+    "upgrade_improved_spirit"
+   ]
+  ],
+  "743563447": [
+   "upgrade_jolly_old_elf",
+   "Jolly Old Elf",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "750371308": [
+   "ability_melee_inferno",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "754480263": [
+   "upgrade_magic_reach",
+   "Mystic Expansion",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "755723302": [
+   "ability_nano_proximity_ritual",
+   "Nekomata Ward",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "755819616": [
+   "citadel_ability_melee_butcher",
+   "citadel_ability_melee_butcher",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "759370291": [
+   "ability_boho_channeltether",
+   "ability_boho_channeltether",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "760825750": [
+   "ability_vampirebat_batcloud",
+   "ability_vampirebat_batcloud",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "775377419": [
+   "citadel_ability_hornet_snipe",
+   "Assassinate",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "775925321": [
+   "upgrade_weapon_detention_ammo",
+   "Weapon Detention Ammo",
+   "upgrade",
+   "weapon",
+   6400,
+   []
+  ],
+  "776145721": [
+   "upgrade_aoe_tech_shield",
+   "Aoe Tech Shield",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "787198704": [
+   "upgrade_rapid_recharge",
+   "Rapid Recharge",
+   "upgrade",
+   "spirit",
+   3200,
+   [
+    "upgrade_extra_charge"
+   ]
+  ],
+  "790496977": [
+   "upgrade_double_jump",
+   "Double Jump",
+   "upgrade",
+   "vitality",
+   800,
+   []
+  ],
+  "800008313": [
+   "upgrade_crushing_fists",
+   "Crushing Fists",
+   "upgrade",
+   "weapon",
+   6400,
+   [
+    "upgrade_melee_charge"
+   ]
+  ],
+  "805079544": [
+   "upgrade_weapon_shielding",
+   "Weapon Shielding",
+   "upgrade",
+   "vitality",
+   1600,
+   [
+    "upgrade_grit"
+   ]
+  ],
+  "808611817": [
+   "ability_opera_ability01",
+   "ability_opera_ability01",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "809682515": [
+   "gunslinger_rocket_launcher",
+   "gunslinger_rocket_launcher",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "811521119": [
+   "upgrade_chain_lightning",
+   "Tesla Bullets",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "829663967": [
+   "upgrade_second_helpings",
+   "Second Helpings",
+   "upgrade",
+   "spirit",
+   6400,
+   []
+  ],
+  "836615329": [
+   "ability_artist_homingbrush",
+   "Living Ink",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "84321454": [
+   "upgrade_quick_silver",
+   "Quicksilver Reload",
+   "upgrade",
+   "spirit",
+   1600,
+   []
+  ],
+  "847436099": [
+   "ability_nano_catform_trigger",
+   "ability_nano_catform_trigger",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "852374872": [
+   "citadel_ability_melee_cadence",
+   "citadel_ability_melee_cadence",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "852962635": [
+   "ability_ice_dome_trigger",
+   "Frozen Shelter",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "855695370": [
+   "citadel_ability_melee_sumo",
+   "Melee",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "857669956": [
+   "upgrade_guardian_ward",
+   "Guardian Ward",
+   "upgrade",
+   "vitality",
+   1600,
+   [
+    "upgrade_grit"
+   ]
+  ],
+  "865846625": [
+   "upgrade_damage_recycler",
+   "Leech",
+   "upgrade",
+   "vitality",
+   6400,
+   [
+    "upgrade_vampire",
+    "upgrade_health_stealing_magic"
+   ]
+  ],
+  "865958998": [
+   "upgrade_veil_walker",
+   "Veil Walker",
+   "upgrade",
+   "vitality",
+   3200,
+   []
+  ],
+  "875395762": [
+   "citadel_ability_zipline_boost",
+   "citadel_ability_zipline_boost",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "876563814": [
+   "upgrade_health_stealing_magic",
+   "Spirit Lifesteal",
+   "upgrade",
+   "vitality",
+   1600,
+   []
+  ],
+  "892506099": [
+   "ability_deadpack_zip_line",
+   "ability_deadpack_zip_line",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "895140205": [
+   "ability_magician_escape",
+   "Escape Artist",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "911307831": [
+   "ability_priest_flashbang",
+   "Consecrating Grenade",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "915014646": [
+   "upgrade_transcendent_cooldown",
+   "Transcendent Cooldown",
+   "upgrade",
+   "spirit",
+   6400,
+   [
+    "upgrade_cooldown_reduction"
+   ]
+  ],
+  "916959628": [
+   "citadel_ability_vandal_overflow",
+   "citadel_ability_vandal_overflow",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "937242723": [
+   "upgrade_aoe_smoke_bomb",
+   "Aoe Smoke Bomb",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "938149308": [
+   "synth_barrage",
+   "Barrage",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "948328221": [
+   "gunslinger_sleep_bomb",
+   "gunslinger_sleep_bomb",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "951866250": [
+   "upgrade_auto_cleanse",
+   "Indomitable",
+   "upgrade",
+   "vitality",
+   6400,
+   [
+    "upgrade_vex_barrier"
+   ]
+  ],
+  "957095276": [
+   "cadence_ability_lullaby",
+   "cadence_ability_lullaby",
+   "ability",
+   null,
+   null,
+   []
+  ],
+  "968099481": [
+   "upgrade_improved_spirit",
+   "Extra Spirit",
+   "upgrade",
+   "spirit",
+   800,
+   []
+  ],
+  "984486224": [
+   "upgrade_north_wind",
+   "North Wind",
+   "upgrade",
+   "spirit",
+   3200,
+   []
+  ],
+  "98582110": [
+   "upgrade_weapon_backstabber",
+   "Stalker",
+   "upgrade",
+   "weapon",
+   1600,
+   []
+  ],
+  "989206714": [
+   "upgrade_blood_tribute",
+   "Blood Tribute",
+   "upgrade",
+   "weapon",
+   3200,
+   []
+  ],
+  "994831172": [
+   "ability_magician_animalcurse",
+   "Rabbit Hex",
+   "ability",
+   null,
+   null,
+   []
+  ]
+ },
+ "kits": {
+  "1": [
+   "Napalm",
+   "Flame Dash",
+   "Afterburn",
+   "Concussive Combustion"
+  ],
+  "2": [
+   "Lightning Ball",
+   "Static Charge",
+   "Power Surge",
+   "Storm Cloud"
+  ],
+  "3": [
+   "Stake",
+   "Flight",
+   "Crow Familiar",
+   "Assassinate"
+  ],
+  "4": [
+   "Essence Bomb",
+   "Life Drain",
+   "Malice",
+   "Soul Exchange"
+  ],
+  "6": [
+   "Siphon Life",
+   "Shoulder Charge",
+   "Infernal Resilience",
+   "Seismic Impact"
+  ],
+  "7": [
+   "Card Trick",
+   "Project Mind",
+   "Full Auto",
+   "Telekinesis"
+  ],
+  "8": [
+   "Mini Turret",
+   "Medicinal Specter",
+   "Spectral Wall",
+   "Heavy Barrage"
+  ],
+  "10": [
+   "Pulse Grenade",
+   "Time Wall",
+   "Kinetic Carbine",
+   "Paradoxical Swap"
+  ],
+  "11": [
+   "Kinetic Pulse",
+   "Quantum Entanglement",
+   "Rejuvenating Aurora",
+   "Singularity"
+  ],
+  "12": [
+   "Frost Grenade",
+   "Ice Path",
+   "Arctic Beam",
+   "Frozen Shelter"
+  ],
+  "13": [
+   "Sleep Dagger",
+   "Smoke Bomb",
+   "Fixation",
+   "Bullet Dance"
+  ],
+  "14": [
+   "Powder Keg",
+   "Bounce Pad",
+   "Crackshot",
+   "Spirit Lasso"
+  ],
+  "15": [
+   "Exploding Uppercut",
+   "Sticky Bomb",
+   "Grapple Arm",
+   "Hyper Beam"
+  ],
+  "16": [
+   "Gloom Bombs",
+   "Leaping Slash",
+   "Ava",
+   "Return to Shadows"
+  ],
+  "17": [
+   "Charged Shot",
+   "Rain of Arrows",
+   "Spirit Snare",
+   "Guided Owl"
+  ],
+  "18": [
+   "Scorn",
+   "Burrow",
+   "Sand Blast",
+   "Combo"
+  ],
+  "19": [
+   "Serrated Knives",
+   "Slice and Dice",
+   "Bloodletting",
+   "Killing Blow"
+  ],
+  "20": [
+   "Entangling Thorns",
+   "Kudzu Connection",
+   "Stone Form",
+   "Air Drop"
+  ],
+  "25": [
+   "Alchemical Flask",
+   "Willpower",
+   "Binding Word",
+   "Last Stand"
+  ],
+  "27": [
+   "Power Slash",
+   "Flying Slash",
+   "Crimson Slash",
+   "Shadow Transformation"
+  ],
+  "31": [
+   "Ground Strike",
+   "Grapple",
+   "Flog",
+   "Death Slam"
+  ],
+  "35": [
+   "Splatter",
+   "The Cube",
+   "Puddle Punch",
+   "Goo Ball"
+  ],
+  "38": [
+   "Pulse Grenade",
+   "gunslinger_knockbackblast",
+   "Infernal Brand",
+   "Demontrigger Blitz"
+  ],
+  "39": [
+   "yakuza_shakedown_target",
+   "yakuza_kobun",
+   "yakuza_protection_racket",
+   "yakuza_setting_sun"
+  ],
+  "48": [
+   "Wrecking Ball",
+   "Consume",
+   "Bio Blast",
+   "Overload"
+  ],
+  "49": [
+   "rutger_rocket",
+   "rutger_force_field",
+   "rutger_cheat_death",
+   "rutger_pulse"
+  ],
+  "50": [
+   "Barrage",
+   "Flying Cloak",
+   "Enchanter's Satchel",
+   "Affliction"
+  ],
+  "51": [
+   "thumper_ability_1",
+   "thumper_ability_2",
+   "thumper_ability_3",
+   "thumper_ability_4"
+  ],
+  "52": [
+   "Fire Scarabs",
+   "Dust Devil",
+   "Djinn's Mark",
+   "Traveler"
+  ],
+  "54": [
+   "cadence_ability_anthem",
+   "cadence_ability_silencecontraptions",
+   "cadence_ability_lullaby",
+   "cadence_ability_crescendo"
+  ],
+  "58": [
+   "Screwjab Dagger",
+   "Lethal Venom",
+   "Slither",
+   "Petrifying Bola"
+  ],
+  "60": [
+   "Vexing Bolt",
+   "Spectral Assistant",
+   "Rabbit Hex",
+   "Audience Participation"
+  ],
+  "61": [
+   "Bottled Phantasmicide",
+   "Silktrap",
+   "Pest Barrier",
+   "Crawling Plague"
+  ],
+  "62": [
+   "Blindside",
+   "Umbrella Maneuver",
+   "Full Auto",
+   "Revelation"
+  ],
+  "63": [
+   "Rake",
+   "Sanguine Retreat",
+   "Love Bites",
+   "Nox Nostra"
+  ],
+  "64": [
+   "Rend",
+   "Stalker's Mark",
+   "Bloodscent",
+   "Eternal Night"
+  ],
+  "65": [
+   "Consecrating Grenade",
+   "Gutshot",
+   "Hex-Lined Snap Trap",
+   "Ira Domini"
+  ],
+  "66": [
+   "Pain Battery",
+   "Jumpstart",
+   "Aura of Suffering",
+   "Shocking Reanimation"
+  ],
+  "67": [
+   "Bookwyrm",
+   "Plot Armor",
+   "Captivating Read",
+   "Rallying Charge"
+  ],
+  "69": [
+   "Call Bell",
+   "Doorway",
+   "Luggage Cart",
+   "Hotel Guest"
+  ],
+  "72": [
+   "Bashdown",
+   "Rising Ram",
+   "Blasted",
+   "Chain Gang"
+  ],
+  "76": [
+   "Jar of Dead",
+   "Grasping Hands",
+   "Essence Theft",
+   "Borrowed Decree"
+  ],
+  "77": [
+   "Disengaging Sigil",
+   "Riposte",
+   "Flawless Advance",
+   "Itani Lo Sahn"
+  ],
+  "78": [
+   "Strix Salvo",
+   "Chimera Mk1",
+   "Jettison Fuel",
+   "Close The Deal"
+  ],
+  "79": [
+   "Pillow Toss",
+   "Tag Along",
+   "Lil Helpers",
+   "Naptime"
+  ],
+  "80": [
+   "Slam Fire",
+   "Boot Kick",
+   "Entangling Bola",
+   "Lycan Curse"
+  ],
+  "81": [
+   "Light Eater",
+   "Dazzling Trick",
+   "Radiant Daggers",
+   "Shining Wonder"
+  ],
+  "84": [
+   "Scrap Grenade",
+   "Rat Swarm",
+   "Royal Pestments",
+   "Rule, Ratannia!"
+  ],
+  "85": [
+   "Setup Bishop",
+   "Kingside Knight",
+   "Rook Battery",
+   "Develop Queen"
+  ],
+  "86": [
+   "Living Ink",
+   "Flow State",
+   "Still Life",
+   "Abstract Landscape"
+  ],
+  "87": [
+   "Leech Therapy",
+   "Wretched Vapors",
+   "Healing Needles",
+   "Lurking Terrors"
+  ],
+  "88": [
+   "Threadsap",
+   "Granny Long Legs",
+   "Baba's Brew",
+   "Feed The Birds"
+  ]
+ }
+}

@@ -547,7 +547,7 @@ DEMO_MATCH_PAYLOAD: dict[str, Any] = {
         "winning_team": 1,
         "start_time": 1766700000,
         "players": [
-            # Team 0 (Amber Hand — Example Allied Team)
+            # Team 0 (Hidden King — Example Allied Team)
             {
                 "account_id": 1001,
                 "player_slot": 0,
@@ -636,7 +636,7 @@ DEMO_MATCH_PAYLOAD: dict[str, Any] = {
                 "hero_healing": 7800,
                 "items": [{"class_name": "upgrade_tech_purge", "sold_time_s": 0}],
             },
-            # Team 1 (Sapphire Flame — Challenging Enemy Composition)
+            # Team 1 (Archmother — Challenging Enemy Composition)
             {
                 "account_id": 2001,
                 "player_slot": 6,

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 import sqlite3
@@ -74,7 +75,9 @@ def _infer_threat_tags_from_properties(item_type: str, description: str, propert
     tags: dict[str, float] = {}
     desc_lower = description.lower()
     prop_keys = " ".join(k.lower() for k in properties.keys())
-    if "lifesteal" in desc_lower or "lifesteal" in prop_keys or "heal" in desc_lower:
+    # Health, healing reduction and anti-heal are not self-healing effects.
+    sustain = re.search(r"\b(?:lifesteal|heals|heal yourself|health regen(?:eration)?)\b", desc_lower)
+    if sustain or "lifesteal" in prop_keys or "bonushealthregen" in prop_keys:
         tags["healing_sustain"] = max(tags.get("healing_sustain", 0.0), 1.4)
     if "bullet damage" in desc_lower or "fire rate" in desc_lower or "weapon damage" in desc_lower:
         tags["bullet_dps"] = max(tags.get("bullet_dps", 0.0), 1.0)
@@ -90,6 +93,8 @@ def seed_baseline_data(db_path: Path | None = None) -> dict[str, int]:
     items_inserted = 0
 
     with get_db(db_path) as conn:
+        if get_meta(conn, "patch_catalog"):
+            return {"heroes_added": 0, "items_added": 0}
         for h in BASELINE_HEROES:
             existing = conn.execute("SELECT id FROM heroes WHERE class_name = ?", (h["class_name"],)).fetchone()
             if existing:
@@ -175,10 +180,19 @@ def seed_baseline_data(db_path: Path | None = None) -> dict[str, int]:
 
 
 def load_lookup_maps(
-    conn: sqlite3.Connection,
+    conn: sqlite3.Connection, *, observed=None,
 ) -> tuple[dict[int, dict[str, Any]], dict[str, dict[str, Any]], dict[int, dict[str, Any]], dict[str, dict[str, Any]]]:
-    heroes_rows = conn.execute("SELECT * FROM heroes").fetchall()
-    items_rows = conn.execute("SELECT * FROM items").fetchall()
+    # Local scans use bundled kits and need only observed items and counter candidates.
+    abilities = "abilities_json" if observed is None else "'[]' AS abilities_json"
+    heroes_rows = conn.execute("SELECT id,external_id,class_name,name,role_summary,icon_url,threat_tags_json,"
+                               + abilities + ",source,updated_at FROM heroes").fetchall()
+    clause, params = "", ()
+    if observed is not None:
+        params = tuple(observed)
+        clause = " WHERE item_type='upgrade' AND (counter_tags_json!='{}' OR class_name IN (" + ",".join("?" for _ in params) + "))"
+    items_rows = conn.execute("SELECT id,external_id,class_name,name,item_type,slot_type,tier,cost,is_active,"
+                              "description,icon_url,counter_tags_json,threat_tags_json,buy_timing,"
+                              "'{}' AS properties_json,source,updated_at FROM items" + clause, params).fetchall()
 
     h_ext: dict[int, dict[str, Any]] = {}
     h_cls: dict[str, dict[str, Any]] = {}
@@ -211,6 +225,10 @@ async def sync_assets_from_api(
     """
     raw_heroes = await client.fetch_heroes()
     raw_items = await client.fetch_items()
+    return await asyncio.to_thread(store_assets, raw_heroes, raw_items, db_path)
+
+
+def store_assets(raw_heroes, raw_items, db_path, patch=None, status=None):
     now = utc_now_iso()
 
     # Build lookup tables from baseline rules so curated counter tags survive live syncs
@@ -244,6 +262,10 @@ async def sync_assets_from_api(
     items_synced = 0
 
     with get_db(db_path) as conn:
+        if patch is not None:
+            # Replace only the catalog in a single transaction. Drafts and history stay intact.
+            conn.execute("DELETE FROM heroes WHERE source IN ('verified_baseline','deadlock_api_v1','deadlock_api_v2')")
+            conn.execute("DELETE FROM items WHERE source IN ('verified_baseline','deadlock_api_v1','deadlock_api_v2')")
         for raw in raw_heroes:
             ext_id = raw.get("id")
             class_name = raw.get("class_name") or f"hero_{ext_id}"
@@ -398,6 +420,10 @@ async def sync_assets_from_api(
 
         set_meta(conn, "data_source", "deadlock_api_v1")
         set_meta(conn, "last_sync_at", now)
+        if patch is not None:
+            set_meta(conn, "patch_catalog", "1")
+            set_meta(conn, "guide_patch", json.dumps(patch))
+            set_meta(conn, "patch_status", json.dumps(status))
 
     return {
         "heroes_synced": heroes_synced,

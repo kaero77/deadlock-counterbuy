@@ -1,0 +1,468 @@
+{
+  "upgrade_absorbing_armor": {
+    "CooldownReduction": 7.0,
+    "TechPower": 14.0
+  },
+  "upgrade_active_reload": {
+    "BonusClipSizePercent": 20.0,
+    "BonusFireRate": 25.0,
+    "BulletLifestealPercent": 16.0
+  },
+  "upgrade_aoe_root": {
+    "SlowPercent": 28.0
+  },
+  "upgrade_aprounds": {
+    "BaseAttackDamagePercent": 8.0,
+    "BonusBulletSpeedPercent": 60.0
+  },
+  "upgrade_arcane_extension": {
+    "BonusAbilityDurationPercent": 22.0
+  },
+  "upgrade_arcane_surge": {
+    "BonusAbilityDurationPercent": 15.0,
+    "SpiritPower": 20.0
+  },
+  "upgrade_arctic_blast": {
+    "SlowPercent": 48.0
+  },
+  "upgrade_banshee_slugs": {
+    "BonusHealth": 125.0,
+    "BulletResistReduction": -16.0,
+    "HealAmpReceivePenaltyPercent": -40.0,
+    "MagicResistReduction": -16.0
+  },
+  "upgrade_blitz_bullets": {
+    "BonusFireRate": 20.0
+  },
+  "upgrade_blood_tribute": {
+    "BonusFireRate": 35.0
+  },
+  "upgrade_boundless_spirit": {
+    "BonusHealth": 75.0,
+    "TechPower": 30.0
+  },
+  "upgrade_boxing_glove": {
+    "BonusHealth": 125.0,
+    "SlowPercent": 48.0
+  },
+  "upgrade_bullet_armor_reduction_aura": {
+    "BonusHealth": 100.0,
+    "BulletArmorReduction": -10.0,
+    "FireRateSlow": 15.0
+  },
+  "upgrade_bullet_resist_shredder": {
+    "BaseAttackDamagePercent": 9.0,
+    "BulletArmorReduction": -10.0
+  },
+  "upgrade_burst_fire": {
+    "BonusFireRate": 10.0
+  },
+  "upgrade_capacitor": {
+    "BonusFireRate": 5.0
+  },
+  "upgrade_cheat_death": {
+    "BonusHealth": 200.0,
+    "HealAmpReceivePenaltyPercent": -60.0
+  },
+  "upgrade_chonky": {
+    "BonusHealth": 375.0
+  },
+  "upgrade_clip_size": {
+    "BaseAttackDamagePercent": 8.0,
+    "BonusClipSizePercent": 30.0
+  },
+  "upgrade_close_quarter_combat": {
+    "BonusHealth": 75.0,
+    "CloseRangeBonusWeaponPower": 50.0,
+    "SlowPercent": 20.0
+  },
+  "upgrade_close_range": {
+    "CloseRangeBonusWeaponPower": 20.0
+  },
+  "upgrade_cold_front": {
+    "MovementSpeedSlow": 48.0
+  },
+  "upgrade_colossus": {
+    "BaseAttackDamagePercent": 15.0,
+    "SlowPercent": 24.0
+  },
+  "upgrade_containment": {
+    "SlowPercent": 16.0
+  },
+  "upgrade_cooldown_reduction": {
+    "CooldownReduction": 20.0
+  },
+  "upgrade_counterspell": {
+    "BonusHealth": 50.0,
+    "SpiritPower": 20.0
+  },
+  "upgrade_crackshot": {
+    "SpiritPower": 7.0
+  },
+  "upgrade_critshot": {
+    "BonusClipSizePercent": 30.0
+  },
+  "upgrade_crushing_fists": {
+    "BulletResistReduction": -5.0,
+    "StunDuration": 0.75
+  },
+  "upgrade_damage_recycler": {
+    "AbilityLifestealPercentHero": 30.0,
+    "BaseAttackDamagePercent": 12.0,
+    "BonusHealth": 180.0,
+    "BulletLifestealPercent": 30.0,
+    "TechPower": 12.0
+  },
+  "upgrade_debuff_reducer": {
+    "BonusHealth": 90.0
+  },
+  "upgrade_deflecting_armor": {
+    "BonusHealth": 130.0
+  },
+  "upgrade_discord": {
+    "BonusHealth": 100.0
+  },
+  "upgrade_diviners_kevlar": {
+    "BonusAbilityDurationPercent": 15.0,
+    "TechPower": 40.0
+  },
+  "upgrade_dps_aura": {
+    "BonusFireRate": 26.0
+  },
+  "upgrade_eldritch_shot": {
+    "HealAmpReceivePenaltyPercent": -40.0,
+    "MovementSpeedSlow": 32.0
+  },
+  "upgrade_enchanted_holsters": {
+    "BonusFireRate": 11.0,
+    "CooldownReduction": 5.0
+  },
+  "upgrade_endurance": {
+    "BonusHealthRegen": 2.5
+  },
+  "upgrade_ethereal_bullets": {
+    "BonusClipSizePercent": 20.0,
+    "BonusFireRate": 22.0,
+    "TechPower": 7.0
+  },
+  "upgrade_express_shot": {
+    "BaseAttackDamagePercent": 8.0,
+    "BonusBulletSpeedPercent": 60.0
+  },
+  "upgrade_extra_charge": {
+    "BonusAbilityCharges": 1.0
+  },
+  "upgrade_fervor": {
+    "BonusFireRate": 15.0,
+    "BonusHealth": 160.0,
+    "BulletLifestealPercent": 10.0
+  },
+  "upgrade_fleetfoot_boots": {
+    "BaseAttackDamagePercent": 6.0
+  },
+  "upgrade_focus_lens": {
+    "BonusFireRate": 10.0,
+    "MagicResistReduction": -9.0
+  },
+  "upgrade_fury_trance": {
+    "BaseAttackDamagePercent": 10.0,
+    "BonusHealth": 100.0,
+    "BulletLifestealPercent": 15.0
+  },
+  "upgrade_glass_cannon": {
+    "BaseAttackDamagePercent": 85.0,
+    "SlowPercent": 30.0
+  },
+  "upgrade_greater_withering_whip": {
+    "BonusHealth": 75.0,
+    "BulletArmorReduction": -13.0
+  },
+  "upgrade_headhunter": {
+    "BaseAttackDamagePercent": 5.0,
+    "BonusHealth": 50.0
+  },
+  "upgrade_headshot_booster": {
+    "BonusHealth": 30.0
+  },
+  "upgrade_headshot_booster2": {
+    "BonusHealth": 60.0,
+    "BulletResistReduction": -12.0
+  },
+  "upgrade_healbane": {
+    "HealAmpReceivePenaltyPercent": -35.0,
+    "TechPower": 7.0
+  },
+  "upgrade_healbuff": {
+    "BonusFireRate": 35.0,
+    "BonusHealthRegen": 6.0
+  },
+  "upgrade_health": {
+    "BonusHealth": 210.0
+  },
+  "upgrade_health_nova": {
+    "SpiritPower": 8.0
+  },
+  "upgrade_health_stealing_magic": {
+    "AbilityLifestealPercentHero": 15.0,
+    "BonusHealth": 90.0,
+    "TechPower": 8.0
+  },
+  "upgrade_high_velocity_mag": {
+    "BaseAttackDamagePercent": 8.0,
+    "BonusBulletSpeedPercent": 45.0
+  },
+  "upgrade_hollow_point_rounds": {
+    "BaseAttackDamagePercent": 35.0,
+    "BonusHealth": 125.0,
+    "BulletArmorReduction": -10.0
+  },
+  "upgrade_imbued_duration_extender": {
+    "BonusAbilityDurationPercent": 28.0
+  },
+  "upgrade_improved_spirit": {
+    "TechPower": 10.0
+  },
+  "upgrade_infinite_rounds": {
+    "BonusBulletSpeedPercent": 200.0,
+    "BonusFireRate": 35.0
+  },
+  "upgrade_infuser": {
+    "AbilityLifestealPercentHero": 75.0,
+    "BonusHealth": 100.0,
+    "BonusSpirit": 30.0,
+    "TechPower": 8.0
+  },
+  "upgrade_inhibitor": {
+    "BaseAttackDamagePercent": 10.0,
+    "BonusHealth": 150.0,
+    "HealAmpReceivePenaltyPercent": -40.0
+  },
+  "upgrade_intensifying_clip": {
+    "BonusClipSizePercent": 20.0
+  },
+  "upgrade_juggernaut": {
+    "BonusHealthRegen": 15.0,
+    "FireRateSlow": 40.0
+  },
+  "upgrade_kinetic_sash": {
+    "BonusFireRate": 25.0
+  },
+  "upgrade_magic_carpet": {
+    "BonusAbilityDurationPercent": 15.0,
+    "BonusHealth": 125.0,
+    "TechPower": 14.0
+  },
+  "upgrade_magic_shield": {
+    "CooldownReduction": 5.0,
+    "TechPower": 15.0
+  },
+  "upgrade_magic_shock": {
+    "BonusHealth": 50.0
+  },
+  "upgrade_magic_slow": {
+    "BonusHealth": 50.0,
+    "MovementSpeedSlow": 24.0
+  },
+  "upgrade_magic_tempo": {
+    "CooldownReduction": 18.0
+  },
+  "upgrade_medic_bullets": {
+    "BaseAttackDamagePercent": 6.0
+  },
+  "upgrade_melee_rebuttal": {
+    "BonusHealth": 75.0
+  },
+  "upgrade_mystic_regeneration": {
+    "BonusHealth": 50.0
+  },
+  "upgrade_mystic_reverb": {
+    "AbilityLifestealPercentHero": 8.0,
+    "MovementSpeedSlow": 32.0
+  },
+  "upgrade_mystical_piano": {
+    "StunDuration": 2.0
+  },
+  "upgrade_non_player_bonus_sacrifice": {
+    "BaseAttackDamagePercent": 10.0,
+    "BonusAbilityCharges": 1.0,
+    "BonusHealth": 50.0
+  },
+  "upgrade_nullification_aura": {
+    "BonusHealth": 300.0
+  },
+  "upgrade_omnicharge_pendant": {
+    "BonusAbilityCharges": 4.0
+  },
+  "upgrade_patrons_blessing": {
+    "CooldownReduction": 40.0,
+    "TechPower": 40.0
+  },
+  "upgrade_phantom_strike": {
+    "BaseAttackDamagePercent": 15.0,
+    "SlowPercent": 40.0,
+    "TechPower": 8.0
+  },
+  "upgrade_pristine_emblem": {
+    "BaseAttackDamagePercent": 8.0,
+    "BonusBulletSpeedPercent": 60.0,
+    "TechPower": 7.0
+  },
+  "upgrade_quick_silver": {
+    "BonusFireRate": 10.0
+  },
+  "upgrade_rapid_recharge": {
+    "BonusAbilityCharges": 2.0
+  },
+  "upgrade_rapid_rounds": {
+    "BonusFireRate": 9.0
+  },
+  "upgrade_rechargingbullets": {
+    "BaseAttackDamagePercent": 10.0,
+    "BonusClipSizePercent": 20.0
+  },
+  "upgrade_regenerating_bullet_shield": {
+    "BaseAttackDamagePercent": 22.0,
+    "BonusFireRate": 7.0
+  },
+  "upgrade_reinforcing_casings": {
+    "BaseAttackDamagePercent": 18.0,
+    "BonusClipSizePercent": 35.0,
+    "BonusHealth": 75.0
+  },
+  "upgrade_resonant_healing": {
+    "BonusHealth": 90.0
+  },
+  "upgrade_ricochet": {
+    "BonusFireRate": 18.0
+  },
+  "upgrade_rocket_booster": {
+    "SlowPercent": 32.0
+  },
+  "upgrade_rupture": {
+    "BonusHealth": 65.0,
+    "HealAmpReceivePenaltyPercent": -55.0,
+    "TechPower": 8.0
+  },
+  "upgrade_self_bubble": {
+    "BonusSpirit": 20.0
+  },
+  "upgrade_shadow_strike": {
+    "BonusHealth": 350.0
+  },
+  "upgrade_sharpshooter": {
+    "BaseAttackDamagePercent": 10.0,
+    "BonusBulletSpeedPercent": 60.0
+  },
+  "upgrade_shrink_ray": {
+    "BonusFireRate": 20.0
+  },
+  "upgrade_siphon_bullets": {
+    "BaseAttackDamagePercent": 15.0
+  },
+  "upgrade_slowing_bullets": {
+    "SlowPercent": 24.0
+  },
+  "upgrade_soaring_spirit": {
+    "BonusHealth": 75.0,
+    "TechPower": 18.0
+  },
+  "upgrade_spellbreaker": {
+    "BonusHealth": 90.0
+  },
+  "upgrade_spellslinger_headshots": {
+    "AbilityLifestealPercentHero": 10.0,
+    "BonusHealth": 75.0,
+    "MagicResistReduction": -7.0
+  },
+  "upgrade_spirit_burn": {
+    "HealAmpReceivePenaltyPercent": -70.0
+  },
+  "upgrade_spirit_sap": {
+    "BonusHealth": 50.0,
+    "MagicResistReduction": -9.0
+  },
+  "upgrade_spirit_snatch": {
+    "BonusHealth": 75.0
+  },
+  "upgrade_suppressor": {
+    "FireRateSlow": 28.0,
+    "TechPower": 6.0
+  },
+  "upgrade_surging_power": {
+    "BaseAttackDamagePercent": 10.0,
+    "BonusHealth": 100.0,
+    "BulletLifestealPercent": 15.0
+  },
+  "upgrade_target_stun": {
+    "BonusHealth": 75.0,
+    "StunDuration": 0.5
+  },
+  "upgrade_targeted_silence": {
+    "BonusHealth": 90.0
+  },
+  "upgrade_tech_damage_pulse": {
+    "BonusHealth": 100.0
+  },
+  "upgrade_tech_defense_shredders": {
+    "AbilityLifestealPercentHero": 10.0
+  },
+  "upgrade_tech_overflow": {
+    "AbilityLifestealPercentHero": 15.0,
+    "BonusAbilityDurationPercent": 13.0,
+    "BonusFireRate": 25.0,
+    "BonusHealth": 90.0,
+    "BonusSpirit": 30.0,
+    "TechPower": 8.0
+  },
+  "upgrade_thermal_detonator": {
+    "BulletArmorReduction": -7.0,
+    "SpiritPower": 10.0
+  },
+  "upgrade_titan_round": {
+    "BaseAttackDamagePercent": 14.0,
+    "BonusClipSizePercent": 100.0
+  },
+  "upgrade_toxic_bullets": {
+    "HealAmpReceivePenaltyPercent": -40.0
+  },
+  "upgrade_transcendent_cooldown": {
+    "CooldownReduction": 25.0
+  },
+  "upgrade_ultimate_burst": {
+    "BonusHealth": 50.0,
+    "MovementSpeedSlow": 24.0,
+    "SlowPercent": 64.0,
+    "StunDuration": 0.75
+  },
+  "upgrade_unstable_concoction": {
+    "BaseAttackDamagePercent": 150.0,
+    "BonusHealth": 3000.0,
+    "StunDuration": 3.0,
+    "TechPower": 150.0
+  },
+  "upgrade_unstoppable": {
+    "BonusHealth": 125.0
+  },
+  "upgrade_vampire": {
+    "BaseAttackDamagePercent": 10.0,
+    "BonusHealth": 90.0,
+    "BulletLifestealPercent": 15.0
+  },
+  "upgrade_veil_walker": {
+    "BonusHealth": 125.0,
+    "SpiritPower": 6.0
+  },
+  "upgrade_weapon_backstabber": {
+    "BonusHealth": 50.0,
+    "BulletResistReduction": -6.0
+  },
+  "upgrade_weighted_shots": {
+    "BaseAttackDamagePercent": 30.0,
+    "SlowPercent": 24.0
+  },
+  "upgrade_withering_whip": {
+    "BonusHealth": 60.0,
+    "BulletArmorReduction": -8.0,
+    "FireRateSlow": 32.0
+  }
+}

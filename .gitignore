@@ -20,3 +20,14 @@ data/*.sqlite*
 Thumbs.db
 .vscode/
 .idea/
+
+# Tauri and packaged desktop build outputs
+src-tauri/target/
+src-tauri/gen/
+src-tauri/backend-dist/
+build/
+dist/
+work/pyinstaller/
+
+work/live-check/
+*.key.dpapi

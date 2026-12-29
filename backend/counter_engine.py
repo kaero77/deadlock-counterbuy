@@ -7,10 +7,10 @@ enemy items parsed from match metadata / manual draft input.
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from .config import THREAT_LABELS
+from .database import SEASONAL_NAMES
 from .explainer import ExplanationProvider, GroundedTemplateExplainer
 
 
@@ -90,6 +90,9 @@ def parse_match_metadata(
 
         active_items: list[dict[str, Any]] = []
         seen_ids: set[str] = set()
+        abilities = {}
+        unknown_count = 0
+        unknown = set()
         for entry in active_raw:
             raw_item_id = entry.get("item_id")
             raw_upgrade_id = entry.get("upgrade_id")
@@ -107,6 +110,9 @@ def parse_match_metadata(
 
             if item:
                 # Exclude hero abilities from the shop-item build list
+                if item.get("item_type") == "ability":
+                    abilities[item["class_name"]] = item["name"]
+                    continue
                 if item.get("item_type") != "upgrade":
                     continue
                 dedupe_key = item["class_name"]
@@ -125,20 +131,10 @@ def parse_match_metadata(
                         "threat_tags": item.get("threat_tags") or {},
                     }
                 )
-            elif item_ext_id is not None and not items_by_external_id:
-                # Only show raw numeric fallback when local catalog has never synced live IDs
-                active_items.append(
-                    {
-                        "class_name": f"unknown_{item_ext_id}",
-                        "external_id": item_ext_id,
-                        "name": f"Item #{item_ext_id}",
-                        "slot_type": "unknown",
-                        "tier": None,
-                        "cost": None,
-                        "icon_url": "",
-                        "threat_tags": {},
-                    }
-                )
+            elif item_ext_id is not None:
+                if item_ext_id not in unknown:
+                    unknown.add(item_ext_id)
+                    unknown_count += 1
 
         # Fallback: extract latest damage/healing from `stats` timeline when present
         last_stat = p["stats"][-1] if isinstance(p.get("stats"), list) and p["stats"] else {}
@@ -154,11 +150,11 @@ def parse_match_metadata(
             {
                 "account_id": p.get("account_id"),
                 "player_slot": p.get("player_slot", idx),
-                "player_name": p.get("player_name") or p.get("name") or f"Player {idx + 1}",
+                "player_name": p.get("player_name") or p.get("name") or "",
                 "team": team,
-                "hero_id": hero_ext_id,
+                "hero_id": hero_ext_id or (hero or {}).get("external_id"),
                 "hero_class_name": hero["class_name"] if hero else (hero_class or f"unknown_hero_{hero_ext_id}"),
-                "hero_name": hero["name"] if hero else f"Hero #{hero_ext_id}",
+                "hero_name": hero["name"] if hero else "Unlisted hero",
                 "hero_icon_url": hero.get("icon_url", "") if hero else "",
                 "hero_role_summary": hero.get("role_summary", "") if hero else "",
                 "hero_threat_tags": hero.get("threat_tags", {}) if hero else {},
@@ -168,6 +164,8 @@ def parse_match_metadata(
                 "net_worth": int(net_worth or 0),
                 "hero_damage": int(hero_damage or 0),
                 "hero_healing": int(hero_healing or 0),
+                "abilities": list(abilities.values()),
+                "unknown_count": unknown_count,
                 "active_items": active_items,
                 "sold_items_count": len(inactive_raw),
             }
@@ -182,205 +180,10 @@ def parse_match_metadata(
         "winning_team": info.get("winning_team"),
         "start_time": info.get("start_time"),
         "teams": {
-            "0": {"name": "Amber Hand", "players": team_0},
-            "1": {"name": "Sapphire Flame", "players": team_1},
+            "0": {"name": "Hidden King", "players": team_0},
+            "1": {"name": "Archmother", "players": team_1},
         },
         "players_count": len(players),
-    }
-
-
-def _decode_gep_value(value: Any) -> Any:
-    """Decode a GEP info value, which may be an object or JSON string."""
-    if isinstance(value, str):
-        try:
-            return json.loads(value)
-        except (TypeError, ValueError):
-            return value
-    return value
-
-
-def _as_int(value: Any, default: int = 0) -> int:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return default
-
-
-def _normalize_gep_name(value: Any) -> str:
-    return "".join(character.casefold() for character in str(value or "") if character.isalnum())
-
-
-def _gep_team(value: dict[str, Any]) -> int | None:
-    team_name = str(value.get("team_name") or "").strip().lower()
-    if "amber" in team_name:
-        return 0
-    if "sapphire" in team_name:
-        return 1
-    team_id = _as_int(value.get("team_id"), -1)
-    if team_id in (0, 1):
-        return team_id
-    if team_id in (2, 3):
-        return team_id - 2
-    return None
-
-
-def parse_overwolf_snapshot(
-    raw_snapshot: dict[str, Any],
-    heroes_by_external_id: dict[int, dict[str, Any]],
-    heroes_by_class: dict[str, dict[str, Any]],
-    items_by_external_id: dict[int, dict[str, Any]],
-    items_by_class: dict[str, dict[str, Any]],
-) -> dict[str, Any]:
-    """Normalize Overwolf GEP's current Deadlock info state for live display.
-
-    GEP sends `roster_N` and `items_N` values as JSON strings in some client
-    versions and objects in others. The function preserves unknown players and
-    items so a catalog sync is not required for telemetry to remain visible.
-    """
-    root = raw_snapshot.get("info") or raw_snapshot.get("res") or raw_snapshot
-    root = _decode_gep_value(root)
-    if not isinstance(root, dict):
-        root = {}
-    game_info = _decode_gep_value(root.get("game_info") or {})
-    match_info = _decode_gep_value(root.get("match_info") or {})
-    if not isinstance(game_info, dict):
-        game_info = {}
-    if not isinstance(match_info, dict):
-        match_info = {}
-
-    roster_rows: list[tuple[str, dict[str, Any]]] = []
-    for key, value in match_info.items():
-        if str(key).startswith("roster_"):
-            decoded = _decode_gep_value(value)
-            if isinstance(decoded, dict):
-                roster_rows.append((str(key), decoded))
-    roster_value = _decode_gep_value(match_info.get("roster"))
-    if isinstance(roster_value, list):
-        for index, row in enumerate(roster_value):
-            if isinstance(row, dict):
-                roster_rows.append((f"roster_{index}", row))
-    elif isinstance(roster_value, dict) and not roster_rows:
-        for key, value in roster_value.items():
-            decoded = _decode_gep_value(value)
-            if isinstance(decoded, dict):
-                roster_rows.append((str(key), decoded))
-    roster_rows.sort(key=lambda pair: _as_int(pair[0].rsplit("_", 1)[-1], 999))
-
-    item_rows: list[dict[str, Any]] = []
-    for key, value in match_info.items():
-        if str(key).startswith("items_"):
-            decoded = _decode_gep_value(value)
-            if isinstance(decoded, dict):
-                item_rows.append(decoded)
-    items_value = _decode_gep_value(match_info.get("items"))
-    if isinstance(items_value, list):
-        item_rows.extend(row for row in items_value if isinstance(row, dict))
-    elif isinstance(items_value, dict) and not item_rows:
-        item_rows.extend(row for row in items_value.values() if isinstance(row, dict))
-
-    items_by_player: dict[str, list[dict[str, Any]]] = {}
-    for row in item_rows:
-        player_keys = {
-            str(row.get("steam_id") or "").strip().lower(),
-            str(row.get("player_name") or "").strip().lower(),
-        } - {""}
-        if not player_keys:
-            continue
-        normalized_items: list[dict[str, Any]] = []
-        for raw_item in row.get("items") or []:
-            if not isinstance(raw_item, dict):
-                continue
-            external_id = _as_int(raw_item.get("id") or raw_item.get("item_id"), -1)
-            item_class = str(raw_item.get("class_name") or "")
-            item = items_by_external_id.get(external_id) if external_id > 0 else None
-            if not item and item_class:
-                item = items_by_class.get(item_class)
-            if item and item.get("item_type") != "upgrade":
-                continue
-            normalized_items.append(
-                {
-                    "class_name": (item or {}).get("class_name") or item_class or f"unknown_{external_id}",
-                    "external_id": external_id if external_id > 0 else (item or {}).get("external_id"),
-                    "name": (item or {}).get("name") or raw_item.get("name") or f"Item #{external_id}",
-                    "slot_type": (item or {}).get("slot_type") or "unknown",
-                    "tier": (item or {}).get("tier"),
-                    "cost": (item or {}).get("cost"),
-                    "icon_url": (item or {}).get("icon_url") or "",
-                    "threat_tags": (item or {}).get("threat_tags") or {},
-                    "enhanced": bool(raw_item.get("enhanced")),
-                }
-            )
-        for player_key in player_keys:
-            items_by_player[player_key] = normalized_items
-
-    players: list[dict[str, Any]] = []
-    heroes_by_name = {
-        _normalize_gep_name(hero.get("name")): hero
-        for hero in heroes_by_class.values()
-        if hero.get("name")
-    }
-    for key, raw_player in roster_rows:
-        hero_id = _as_int(raw_player.get("hero_id"), -1)
-        hero_class = str(raw_player.get("hero_class_name") or "")
-        raw_hero_name = str(raw_player.get("hero_name") or "")
-        hero = heroes_by_external_id.get(hero_id) if hero_id > 0 else None
-        if not hero and hero_class:
-            hero = heroes_by_class.get(hero_class)
-        if not hero and raw_hero_name:
-            hero = heroes_by_name.get(_normalize_gep_name(raw_hero_name))
-        player_name = str(raw_player.get("player_name") or raw_hero_name or key)
-        steam_id = str(raw_player.get("steam_id") or "")
-        player_items = items_by_player.get(steam_id.lower()) or items_by_player.get(player_name.lower()) or []
-        players.append(
-            {
-                "account_id": steam_id or None,
-                "player_slot": _as_int(key.rsplit("_", 1)[-1], len(players)),
-                "player_name": player_name,
-                "is_local": bool(raw_player.get("is_local")),
-                "team": _gep_team(raw_player),
-                "team_name": raw_player.get("team_name") or "Unknown team",
-                "hero_id": hero_id if hero_id > 0 else None,
-                "hero_class_name": hero.get("class_name") if hero else (hero_class or f"unknown_hero_{hero_id}"),
-                "hero_name": hero.get("name") if hero else (raw_hero_name or f"Hero #{hero_id}"),
-                "hero_icon_url": hero.get("icon_url", "") if hero else "",
-                "hero_threat_tags": hero.get("threat_tags", {}) if hero else {},
-                "level": _as_int(raw_player.get("level")),
-                "kills": _as_int(raw_player.get("kills")),
-                "deaths": _as_int(raw_player.get("deaths")),
-                "assists": _as_int(raw_player.get("assists", raw_player.get("assist"))),
-                "net_worth": _as_int(raw_player.get("souls")),
-                "souls": _as_int(raw_player.get("souls")),
-                "hero_damage": _as_int(raw_player.get("hero_damage")),
-                "object_damage": _as_int(raw_player.get("object_damage")),
-                "hero_healing": _as_int(raw_player.get("hero_healing")),
-                "health": _as_int(raw_player.get("health")),
-                "assigned_lane": raw_player.get("assigned_lane"),
-                "ultimate_trained": bool(raw_player.get("ultimate_trained")) if "ultimate_trained" in raw_player else None,
-                "ultimate_ready": bool(raw_player.get("ultimate_ready")) if "ultimate_ready" in raw_player else None,
-                # GEP's published item schema does not expose sale/upgrade state.
-                # Keep these visible, but do not treat them as active scorer inputs
-                # until runtime semantics have been verified.
-                "observed_items": player_items,
-                "active_items": [],
-                "items_status": "unverified_history" if player_items else "unavailable",
-            }
-        )
-
-    local_player = next((player for player in players if player["is_local"]), None)
-    local_team = local_player.get("team") if local_player else None
-    enemy_players = [p for p in players if local_team is not None and p.get("team") is not None and p["team"] != local_team]
-    return {
-        "match_id": _as_int(match_info.get("match_id"), 0) or None,
-        "phase": str(game_info.get("phase") or "Unknown"),
-        "game_mode": _decode_gep_value(game_info.get("game_mode")) or "Unknown",
-        "match_clock": match_info.get("match_clock"),
-        "match_outcome": _decode_gep_value(match_info.get("match_outcome")),
-        "team_score": _decode_gep_value(match_info.get("team_score")),
-        "local_team": local_team,
-        "players": players,
-        "enemy_players": enemy_players,
-        "players_count": len(players),
-        "items_feed_present": bool(item_rows),
     }
 
 
@@ -412,6 +215,11 @@ def build_threat_profile(enemy_players: list[dict[str, Any]]) -> dict[str, dict[
             item_name = item.get("name") or "Item"
             for tag, weight in item_tags.items():
                 add_signal(tag, float(weight), f"{hero_name} ({item_name})", hero_name)
+
+        pair = player.get("combination")
+        if pair:
+            source = " + ".join(pair["items"])
+            add_signal(pair["tag"], .5, f"{hero_name} ({source})", hero_name)
 
         # 3. Live/match performance amplification when stats are present
         if (player.get("hero_healing") or 0) >= 8000:
@@ -467,7 +275,7 @@ def recommend_counter_items(
     candidates: list[dict[str, Any]] = []
 
     for item in catalog_items:
-        if item.get("item_type") != "upgrade":
+        if item.get("item_type") != "upgrade" or item.get("class_name") in SEASONAL_NAMES:
             continue
         counter_tags = item.get("counter_tags") or {}
         if not counter_tags:

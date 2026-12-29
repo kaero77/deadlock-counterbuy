@@ -1,0 +1,44 @@
+1|Extra Regen|Break sight before Afterburn stacks and recover between waves.|Dispel Magic|Cleanse the burn after leaving Flame Dash.|Unstoppable|Activate before Concussive Combustion lands and exit the trail.
+2|Extra Stamina|Dash sideways out of Lightning Ball.|Knockdown|Start the delayed stun as Storm Cloud begins, then take cover.|Cursed Relic|Interrupt Storm Cloud immediately if Seven is in range.
+3|Extra Health|Keep a health buffer against Assassinate.|Knockdown|Target Flight early so the stun lands aloft.|Plated Armor|Reduce sustained rifle pressure. Still take cover from Assassinate.
+4|Extra Regen|Recover between Essence Bomb hits and avoid Life Drain range.|Dispel Magic|Clear stacked Malice before the next bomb.|Cursed Relic|Disable Geist before closing for a kill to deny Soul Exchange.
+6|Rebuttal|Parry a predictable heavy punch when free to act.|Toxic Bullets|Build bleed to reduce healing from Siphon Life.|Spirit Burn|Burst with spirit damage to suppress recovery as your team focuses Abrams.
+7|Rusted Barrel|Cut fire rate during Full Auto.|Metal Skin|Use before the lift if you expect a bullet burst.|Unstoppable|Activate before Telekinesis connects and move behind cover.
+8|Extra Stamina|Keep a dash for Spectral Wall and clear turrets from cover.|Toxic Bullets|Apply bleed to heroes standing in Medicinal Specter.|Cursed Relic|Interrupt Heavy Barrage if you can approach safely.
+10|Extra Stamina|Change direction as Kinetic Carbine charges.|Counterspell|Time the spell parry for Paradoxical Swap.|Ethereal Shift|Dodge the swap projectile before it hits.
+11|Extra Stamina|Sidestep Kinetic Pulse and avoid clustering.|Knockdown|Stay outside Singularity and target the channel from safety.|Cursed Relic|Keep one teammate outside the pull to interrupt Dynamo.
+12|Extra Stamina|Dash behind a corner before Arctic Beam ramps up.|Toxic Bullets|Apply bleed before Frozen Shelter healing begins.|Spirit Burn|Trigger the burn on grouped targets before the dome closes.
+13|Rusted Barrel|Slow her shots before Fixation builds.|Metal Skin|Activate as Bullet Dance begins and leave the area.|Plated Armor|Layer bullet protection against sustained Fixation fire.
+14|Extra Health|Survive Crackshot and move away from Powder Keg.|Counterspell|Parry Spirit Lasso on contact.|Ethereal Shift|Dodge the lasso before the grab, especially after Bounce Pad.
+15|Extra Stamina|Strafe across Grapple Arm lanes.|Dispel Magic|Remove Sticky Bomb before detonation.|Cursed Relic|Interrupt Hyper Beam from a safe angle.
+16|Extra Regen|Recover between Gloom Bombs and keep away from Ava.|Silence Wave|Hit before Leaping Slash so Calico cannot start her combo.|Ethereal Shift|Time invulnerability for the delayed Return to Shadows hit.
+17|Extra Stamina|Change elevation against Charged Shot.|Knockdown|Apply the delayed stun during Rain of Arrows.|Ethereal Shift|Avoid Guided Owl impact when too low to risk a hit.
+18|Extra Stamina|Dash out of Scorn range as Burrow ends.|Toxic Bullets|Stack bleed to cut Scorn healing.|Cursed Relic|Stay outside Combo and interrupt the hold on an ally.
+19|Extra Regen|Reset behind cover before Serrated Knives can stack.|Dispel Magic|Cleanse stacked bleeds before reaching execute range.|Cursed Relic|Disable Shiv before he can chain Killing Blow through injured allies.
+20|Extra Stamina|Leave Entangling Thorns before Stone Form lands.|Knockdown|Catch Ivy during Air Drop before the drop point.|Cursed Relic|Disable Ivy before she can save herself with Stone Form.
+25|Sprint Boots|Start moving early to escape Binding Word.|Dispel Magic|Purge Binding Word before the root triggers.|Spirit Burn|Apply spirit burst to reduce Last Stand healing.
+27|Extra Stamina|Sidestep the fully charged Power Slash.|Toxic Bullets|Apply bleed before Crimson Slash can heal her.|Cursed Relic|Disable before Shadow Transformation, then focus her.
+31|Extra Stamina|Save a dash for Ground Strike landings.|Knockdown|Catch Lash during aerial setup before the slam.|Ethereal Shift|Dodge the Death Slam grab before the lift.
+35|Extra Stamina|Leave Puddle Punch markers and avoid narrow corridors.|Silence Wave|Stop The Cube from being cast before your burst.|Cursed Relic|Disable Viscous before Goo Ball starts.
+50|Extra Health|Break line of sight during Barrage and keep a health buffer.|Silence Wave|Silence before Satchel or the cloak escape.|Ethereal Shift|Avoid the Affliction pulse at cast time.
+52|Extra Regen|Break trades early before the mark stacks.|Dispel Magic|Clear Djinn’s Mark before detonation.|Cursed Relic|Disable Mirage after Traveler arrives before he can escape.
+58|Rusted Barrel|Cut fire rate during a sliding attack.|Dispel Magic|Purge Lethal Venom before it triggers.|Unstoppable|Activate before Petrifying Bola connects.
+60|Extra Stamina|Dodge Vexing Bolt and watch the assistant angle.|Dispel Magic|Clear Rabbit Hex if able to activate items.|Cursed Relic|Disable Sinclair before the copied ultimate is cast.
+63|Extra Health|Stay healthy so Rake gets less missing-health damage.|Silence Wave|Deny Sanguine Retreat before she disperses.|Ethereal Shift|Avoid the incoming Nox Nostra bats.
+64|Extra Stamina|Keep a dash to escape close Rend range.|Dispel Magic|Clear the bleed from Stalker’s Mark.|Cursed Relic|Stay paired and disable Drifter as he dives during Eternal Night.
+65|Extra Stamina|Dodge the grenade and avoid the armed trap.|Bullet Resilience|Reduce weapon damage from Gutshot and the crossbow.|Ethereal Shift|Dodge the last Ira Domini stake.
+66|Extra Regen|Disengage from Aura of Suffering between trades.|Toxic Bullets|Reduce Jumpstart regeneration with bleed.|Spirit Burn|Save spirit burst to suppress recovery after reanimation.
+67|Extra Stamina|Step across Bookwyrm’s path and leave Captivating Read.|Silence Wave|Catch Paige before she grants Plot Armor.|Cursed Relic|Prevent Rallying Charge before the wave launches.
+69|Extra Stamina|Sidestep Luggage Cart and avoid door exits.|Counterspell|Time a spell parry against the incoming cart.|Cursed Relic|Disable The Doorman before Hotel Guest removes your carry.
+72|Rebuttal|Parry predictable melee follow-ups when you can act.|Counterspell|Parry Rising Ram before the launch.|Unstoppable|Activate before the dive to resist control and spread out for Chain Gang.
+76|Extra Stamina|Leave the Grasping Hands rift and keep ghouls at range.|Disarming Hex|Stop weapon hits that build Essence Theft.|Cursed Relic|Deny Borrowed Decree before placement. Destroy any existing gravestone.
+77|Extra Stamina|Dash sideways across Flawless Advance.|Silence Wave|Wait out Riposte before silencing the next lunge.|Ethereal Shift|Dodge the charged Itani Lo Sahn slash before it connects.
+78|Extra Stamina|Cross the Strix Salvo line before the missiles explode.|Knockdown|Target Danny while flying on Chimera Mk1.|Ethereal Shift|Dodge the Close The Deal grab before takeoff.
+79|Extra Stamina|Sidestep Pillow Toss and stay out of the gaze.|Knockdown|Target Rem early during Naptime to interrupt the channel.|Unstoppable|Activate before the sleep lands so you can keep moving.
+80|Extra Stamina|Dodge Entangling Bola and keep space for Boot Kick.|Disarming Hex|Deny gunfire during the human form approach.|Cursed Relic|Disable Silver as the wolf dives your backline.
+81|Extra Stamina|Leave the Radiant Daggers beam before detonation.|Spirit Resilience|Reduce spirit damage from repeated beam hits.|Ethereal Shift|Dodge Shining Wonder rather than crossing the orb.
+84|Extra Stamina|Leave Scrap Grenade before repeated explosions.|Spirit Resilience|Reduce spirit damage from Rat Swarm.|Cursed Relic|Disable Rat King before the banner goes up.
+85|Extra Stamina|Move across the bishop line before it advances.|Counterspell|Time a spell parry against Rook Battery.|Ethereal Shift|Avoid the dangerous Queen tiles when low on health.
+86|Sprint Boots|Use corners to break Still Life sight lines.|Spirit Resilience|Reduce sustained spirit damage while leaving the ink.|Cursed Relic|Stop Violet before Abstract Landscape blocks your team’s vision.
+87|Extra Stamina|Evade Leech Therapy and change firing angles.|Toxic Bullets|Apply bleed to the ally receiving Healing Needles.|Spirit Burn|Burst the healing target to reduce incoming heals during the fight.
+88|Extra Stamina|Dodge Threadsap and move away from the pot impact.|Knockdown|Target Baba early in Feed The Birds to interrupt the channel.|Cursed Relic|Stop the channel immediately before the slow builds.

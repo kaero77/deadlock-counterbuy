@@ -3,25 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Deadlock Counterbuy — Tactical Companion</title>
-  <link rel="stylesheet" href="/static/styles.css" />
+  <link rel="icon" href="shop/mark.svg" type="image/svg+xml">
+  <title>Deadlock Counterbuy | Made by Kayvee</title>
+  <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body class="starting">
+  <div id="startup" role="status">
+    <img src="shop/mark.svg" alt="" width="52" height="52">
+    <strong>Deadlock Counterbuy</strong>
+    <span class="muted">Made by Kayvee</span>
+  </div>
   <div class="bg-glow" aria-hidden="true"></div>
 
   <div class="app-shell">
     <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none">
-            <path d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z" stroke="currentColor" stroke-width="1.8"/>
-            <path d="M12 7L16.5 12L12 17L7.5 12L12 7Z" fill="currentColor"/>
-          </svg>
-        </div>
+        <img class="brand-mark" src="shop/mark.svg" width="40" height="40" alt="">
         <div>
           <div class="brand-title">DEADLOCK <span class="accent">COUNTERBUY</span></div>
-          <div class="brand-sub">Verified Counter-Item Intelligence</div>
+          <div class="brand-sub">Made by Kayvee</div>
         </div>
       </div>
 
@@ -34,6 +35,7 @@
       </nav>
 
       <div class="status-cluster">
+        <button id="openOverlayBtn" type="button" class="btn btn-ghost hidden">Toggle Overlay</button>
         <button id="updateAvailableBtn" type="button" class="status-pill pill-update hidden" title="New update available on GitHub">
           <span class="dot"></span>
           <span id="updateBadgeText">Update Ready</span>
@@ -72,13 +74,14 @@
               <button type="submit" class="btn btn-primary" id="analyzeMatchBtn">Analyze</button>
             </div>
             <div class="match-actions-row">
+              <button type="button" class="btn btn-ghost btn-sm" id="historyBtn">My recent matches</button>
               <button type="button" class="btn btn-ghost btn-sm" id="loadDemoBtn">Load Demo Match</button>
               <span class="divider-dot">&bull;</span>
               <div class="inline-control">
                 <label for="matchEnemyTeam">Enemy Team</label>
                 <select id="matchEnemyTeam">
-                  <option value="1">Sapphire Flame</option>
-                  <option value="0">Amber Hand</option>
+                  <option value="1">Archmother</option>
+                  <option value="0">Hidden King</option>
                 </select>
               </div>
               <div class="inline-control">
@@ -103,6 +106,7 @@
           </form>
         </div>
 
+        <div id="historyList" class="card hidden" aria-live="polite"></div>
         <div id="matchError" class="alert alert-error hidden"></div>
         <div id="matchMetaBanner" class="meta-banner hidden"></div>
 
@@ -120,7 +124,7 @@
             <div class="card">
               <div class="card-header">
                 <h2>Enemy Team Roster</h2>
-                <span class="card-tag" id="enemyTeamTag">Sapphire Flame</span>
+                <span class="card-tag" id="enemyTeamTag">Archmother</span>
               </div>
               <div id="matchEnemyRoster" class="roster-list"></div>
             </div>
@@ -154,25 +158,185 @@
         </div>
       </section>
 
-      <!-- Desktop companion view populated by the Overwolf GEP bridge. -->
+      <!-- Live companion view populated by the configured standalone source. -->
       <section id="tab-live" class="tab-panel">
         <div class="hero-bar">
           <div class="hero-copy">
-            <h1>Live Match Companion</h1>
-            <p>Second-screen match view. Live data comes from Overwolf; manual match analysis remains available in the Match Analyzer tab.</p>
+            <h1>Live companion</h1>
+            <p>Broadcasts can lag. For a custom game, enter its live match ID. The API must be able to spectate the lobby.</p>
           </div>
-          <div id="liveConnectionBadge" class="status-pill pill-neutral" role="status">
-            <span class="dot"></span><span id="liveConnectionText">Waiting for Overwolf</span>
+          <div class="live-status-stack">
+            <div id="gamePresence" class="status-pill pill-neutral" role="status">Checking Steam...</div>
+            <div id="liveConnectionBadge" class="status-pill pill-neutral" role="status">
+            <span class="dot"></span><span id="liveConnectionText">Enter a live match ID</span>
+            </div>
+            <div id="accountPresence" class="status-pill pill-neutral" role="status">Waiting for roster</div>
           </div>
         </div>
+        <section id="myGame" class="card">
+          <div class="record-controls">
+            <button class="btn btn-primary btn-sm" type="button" id="localStart">Use My Game</button>
+            <button class="btn btn-ghost btn-sm hidden" type="button" id="localExit">Exit My Game</button>
+            <button type="button" id="localClear" class="btn btn-ghost btn-sm hidden">Clear observations</button>
+            <strong id="localLabel">Local only · No spectator needed</strong>
+            <span class="muted" id="publicHint">Stops public tracking. Exit My Game to return to Watch or manual match IDs.</span>
+          </div>
+          <div class="hidden" id="localTools">
+            <div id="recoveryPanel" class="hidden" role="status">
+              <span id="recoveryText"></span>
+              <button type="button" id="resumeGame" class="btn btn-primary">Resume match</button>
+              <button type="button" id="discardGame" class="btn btn-ghost">Discard</button>
+            </div>
+            <div id="tabTools" class="hidden">
+              <div class="record-controls">
+                <button class="btn btn-primary" type="button" id="tabToggle" aria-pressed="false">Watch Steam screenshots</button>
+                <label>My hero <select id="myHero"><option value="">Manual side</option><option value="-1">Auto · match my items</option></select></label>
+                <label>Enemies <select id="tabSide"><option value="right">Right side</option><option value="left">Left side</option></select></label>
+                <button type="button" class="btn btn-ghost btn-sm" id="importBoard">Import scoreboard</button>
+                <input type="file" hidden id="boardFile" accept="image/jpeg,image/png,image/webp">
+                <label title="One scan only. All six enemies must be identified. Removes unread items and resets the timeline if the lineup changes."><input type="checkbox" id="replaceRoster"> Replace from next scan</label>
+                <span id="tabStatus" role="status">Hold Tab and press F12 with the Steam overlay enabled.</span>
+              </div>
+              <div class="record-controls"><label>Souls <input type="number" min="0" id="myWallet" placeholder="Optional"></label><span id="budgetAdvice" role="status"></span></div>
+              <details id="myBuild" hidden>
+                <summary id="myBuildSummary"></summary>
+                <div id="ownedItems" aria-label="Your inventory"></div>
+                <div class="record-controls">
+                  <label>Change <select id="ownedFrom"></select></label>
+                  <label>To <select id="ownedTo"></select></label>
+                  <button type="button" id="ownedApply" class="btn btn-primary btn-sm">Add item</button>
+                </div>
+                <p class="muted" id="ownedStatus" role="status"></p>
+              </details>
+              <p class="muted">Choose your hero to find enemies and check your purchases automatically. <kbd>Tab</kbd> + <kbd>F12</kbd> saves a Steam screenshot. Two distinct Steam scans can confirm a new match when four or more enemies change. Clear manually for similar lineups.</p>
+            </div>
+            <details id="manualTools"><summary>Manual scans &amp; settings</summary>
+            <p class="muted">If Buy Plan is installed, launch with logging before joining for enemy lineup updates. Otherwise scan heroes below. Choose a screenshot below to correct one inventory.</p>
+            <div class="record-controls">
+              <label>Enemy <select id="observedHero"><option value="0">Unassigned items</option></select></label>
+              <button type="button" class="btn btn-ghost btn-sm" id="addObserved">Add hero</button>
+              <label>Or load screenshot <input type="file" accept="image/png,image/jpeg,image/webp" id="itemImage"></label>
+              <button type="button" id="clearEnemy" class="btn btn-ghost btn-sm">Clear this inventory</button>
+
+            </div>
+            <div class="record-controls">
+              <label>Missed purchase <select id="manualItem"><option value="">Choose an item</option></select></label>
+              <button type="button" class="btn btn-ghost btn-sm" id="addManualItem">Add to selected enemy</button>
+            </div>
+            <div class="record-controls hidden" id="slotCorrection">
+              <select id="unresolvedSlot" aria-label="Unidentified scoreboard position"></select>
+              <button type="button" id="resolveSlot" class="btn btn-ghost btn-sm">Assign selected enemy to slot</button>
+              <span class="muted">Slot 1 is nearest the clock. Items stay with the slot.</span>
+            </div>
+            <span class="muted" id="itemStatus" role="status">One frame of Deadlock only, processed locally. No automatic recording.</span>
+            <div class="hidden" id="itemPreview">
+              <div class="record-controls">
+                <label>Columns <input type="number" min="1" max="12" value="6" id="itemCols"></label>
+                <label>Rows <input type="number" min="1" max="4" value="2" id="itemRows"></label>
+                <button type="button" id="discardImage" class="btn btn-ghost btn-sm">Discard image</button>
+              </div>
+              <canvas id="itemCanvas" aria-label="Drag from top left to bottom right around enemy item slots"></canvas>
+              <div class="record-controls" id="itemMatches"></div>
+              <button class="btn btn-primary btn-sm" type="button" id="applyItems" disabled>Replace this enemy's items</button>
+            </div>
+            </details>
+          </div>
+        </section>
+        <div id="broadcastControls">
+        <div class="live-controls">
+          <form id="autoDetectForm" class="live-control-form">
+            <label for="liveAccountId">SteamID3 / account ID</label>
+            <input id="liveAccountId" type="number" min="1" max="4294967295" inputmode="numeric" placeholder="Required for auto detection" />
+            <button id="steamAccount" type="button" class="btn btn-ghost btn-sm hidden">Use Steam account</button>
+            <label class="live-auto-toggle"><input id="autoDetectEnabled" type="checkbox" /> Auto-detect (local log + Watch)</label>
+            <label for="liveFocus">Build</label>
+            <select id="liveFocus">
+              <option value="balanced">Balanced</option>
+              <option value="weapon">Weapon</option>
+              <option value="vitality">Vitality</option>
+              <option value="spirit">Spirit</option>
+            </select>
+            <label for="performanceMode">Mode</label>
+            <select id="performanceMode" aria-label="Performance mode">
+              <option value="performance">Performance</option>
+              <option value="balanced">Balanced</option>
+              <option value="detailed">Detailed (outside gameplay)</option>
+            </select>
+            <button type="submit" class="btn btn-ghost btn-sm">Save</button>
+          </form>
+          <form id="manualLiveForm" class="live-control-form">
+            <label for="liveMatchIdInput">Live Match ID</label>
+            <input id="liveMatchIdInput" type="number" min="1" inputmode="numeric" placeholder="Enter current match ID" />
+            <label for="liveEnemy">Enemy team</label>
+            <select id="liveEnemy">
+              <option value="">From account ID</option>
+              <option value="0">Hidden King</option>
+              <option value="1">Archmother</option>
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm">Track Match</button>
+            <button id="stopLiveTrackingBtn" type="button" class="btn btn-ghost btn-sm">Stop</button>
+          </form>
+        </div>
+        <div class="muted" style="font-size:12px"><strong id="watchStatus">Checking settings...</strong> · Track Match saves the account ID and checkbox. Watch searches resume after manual tracking if enabled. Stop turns them off.</div>
+        </div>
+        <details id="logOptions" open><summary>Steam logging &amp; Buy Plan</summary>
+        <div class="record-controls">
+          <button class="btn btn-ghost btn-sm hidden" type="button" id="launchLogged">Launch Deadlock with logging</button>
+          <strong id="logStatus">Local detection off</strong>
+          <span class="muted"><span id="autoHelp">Enable Auto-detect and Save before joining.</span> Launch with -condebug to write console.log. My Game also reads Buy Plan lineup messages.</span>
+        </div>
+        </details>
+        <details class="custom-lookup" id="publicParty">
+          <summary>Custom game · Find a match by party ID</summary>
+          <form id="partyForm" class="live-control-form">
+            <label for="partyId">Numeric party ID</label>
+            <input id="partyId" type="text" inputmode="numeric" pattern="[0-9]{1,19}" maxlength="19" required />
+            <button id="findParty" class="btn btn-ghost btn-sm" type="submit">Find match</button>
+            <span class="muted" id="partyResult" role="status">Use the party ID only if you need to find the match ID.</span>
+          </form>
+        </details>
+        <details class="custom-lookup hud-panel">
+          <summary>Scan enemy heroes locally · no spectator needed</summary>
+          <p>Choose the enemy side of the top bar. Select a full game screenshot. Images stay on this device. Review matches before using them.</p>
+          <div class="record-controls">
+            <select id="hudSide" aria-label="Enemy side of HUD"><option value="right">Right side</option><option value="left">Left side</option></select>
+            <input type="file" id="hudFile" aria-label="Import game screenshot" accept="image/png,image/jpeg,image/webp">
+            <button class="btn btn-ghost btn-sm" type="button" id="hudAccept" disabled>Use checked heroes in Live Draft</button>
+          </div>
+          <div id="hudStatus" role="status">One manual portrait scan. No live stats.</div>
+          <div class="record-controls" id="hudResults"></div>
+        </details>
         <div id="liveMetaBanner" class="live-meta-banner">
           <strong id="liveMatchTitle">No live match detected</strong>
-          <span id="liveMetaDetail">Open Deadlock with the Overwolf companion running.</span>
+          <span id="liveMetaDetail">Manual match analysis and Live Draft remain available.</span>
+          <button type="button" id="liveFallback" class="btn btn-ghost btn-sm" style="display:none">Open Live Draft</button>
+        </div>
+        <div class="record-controls">
+          <button type="button" class="btn btn-ghost btn-sm" id="recordLive" disabled>Record stats</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="exportLive" disabled>Export JSONL</button>
+          <span class="muted" id="recordNote">Local stats only. Start when connected. Export before closing.</span>
+        </div>
+        <section id="playbook" class="hidden" aria-label="Phase advice">
+          <div class="playbook-head">
+            <div><small id="phaseSource"></small><h2 id="phaseTitle">Match plan</h2></div>
+            <div class="phase-controls" title="Auto uses median enemy net worth or visible purchases. Mid starts at 10,000 souls and late at 25,000." role="group" aria-label="Game phase">
+              <button data-stage="" aria-pressed="true">Auto</button>
+              <button data-stage="early">Early</button>
+              <button data-stage="mid">Mid</button>
+              <button data-stage="late">Late</button>
+            </div>
+          </div>
+          <div id="phasePicks"></div>
+        </section>
+        <div class="review-actions">
+          <button type="button" id="viewReviews" class="btn btn-ghost btn-sm">Match history</button>
+          <button type="button" id="saveReview" class="btn btn-ghost btn-sm" disabled>Save snapshot</button>
+          <span id="latestChange" class="muted"></span>
         </div>
         <div class="live-layout">
           <section class="live-roster-panel">
             <div class="section-heading">
-              <h2>Player Roster</h2>
+              <h2>Player roster</h2>
               <span id="livePlayerCount" class="section-count">0 / 12</span>
             </div>
             <div id="liveRoster" class="live-roster-grid">
@@ -181,16 +345,29 @@
           </section>
           <aside class="live-analysis-panel">
             <section class="panel-card">
+              <div class="section-heading"><h2>Next purchase</h2></div>
+              <div id="liveBuy" class="muted">Save your account ID to see affordable counters.</div>
+            </section>
+            <section class="panel-card">
+              <div class="section-heading"><h2>Enemy priority</h2></div>
+              <div id="liveRanking" class="saved-list"></div>
+              <small class="muted">Scores combine known kit, items, kill and healing signals.</small>
+            </section>
+            <section class="panel-card">
               <div class="section-heading"><h2>Live Threats</h2></div>
               <div id="liveThreatBars" class="threat-bars"><p class="muted">Waiting for enemy roster data.</p></div>
             </section>
             <section class="panel-card">
-              <div class="section-heading"><h2>Counter Recommendations</h2></div>
+              <div class="section-heading"><h2>Counter recommendations</h2></div>
               <div id="liveRecommendations" class="recommendation-list"><p class="muted">Recommendations update from available enemy data.</p></div>
             </section>
           </aside>
         </div>
-        <p id="liveFeedNote" class="live-feed-note">The current Overwolf status feed does not list Deadlock item updates. Item tracking will show when the GEP feed provides it; use Live Draft as a manual fallback.</p>
+        <section class="card" style="margin-top:16px">
+          <div class="card-header"><h2>Match timeline</h2><span class="card-tag">Local observation time</span></div>
+          <div id="liveTimeline" class="saved-list" style="max-height:280px;overflow:auto"></div>
+        </section>
+        <p id="liveFeedNote" class="live-feed-note">Live tracking streams from the public API. Tracking may be delayed by the spectator broadcast.</p>
       </section>
 
       <!-- TAB 2: LIVE DRAFT -->
@@ -213,6 +390,7 @@
               <option value="3200">&le; 3,200 Souls</option>
               <option value="6400">&le; 6,400 Souls</option>
             </select>
+            <label class="live-auto-toggle hidden" id="draftOverlayLabel"><input type="checkbox" id="draftOverlay"> Show draft on overlay</label>
             <button type="button" class="btn btn-ghost btn-sm" id="clearDraftBtn">Clear</button>
             <button type="button" class="btn btn-primary btn-sm" id="saveDraftBtn">Save Draft</button>
           </div>
@@ -273,6 +451,24 @@
             <h1>Verified Counter Library</h1>
             <p>Browse synced heroes and shop upgrades stored locally in SQLite. Baseline entries update automatically when you sync with deadlock-api.com.</p>
           </div>
+        </div>
+
+        <section id="guide" class="panel-card">
+          <h2>Hero matchups &amp; item counters</h2>
+          <p class="muted">Find a hero for their four abilities and three game phases, or look up a purchase. Use the menu to switch between heroes, abilities and items.</p>
+          <div class="record-controls">
+            <input id="guideQuery" type="search" placeholder="Hero name, ability or ID" aria-label="Search matchups and game records">
+            <select id="guideFilter" aria-label="Record type">
+              <option value="hero">Playable heroes</option>
+              <option value="ability">Abilities</option><option value="shop">Scannable items</option>
+            </select>
+            <span id="guideCount" class="muted" role="status"></span>
+          </div>
+          <div id="guideResults"></div>
+          <button class="btn btn-ghost btn-sm" id="guideMore" hidden>Show more</button>
+        </section>
+        <div class="hero-bar compact">
+          <h2>Shop items</h2>
           <div class="library-filters">
             <input id="librarySearch" class="search-input inline-search" type="search" placeholder="Search item name or effect..." />
             <select id="librarySlotFilter" aria-label="Filter by slot category">
@@ -287,7 +483,6 @@
             </label>
           </div>
         </div>
-
         <div id="libraryGrid" class="library-grid"></div>
       </section>
 
@@ -304,16 +499,31 @@
           </div>
         </div>
 
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header"><h2>Deadlock updates</h2><span class="card-tag" id="steamBuild">Steam build unavailable</span></div>
+          <p id="patchInfo" role="status">Checking game data…</p>
+          <p class="muted">Desktop checks Steam at startup and on build or game changes. Automatic downloads wait until Deadlock closes. The public catalog can lag a patch. Scanner artwork and curated counters ship with Counterbuy releases.</p>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-header"><h2>Diagnostics</h2><button class="btn btn-ghost btn-sm" id="refreshDiagnostics">Check now</button></div>
+          <p id="diagnostics" role="status">Check the live connection, scanner and backend on demand. Refresh twice to sample CPU.</p>
+          <p class="muted">Memory and CPU cover the Python backend only. No background sampling.</p>
+        </div>
+        <div id="overlaySettings" class="card hidden" style="margin-bottom:16px">
+          <div class="card-header"><h2>Overlay</h2><span class="card-tag">Made by Kayvee</span></div>
+          <label><input type="checkbox" id="clickThrough"> Pass mouse clicks through the overlay</label>
+          <p class="muted">Turn this off here to move or resize the overlay. Press Ctrl+Shift+O in Counterbuy to toggle it.</p>
+        </div>
         <div class="stats-row" id="systemStats"></div>
 
-        <!-- App Updates (GitHub) -->
+        <!-- App Updates &middot; Made by Kayvee -->
         <div class="card update-card" style="margin-bottom: 16px;">
           <div class="card-header">
             <div>
-              <h2>App Updates (GitHub)</h2>
-              <p class="muted" style="margin:2px 0 0 0;font-size:12px;">Safely fetches new code from GitHub using fast-forward pulls without deleting your SQLite drafts or cached matches.</p>
+              <h2>App Updates &middot; Made by Kayvee</h2>
+              <p id="updateDescription" class="muted" style="margin:2px 0 0 0;font-size:12px;">Checks GitHub for fast-forward updates to this checkout.</p>
             </div>
-            <span class="card-tag" id="updateStatusTag">v0.1.0</span>
+            <span class="card-tag" id="updateStatusTag">Checking version…</span>
           </div>
           <div class="update-body">
             <div class="update-meta" id="updateMeta">
@@ -321,6 +531,7 @@
             </div>
             <div class="update-actions">
               <button type="button" class="btn btn-ghost btn-sm" id="checkUpdateBtn">Check for Updates</button>
+              <button type="button" class="btn btn-primary btn-sm hidden" id="downloadReleaseBtn">Install Update &amp; Restart</button>
               <button type="button" class="btn btn-primary btn-sm hidden" id="applyUpdateBtn">Update Now</button>
               <button type="button" class="btn btn-ok btn-sm hidden" id="restartAppBtn">Restart &amp; Reload</button>
             </div>
@@ -377,7 +588,7 @@
     </main>
 
     <footer class="footer">
-      <span>Deadlock Counterbuy &bull; Open-Source Companion</span>
+      <span>Deadlock Counterbuy &bull; Made by Kayvee</span>
       <span>Data sources: verified baseline &amp; <code>deadlock-api.com</code> &bull; AI explains verified rules, never invents mechanics.</span>
     </footer>
   </div>
@@ -406,6 +617,32 @@
     </div>
   </div>
 
-  <script src="/static/app.js"></script>
+  <script src="shop/icons.js"></script>
+  <script src="live-state.js"></script>
+  <script src="inventory.js"></script>
+  <script src="hud.js"></script>
+  <dialog id="fixItem" aria-labelledby="fixTitle">
+    <h2 id="fixTitle">Review purchase</h2>
+    <p id="fixDescription"></p>
+    <label>Correct item <select id="fixChoice"></select></label>
+    <p role="status" id="fixStatus"></p>
+    <form method="dialog" class="record-controls">
+      <button type="button" id="fixApply" class="btn btn-primary">Confirm</button>
+      <button class="btn btn-ghost">Cancel</button>
+    </form>
+  </dialog>
+  <dialog id="reviewDialog" aria-label="Match history">
+    <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
+    <h2>Match history</h2>
+    <p class="muted">Saved on this device. Snapshots exclude screenshots, player names and account IDs.</p>
+    <div id="reviewRows"></div><button id="olderReviews" class="btn btn-ghost btn-sm" hidden>Older snapshots</button>
+  </dialog>
+  <dialog id="guideDialog" aria-label="Matchup and item guide">
+    <form method="dialog"><button class="btn btn-ghost btn-sm">Close</button></form>
+    <div id="guideBody"></div>
+  </dialog>
+  <script src="abilities/guide.js"></script>
+  <script src="abilities/playbook.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

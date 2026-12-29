@@ -15,6 +15,9 @@ error messages without inventing fallback data.
 from __future__ import annotations
 
 import asyncio
+import io
+import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -28,6 +31,58 @@ from .config import (
     HTTP_TIMEOUT_SECONDS,
     USER_AGENT,
 )
+
+
+class CatalogRows:
+    """Replay a JSON array one row at a time on the catalog worker thread."""
+
+    def __init__(self, payload: bytes):
+        self.payload = payload
+
+    def __iter__(self):
+        # Bound decoded text too. One non-ASCII character otherwise widens
+        # the entire document in Python. Rows may span multiple chunks.
+        source = io.TextIOWrapper(io.BytesIO(self.payload), encoding="utf-8-sig", newline="")
+        decoder = json.JSONDecoder()
+        skip = re.compile(r"[ \r\n\t]*").match
+        text, pos = "", 0
+
+        def peek():
+            nonlocal text, pos
+            while True:
+                pos = skip(text, pos).end()
+                if pos < len(text):
+                    return text[pos]
+                text, pos = source.read(65536), 0
+                if not text:
+                    return ""
+
+        with source:
+            if peek() != "[":
+                raise ValueError("Expected an item array")
+            pos += 1
+            if peek() != "]":
+                while True:
+                    if peek() != "{":
+                        raise ValueError("Expected an item object")
+                    while True:
+                        try:
+                            row, pos = decoder.raw_decode(text, pos)
+                            break
+                        except json.JSONDecodeError:
+                            extra = source.read(max(65536, len(text)-pos))
+                            if not extra:
+                                raise
+                            text, pos = text[pos:] + extra, 0
+                    yield row
+                    if peek() != ",":
+                        break
+                    pos += 1
+            if peek() != "]":
+                raise ValueError("Invalid item array")
+            pos += 1
+            if peek():
+                raise ValueError("Trailing data in item array")
 
 
 class DeadlockAPIError(Exception):
@@ -84,7 +139,7 @@ class DeadlockAPIClient:
             headers["X-API-Key"] = self.api_key
         return headers
 
-    async def _get_json(self, url: str) -> Any:
+    async def _get_json(self, url: str, *, catalog=False) -> Any:
         last_error: DeadlockAPIError | None = None
         async with httpx.AsyncClient(
             timeout=self.timeout,
@@ -114,7 +169,7 @@ class DeadlockAPIClient:
 
                 if response.status_code == 200:
                     try:
-                        return response.json()
+                        return CatalogRows(response.content) if catalog else response.json()
                     except ValueError as exc:
                         raise DeadlockAPIError(
                             "deadlock-api.com returned invalid JSON.",
@@ -160,11 +215,33 @@ class DeadlockAPIClient:
             raise DeadlockAPIError("Unexpected heroes payload format.", status_code=502)
         return data
 
+    async def fetch_catalog_items(self) -> CatalogRows:
+        return await self._get_json(f"{self.assets_base}/items", catalog=True)
+
     async def fetch_items(self) -> list[dict[str, Any]]:
         data = await self._get_json(f"{self.assets_base}/items")
         if not isinstance(data, list):
             raise DeadlockAPIError("Unexpected items payload format.", status_code=502)
         return data
+
+    async def fetch_history(self, account_id: int):
+        data = await self._get_json(f"{self.core_base}/players/{account_id}/match-history")
+        return data if isinstance(data, list) else []
+
+    async def fetch_personas(self, accounts: list[int]) -> dict[int, str]:
+        """One optional public lookup per roster. Keep only the display names."""
+        if not accounts:
+            return {}
+        try:
+            async with httpx.AsyncClient(timeout=4, headers=self._headers(), transport=self.transport) as client:
+                response = await client.get(f"{self.core_base}/players/steam",
+                                            params={"account_ids": ",".join(map(str, accounts[:12]))})
+                response.raise_for_status()
+                return {p["account_id"]: p["personaname"].strip()[:100] for p in response.json()
+                        if isinstance(p, dict) and p.get("account_id") in accounts
+                        and isinstance(p.get("personaname"), str) and p["personaname"].strip()}
+        except (httpx.HTTPError, ValueError, TypeError):
+            return {}
 
     async def fetch_match_metadata(self, match_id: int) -> dict[str, Any]:
         if match_id <= 0:
@@ -174,8 +251,18 @@ class DeadlockAPIClient:
             raise DeadlockAPIError("Unexpected match metadata payload format.", status_code=502)
         return data
 
-    async def fetch_active_matches(self) -> list[dict[str, Any]]:
-        data = await self._get_json(f"{self.core_base}/matches/active")
+    async def custom_match_id(self, party_id: int) -> int | None:
+        data = await self._get_json(f"{self.core_base}/matches/custom/{party_id}/match-id")
+        value = data.get("match_id") if isinstance(data, dict) else None
+        return value if type(value) is int and 0 < value <= 9007199254740991 else None
+
+    async def fetch_active_matches(self, account_id: int | None = None) -> list[dict[str, Any]]:
+        url = f"{self.core_base}/matches/active"
+        if account_id is not None:
+            # SteamID3/account ID filter; this endpoint itself covers only the
+            # top 200 matches surfaced by Deadlock's watch tab.
+            url = f"{url}?account_ids={account_id}"
+        data = await self._get_json(url)
         return data if isinstance(data, list) else []
 
     async def fetch_recently_fetched_matches(self) -> list[Any]:
