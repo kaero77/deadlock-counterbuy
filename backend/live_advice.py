@@ -11,7 +11,7 @@ def rank_enemies(enemies):
         if signals:
             rows.append({"hero": player.get("hero_name", "Unknown hero"),
                          "score": round(sum(s["score"] for s in signals), 2),
-                         "reason": signals[0]["label"]})
+                         "reason": signals[0]["label"], "combination": player.get("combination")})
     return sorted(rows, key=lambda row: -row["score"])
 
 

@@ -1,8 +1,32 @@
-# Deadlock Counterbuy | Windows v0.6.7 | Made by Kayvee
+# Deadlock Counterbuy | Windows v0.6.8 | Made by Kayvee
 
-[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.7) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
+[Release and installer](https://github.com/kayveez/deadlock-counterbuy/releases/tag/v0.6.8) · [Source](https://github.com/kayveez/deadlock-counterbuy/tree/codex/tauri-desktop-foundation)
 
 If you have v0.3.2 or newer, open Sync & Roadmap, choose Check for Updates and then Install Update & Restart between matches. Earlier versions need the setup executable once. The release signature verifies the updater download. It is separate from Windows publisher signing.
+
+## Safer scans and enemy builds in v0.6.8
+
+- Enemy priority now names item combinations on a single hero, including rapid fire with a larger magazine and spirit damage with cooldown reduction. The team counter ranking gets one small bonus per hero. Items marked Review or Check sale are excluded from the bonus.
+- My Game checks for the Tab ability row before reading an inventory. If the row is missing, the app keeps the last roster. Auto needs at least two matches without review flags among the three required purchases.
+- Catalog sync now decodes item records individually. The healing rules distinguish health and anti-heal descriptions from healing effects.
+- Rapid match resets now get unique session IDs so the previous wallet and phase can be cleared reliably.
+
+**How it works** — The five local pairing rules check weapon lifesteal with fire rate, spirit lifesteal with spirit power, spirit power with cooldown reduction or extra charges, and fire rate with magazine capacity. The first supported pair adds 0.5 to the corresponding threat. Both purchases must be distinct and neither may be a component of the other. Changed or removed patch records are excluded. This is a heuristic and does not measure combat damage.
+
+**Checks** — 63 Python tests and seven JavaScript suites passed. Edge replays retained all six enemy names and the expected one early purchase and 48 mid-game purchases at four sizes from 720p to 1440p. A blank image left the prior roster unchanged. The test used resized copies of supplied screenshots. Custom HUD layouts still need independent testing.
+
+**Sync memory** — In a local fixture comparison, Python private resident memory at the end of the SQLite write was 55.62 MiB with the new reader and 65.75 MiB with full-list decoding. The runs took 0.60 and 0.41 seconds respectively through the write. Both produced identical hero and item row hashes excluding timestamps. This comparison samples only the backend at specific steps.
+
+**Windows measurements** — Temporary database after catalog sync, Deadlock closed. Private resident memory is summed across Counterbuy, WebView2 and Python at the end of each interval. CPU is averaged across logical processors.
+
+| State | Seconds | CPU | Private resident MiB |
+| --- | ---: | ---: | ---: |
+| Desktop open | 12 | 0.008% | 156.3 |
+| Minimised | 12 | 0.033% | 84.3 |
+| Six full enemy inventories | 10 | 0.000% rounded | 138.4 |
+| Changing inventory once per second | 10 | 0.341% | 155.2 |
+
+Open-window memory remains above target. WebView2 accounted for 79.5 MiB, the backend 69.3 MiB and Rust 7.5 MiB. The earlier open-window sample was 162.1 MiB. Twelve local recommendation calls averaged 6.245 ms and peaked at 7.647 ms. These short standalone runs do not establish performance during gameplay. The packaged test also verified the new session ID format.
 
 ## Personal inventory and duplicate scans in v0.6.7
 

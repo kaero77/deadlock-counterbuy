@@ -282,7 +282,8 @@ function renderLiveDashboard(snapshot) {
     renderThreatBars($("liveThreatBars"), analysis?.threats || []);
     renderRecommendations($("liveRecommendations"), analysis?.recommendations || []);
     $("liveRanking").innerHTML = (analysis?.enemy_ranking || []).map((enemy, index) =>
-      `<div class="saved-row"><div><strong>${index + 1}. ${esc(enemy.hero)}</strong><div class="muted">${esc(enemy.reason)}</div></div><b>${Number(enemy.score).toFixed(1)}</b></div>`
+      `<div class="saved-row"><div><strong>${index + 1}. ${esc(enemy.hero)}</strong><div class="muted">${esc(enemy.reason)}</div>
+        ${enemy.combination ? `<div class="pair-reason">${esc(enemy.combination.label)} · ${esc(enemy.combination.items.join(" + "))}</div>` : ""}</div><b>${Number(enemy.score).toFixed(1)}</b></div>`
     ).join("") || "Waiting for enemy signals.";
     renderedAnalysis = analysis;
   }

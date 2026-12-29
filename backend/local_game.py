@@ -4,6 +4,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
+from . import coach
 from .live_advice import score_live
 from .live_tracking import asset_index, fill_live_ids
 from .sync_service import load_lookup_maps
@@ -68,7 +69,41 @@ def local_tags(code):
     return tags
 
 
-def analyze_local(conn, builds, focus, owned=(), team=1):
+# One bounded bonus per identified enemy. Require two separate purchases.
+PAIRS = (
+    ("healing_sustain", "Weapon lifesteal", "BulletLifestealPercent", 1, "BonusFireRate", 8),
+    ("healing_sustain", "Spirit lifesteal", "AbilityLifestealPercentHero", 1, "TechPower", 10),
+    ("spirit_burst", "Frequent spirit damage", "TechPower", 10, "CooldownReduction", 8),
+    ("spirit_burst", "Extra ability charges", "TechPower", 10, "BonusAbilityCharges", 1),
+    ("bullet_dps", "Sustained fire", "BonusFireRate", 8, "BonusClipSizePercent", 20),
+)
+
+
+@lru_cache(maxsize=1)
+def item_ids():
+    return {v[0]: k for k, v in asset_index()["items"].items()}
+
+
+def combination(keys, excluded=(), patch=None):
+    patch = patch or {}
+    eligible = sorted(key for key in set(keys).difference(excluded)
+                      if key in stats() and key in coach.standard_items()
+                      and item_ids().get(key) not in patch.get("records", {})
+                      and item_ids().get(key) not in patch.get("removed", ()))
+    for tag, label, first, minimum, second, threshold in PAIRS:
+        for left in eligible:
+            if stats()[left].get(first, 0) < minimum:
+                continue
+            for right in eligible:
+                if right == left or stats()[right].get(second, 0) < threshold:
+                    continue
+                if right in coach.components(left) or left in coach.components(right):
+                    continue
+                return dict(tag=tag, label=label, items=[coach.recipes()[k][1] for k in (left, right)])
+    return None
+
+
+def analyze_local(conn, builds, focus, owned=(), team=1, combinations=None):
     if not builds:
         return [], {}, []
     observed = {key for keys in builds.values() for key in keys}
@@ -84,7 +119,8 @@ def analyze_local(conn, builds, focus, owned=(), team=1):
             if item:
                 inventory.append({"name": item["name"], "class_name": key, "cost": item.get("cost"), "tier": item.get("tier"),
                                   "threat_tags": item.get("threat_tags") or local_tags(key)})
-        players.append({"account_id": f"local-{ident}", "hero_id": ident, "hero_name": hero.get("name", f"Enemy slot {-ident}" if ident < 0 else "Enemy items"),
+        players.append({"combination": (combinations or {}).get(ident),
+                        "account_id": f"local-{ident}", "hero_id": ident, "hero_name": hero.get("name", f"Enemy slot {-ident}" if ident < 0 else "Enemy items"),
                         "abilities": asset_index().get("kits", {}).get(str(ident), []),
                         "hero_threat_tags": hero.get("threat_tags") or {}, "team_name": "Enemy",
                         "team": team, "active_items": inventory, "player_name": "Local observation"})

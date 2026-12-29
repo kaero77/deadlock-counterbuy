@@ -7,6 +7,7 @@ from time import time
 from .config import APP_VERSION, FRONTEND_DIR
 from .database import SEASONAL_NAMES, get_db, get_meta, set_meta
 from .match_log import game_log
+from .deadlock_client import CatalogRows
 
 
 def steam_manifest():
@@ -58,22 +59,33 @@ def fingerprint(row):
 
 
 def validate(heroes, items):
+    if not isinstance(heroes, list) or not isinstance(items, (list, CatalogRows)):
+        raise ValueError("Invalid asset records")
+    abilities = {}
+    shop_count = item_count = 0
     for rows in (heroes, items):
-        if not isinstance(rows, list) or not all(isinstance(x, dict) and type(x.get("id")) is int
-                and x["id"] >= 0 and isinstance(x.get("class_name"), str) and x["class_name"]
-                and isinstance(x.get("name"), str) for x in rows):
-            raise ValueError("Invalid asset records")
-        for key in ("id", "class_name"):
-            if len({x[key] for x in rows}) != len(rows):
+        ids, codes = set(), set()
+        for x in rows:
+            if not (isinstance(x, dict) and type(x.get("id")) is int and x["id"] >= 0
+                    and isinstance(x.get("class_name"), str) and x["class_name"]
+                    and isinstance(x.get("name"), str)):
+                raise ValueError("Invalid asset records")
+            if x["id"] in ids or x["class_name"] in codes:
                 raise ValueError("Duplicate assets")
+            ids.add(x["id"])
+            codes.add(x["class_name"])
+            if rows is items:
+                item_count += 1
+                if x.get("type") == "ability":
+                    abilities[x["class_name"]] = x["id"]
+                if (x.get("type") == "upgrade" and x.get("shopable")
+                        and not x.get("disabled") and x["class_name"] not in SEASONAL_NAMES):
+                    if type(x.get("cost")) is not int or not 0 < x["cost"] <= 100000:
+                        raise ValueError("Invalid purchase costs")
+                    shop_count += 1
     playable = [h for h in heroes if h.get("player_selectable") and not h.get("disabled")]
-    abilities = {x["class_name"]: x["id"] for x in items if x.get("type") == "ability"}
-    shop = [x for x in items if x.get("type") == "upgrade" and x.get("shopable")
-            and not x.get("disabled") and x["class_name"] not in SEASONAL_NAMES]
-    if len(playable) < 42 or len(shop) < 160 or len(abilities) < 350 or len(items) < 780:
+    if len(playable) < 42 or shop_count < 160 or len(abilities) < 350 or item_count < 780:
         raise ValueError("Incomplete asset catalog")
-    if any(type(x.get("cost")) is not int or not 0 < x["cost"] <= 100000 for x in shop):
-        raise ValueError("Invalid purchase costs")
     for hero in playable:
         slots = [hero.get("items", {}).get(f"signature{j}") for j in range(1, 5)]
         if len(set(slots)) != 4 or not set(slots) <= abilities.keys():

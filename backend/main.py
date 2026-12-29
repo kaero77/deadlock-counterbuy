@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import sys
 from .game_presence import watch_deadlock, BUILD_CHANGED
-from .local_game import analyze_local
+from .local_game import analyze_local, combination
 from .match_log import watch_log
 import json
 from time import monotonic, time
+from uuid import uuid4
 from . import patches, coach
 import asyncio
 from time import perf_counter
@@ -130,6 +131,8 @@ def create_app(
     api_client: DeadlockAPIClient | None = None,
 ) -> FastAPI:
     client = api_client or DeadlockAPIClient()
+    # Injected test and offline clients can still provide a regular list.
+    fetch_catalog = client.fetch_catalog_items if api_client is None else client.fetch_items
     personas = {}
 
     async def resolve_names(players):
@@ -209,7 +212,7 @@ def create_app(
             state.update(attempt=time(), attempt_build=build)
             try:
                 heroes = await client.fetch_heroes()
-                items = await client.fetch_items()
+                items = await fetch_catalog()
                 patch = await asyncio.to_thread(patches.guide_patch, heroes, items)
                 if not manual and (game_running is not False or build != await asyncio.to_thread(patches.installed_build)):
                     return
@@ -506,13 +509,25 @@ def create_app(
             })
             await publish_live(force=True)
 
+    def local_pairs(missing, uncertain):
+        result = {}
+        for hero, keys in local_builds.items():
+            if hero <= 0 or len(keys) < 2:
+                continue
+            excluded = set(missing.get(str(hero), ())).union(uncertain.get(str(hero), ()))
+            if pair := combination(keys, excluded, coach_patch):
+                result[hero] = pair
+        return result
+
     async def publish_local(missing=None, inferred=None, uncertain=None, correction=None):
+        pairs = local_pairs(live_current.get("missing", {}) if missing is None else missing,
+                            live_current.get("uncertain", {}) if uncertain is None else uncertain)
         with get_db(db_path) as conn:
             team = local_context.get("team", 1)
             owned = local_context.get("owned", ())
             focus = coach.build_preference(local_context.get("hero"), owned, live_settings["build_focus"])
             players, analysis, ranked = measure("local_recommendation", lambda: analyze_local(
-                conn, local_builds, focus, owned, team))
+                conn, local_builds, focus, owned, team, pairs))
         for player in players:
             player["new_items"] = local_changes.get(player["hero_id"], [])
         if players:
@@ -1184,6 +1199,15 @@ def create_app(
         auto_detection_task = asyncio.create_task(local_loop())
         return {"local_only": True}
 
+    async def update_confidence(missing, uncertain):
+        prior = {p["hero_id"]: p["combination"] for p in live_current.get("players", []) if p.get("combination")}
+        if prior != local_pairs(missing, uncertain):
+            await publish_local(missing, uncertain=uncertain)
+            return {"updated": True}
+        live_current.update(missing=missing, uncertain=uncertain)
+        await publish_live()
+        return {"updated": False}
+
     @app.post("/api/live/scoreboard")
     async def scoreboard(payload: Scoreboard):
         nonlocal last_board
@@ -1254,7 +1278,7 @@ def create_app(
             same = not replace or (tuple(slot_heroes.get(i) for i in range(1, 7)) == lineup
                                    and payload.side == local_context.get("side")
                                    and context.get("hero") == local_context.get("hero"))
-            context["session"] = (local_context.get("session") if same else None) or f"local-{monotonic()}"
+            context["session"] = (local_context.get("session") if same else None) or f"local-{uuid4().hex}"
         for card in payload.scans:
             # Unknown portraits stay in separate slots. A later clear portrait
             # promotes only that slot and keeps its previous observations.
@@ -1310,9 +1334,7 @@ def create_app(
             last_board = (context["session"], frame_signature)
         if local_builds == new and context == local_context:
             if missing != live_current.get("missing", {}) or uncertain != live_current.get("uncertain", {}):
-                live_current["uncertain"] = uncertain
-                live_current["missing"] = missing
-                await publish_live()
+                return await update_confidence(missing, uncertain)
             return {"updated": False}
         local_context.clear()
         local_context.update(context)
@@ -1368,8 +1390,7 @@ def create_app(
         if remaining := [k for k in flagged if k != old]:
             uncertain[str(hero)] = remaining
         if key == old:
-            live_current["uncertain"] = uncertain
-            await publish_live()
+            await update_confidence(live_current.get("missing", {}), uncertain)
         else:
             local_builds[hero] = [key if k == old else k for k in items]
             local_changes.clear()

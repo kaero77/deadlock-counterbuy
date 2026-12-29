@@ -75,7 +75,9 @@ def _infer_threat_tags_from_properties(item_type: str, description: str, propert
     tags: dict[str, float] = {}
     desc_lower = description.lower()
     prop_keys = " ".join(k.lower() for k in properties.keys())
-    if "lifesteal" in desc_lower or "lifesteal" in prop_keys or "heal" in desc_lower:
+    # Health, healing reduction and anti-heal are not self-healing effects.
+    sustain = re.search(r"\b(?:lifesteal|heals|heal yourself|health regen(?:eration)?)\b", desc_lower)
+    if sustain or "lifesteal" in prop_keys or "bonushealthregen" in prop_keys:
         tags["healing_sustain"] = max(tags.get("healing_sustain", 0.0), 1.4)
     if "bullet damage" in desc_lower or "fire rate" in desc_lower or "weapon damage" in desc_lower:
         tags["bullet_dps"] = max(tags.get("bullet_dps", 0.0), 1.0)

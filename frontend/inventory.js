@@ -702,6 +702,7 @@ function inferOwner(cards,owned) {
     .sort((a,b)=>b.hits-a.hits);
   const best=scores[0];
   if(!best?.card.hero || best.hits<3 || best.hits<keys.size*.75 ||
+     new Set(best.card.items.filter(k=>keys.has(k) && !best.card.review?.includes(k))).size<2 ||
      best.hits-(scores[1]?.hits || 0)<2)
     throw Error("Couldn’t verify your team. Select My hero and rescan, or try Auto after buying more items.");
   return best.card.hero;
@@ -717,6 +718,32 @@ function hudInventory(ctx,image,templates) {
     if(hit && hit.score>=.78) keys.add(hit.key);
   }
   return [...keys];
+}
+
+// The Tab panel has four pale ability circles per player. Test both rims
+// against the intervening gaps before interpreting gameplay scenery as items.
+function scoreboardVisible(frame) {
+  const green=(x,y)=>frame[(1920*y+x)*4+1];
+  let columns=0;
+  for(const side of [-1,1]) for(let slot=0;slot<6;slot++) {
+    const center=960+side*(146+slot*88);
+    for(let y=311;y<=324;y++) {
+      let matches=0;
+      for(const dx of [-28,-9,9,28]) {
+        const x=center+dx;
+        const top=green(x,y-5), bottom=green(x,y+5);
+        const gaps=(green(x-9,y-5)+green(x+9,y-5)+green(x-9,y+5)+green(x+9,y+5))/4;
+        if(Math.min(top,bottom)>95 && Math.min(top,bottom)>gaps+30) matches++;
+      }
+      if(matches===4) return true;
+      if(matches>=3) {
+        columns++;
+        if(columns>=2) return true;
+        break;
+      }
+    }
+  }
+  return false;
 }
 
 function scanTeams(frame,refs,templates,left,hero,owned=[]) {
@@ -961,6 +988,7 @@ if(typeof WorkerGlobalScope!=="undefined" && self instanceof WorkerGlobalScope) 
         ctx.drawImage(image,(image.width-width)/2,0,width,width*.3,0,0,1920,576);
       } finally { image.close(); }
       const frame=ctx.getImageData(0,0,1920,576).data;
+      if(!scoreboardVisible(frame)) throw Error("Scoreboard not visible. Hold Tab until the items appear, then press F12. Previous roster kept.");
       if(inputHeight!==1080) {
         // Restore contrast only in the label and inventory strips after resampling.
         const amount=inputHeight<900 ? .85 : .55;

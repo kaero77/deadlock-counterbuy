@@ -142,3 +142,13 @@ assert.throws(()=>ctx.inferOwner([owner],["a","b","b"]),/verify your team/);
 assert.throws(()=>ctx.inferOwner([owner,{hero:8,items:["a","b","c"]}],inventory),/verify your team/);
 assert.throws(()=>ctx.inferOwner([{...owner,hero:0}],inventory),/verify your team/);
 assert.throws(()=>ctx.inferOwner([owner],[...inventory,"e","f"]),/verify your team/);
+
+// Portraits alone are visible during ordinary play. Require the ability row.
+frame.fill(0);
+assert.equal(ctx.scoreboardVisible(frame),false);
+for(const x of [-28,-9,9,28]) for(const y of [309,319])
+  frame[(y*1920+1106+x)*4+1]=148;
+assert.equal(ctx.scoreboardVisible(frame),true);
+frame.fill(120);
+assert.equal(ctx.scoreboardVisible(frame),false);
+assert.throws(()=>ctx.inferOwner([{...owner,review:inventory.slice(0,3)}],inventory),/verify your team/);

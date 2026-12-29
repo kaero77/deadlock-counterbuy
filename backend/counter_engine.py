@@ -216,6 +216,11 @@ def build_threat_profile(enemy_players: list[dict[str, Any]]) -> dict[str, dict[
             for tag, weight in item_tags.items():
                 add_signal(tag, float(weight), f"{hero_name} ({item_name})", hero_name)
 
+        pair = player.get("combination")
+        if pair:
+            source = " + ".join(pair["items"])
+            add_signal(pair["tag"], .5, f"{hero_name} ({source})", hero_name)
+
         # 3. Live/match performance amplification when stats are present
         if (player.get("hero_healing") or 0) >= 8000:
             add_signal("healing_sustain", 1.2, f"{hero_name} high healing", hero_name)

@@ -1669,4 +1669,5 @@ html.quiet *, html.quiet *::before, html.quiet *::after { animation:none!importa
   border:1px solid #45335b; border-radius:8px; font:inherit; padding:4px 8px; cursor:pointer;
 }
 #ownedItems button:is(:hover,:focus-visible) { border-color:#bb8dff; }
+.pair-reason { color:#d2afff; margin-top:4px; font-size:12px; }
 #ownedStatus { margin:6px 0; }

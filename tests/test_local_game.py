@@ -139,6 +139,7 @@ class LocalTests(unittest.TestCase):
             self.assertFalse(current["timeline"])
             self.assertTrue(current["analysis"]["recommendations"])
 
+    @patch("backend.main.monotonic", new=lambda: 42.0)
     def test_watched_reset_requires_two_distinct_complete_boards(self):
         with tempfile.TemporaryDirectory() as tmp, TestClient(create_app(Path(tmp)/"db", AsyncMock())) as c:
             c.post("/api/live/local")

@@ -15,6 +15,9 @@ error messages without inventing fallback data.
 from __future__ import annotations
 
 import asyncio
+import io
+import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
@@ -28,6 +31,58 @@ from .config import (
     HTTP_TIMEOUT_SECONDS,
     USER_AGENT,
 )
+
+
+class CatalogRows:
+    """Replay a JSON array one row at a time on the catalog worker thread."""
+
+    def __init__(self, payload: bytes):
+        self.payload = payload
+
+    def __iter__(self):
+        # Bound decoded text too. One non-ASCII character otherwise widens
+        # the entire document in Python. Rows may span multiple chunks.
+        source = io.TextIOWrapper(io.BytesIO(self.payload), encoding="utf-8-sig", newline="")
+        decoder = json.JSONDecoder()
+        skip = re.compile(r"[ \r\n\t]*").match
+        text, pos = "", 0
+
+        def peek():
+            nonlocal text, pos
+            while True:
+                pos = skip(text, pos).end()
+                if pos < len(text):
+                    return text[pos]
+                text, pos = source.read(65536), 0
+                if not text:
+                    return ""
+
+        with source:
+            if peek() != "[":
+                raise ValueError("Expected an item array")
+            pos += 1
+            if peek() != "]":
+                while True:
+                    if peek() != "{":
+                        raise ValueError("Expected an item object")
+                    while True:
+                        try:
+                            row, pos = decoder.raw_decode(text, pos)
+                            break
+                        except json.JSONDecodeError:
+                            extra = source.read(max(65536, len(text)-pos))
+                            if not extra:
+                                raise
+                            text, pos = text[pos:] + extra, 0
+                    yield row
+                    if peek() != ",":
+                        break
+                    pos += 1
+            if peek() != "]":
+                raise ValueError("Invalid item array")
+            pos += 1
+            if peek():
+                raise ValueError("Trailing data in item array")
 
 
 class DeadlockAPIError(Exception):
@@ -84,7 +139,7 @@ class DeadlockAPIClient:
             headers["X-API-Key"] = self.api_key
         return headers
 
-    async def _get_json(self, url: str) -> Any:
+    async def _get_json(self, url: str, *, catalog=False) -> Any:
         last_error: DeadlockAPIError | None = None
         async with httpx.AsyncClient(
             timeout=self.timeout,
@@ -114,7 +169,7 @@ class DeadlockAPIClient:
 
                 if response.status_code == 200:
                     try:
-                        return response.json()
+                        return CatalogRows(response.content) if catalog else response.json()
                     except ValueError as exc:
                         raise DeadlockAPIError(
                             "deadlock-api.com returned invalid JSON.",
@@ -159,6 +214,9 @@ class DeadlockAPIClient:
         if not isinstance(data, list):
             raise DeadlockAPIError("Unexpected heroes payload format.", status_code=502)
         return data
+
+    async def fetch_catalog_items(self) -> CatalogRows:
+        return await self._get_json(f"{self.assets_base}/items", catalog=True)
 
     async def fetch_items(self) -> list[dict[str, Any]]:
         data = await self._get_json(f"{self.assets_base}/items")
